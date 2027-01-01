@@ -333,3 +333,9 @@ owner had raised, or the one sentence that names them all; the frame of a mail i
 when a report waits on the page, what their mail says of it. These last changes have only been tried on the saved choices.
 
 Next: sets 49 and 50, unseen, with a longer list of calls for each reply that goes: two readings, the choice, the last look.
+
+## Prepared, not started: sets 49 and 50
+
+80 unseen mails for the rules of `46230753d` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
+`claude/lane-benchmark-flow-run-55` (set 49) and ref `claude/lane-benchmark-flow-run-56` (set 50). About $0.09 each, each stops at $0.13. Graded by a
+separate reader. Not dispatched when this was written.
