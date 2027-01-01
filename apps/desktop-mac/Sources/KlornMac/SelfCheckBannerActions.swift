@@ -96,7 +96,8 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           && en.contains(#""banner.action.reply" = "Reply";"#) && en.contains(#""banner.action.later" = "Later";"#)
           && en.contains(#""banner.action.done" = "Done";"#) && en.contains(#""banner.action.join" = "Join";"#))
     let newKeys = ["banner.action.reply", "banner.action.later", "banner.action.done",
-                   "banner.action.join", "meeting.banner.soon", "meeting.provider.meet",
+                   "banner.action.join", "meeting.banner.soon", "meeting.banner.person",
+                   "meeting.banner.people", "meeting.provider.meet",
                    "meeting.provider.zoom", "meeting.provider.teams", "meeting.provider.webex",
                    "verification.banner.title", "verification.banner.body",
                    "verification.banner.copy", "verification.banner.unavailable", "verification.banner.open"]
@@ -161,16 +162,25 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     // MARK: the meeting reminder
 
     let now = ISO8601DateFormatter().date(from: "2026-11-17T09:02:00Z")!
-    func event(_ link: String?) -> CalendarEventWire {
+    func event(_ link: String?, people: Int? = nil) -> CalendarEventWire {
         let name = "Standup"
         return CalendarEventWire(id: "ev-1", title: name, startTime: "2026-11-17T09:10:00Z",
-                          endTime: "2026-11-17T09:30:00Z", location: "Room 4", meetingLink: link, allDay: false)
+                          endTime: "2026-11-17T09:30:00Z", location: "Room 4", meetingLink: link, allDay: false,
+                          attendeeCount: people)
     }
     let meet = MeetingBanner.make(for: event("https://meet.google.com/abc-defg-hij"), now: now)
     check("a meeting reminder: title = event title, body = minutes · provider",
           meet.title == "Standup"
           && meet.body == L("meeting.banner.soon", 8) + " · " + L("meeting.provider.meet")
           && !meet.body.contains("http") && !meet.body.contains("Room"))
+    let three = MeetingBanner.make(for: event("https://meet.google.com/abc-defg-hij", people: 3), now: now)
+    check("how many are invited closes the line, as on the server's push; 0 or unknown says nothing",
+          three.body == [L("meeting.banner.soon", 8), L("meeting.provider.meet"), L("meeting.banner.people", 3)]
+              .joined(separator: " · ")
+          && MeetingBanner.people(1) == L("meeting.banner.person")
+          && MeetingBanner.people(0) == nil && MeetingBanner.people(nil) == nil)
+    check("minutes round up, as the server's push counts them",
+          MeetingBanner.make(for: event(nil), now: now.addingTimeInterval(210)).body == L("meeting.banner.soon", 5))
     check("a safe join link gives the Join button and travels with the banner",
           meet.category == .meetingJoin
           && meet.userInfo == [BannerActions.meetingLinkKey: "https://meet.google.com/abc-defg-hij"]

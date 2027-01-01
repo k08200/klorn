@@ -214,6 +214,28 @@ describe("a frame about one mail carries its N1 toast (decision N1)", () => {
     expect(alert?.body).toHaveLength(BODY_MAX);
   });
 
+  it("a meeting frame says the server's words (`toast`) instead of its bell text", () => {
+    const frame = {
+      id: "m",
+      title: "Meeting in 3 min: 디자인 리뷰",
+      message: "Join link: https://meet.google.com/x [evt]",
+      alert: "meeting",
+      toast: { title: " 디자인 리뷰 ", body: "3분 후 · Google Meet · 3명" },
+    };
+    expect(parseDesktopAlert(frame)).toEqual({
+      id: "m",
+      kind: "meeting",
+      title: "디자인 리뷰",
+      body: "3분 후 · Google Meet · 3명",
+      open: null,
+    });
+    // Malformed words fall back to the bell text; a PUSH frame never reads them.
+    for (const toast of [null, [], { title: " ", body: "x" }, { title: "x" }]) {
+      expect(parseDesktopAlert({ ...frame, toast })?.title).toBe(frame.title);
+    }
+    expect(parseDesktopAlert({ ...frame, alert: "push" })?.title).toBe(frame.title);
+  });
+
   it("a meeting frame never routes to a mail", () => {
     const alert = parseDesktopAlert({ id: "m", title: "Meeting in 3 min", alert: "meeting", mail });
     expect(alert?.open).toBeNull();

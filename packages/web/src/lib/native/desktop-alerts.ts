@@ -102,6 +102,20 @@ export function parseMailToast(
   };
 }
 
+/** The words the server wrote for a meeting frame (`toast`, contract
+ *  DesktopMeetingToast: the device push's own title and body), or null. */
+export function parseMeetingToast(value: unknown): { title: string; body: string } | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const { title, body } = value as Record<string, unknown>;
+  if (typeof title !== "string" || typeof body !== "string") return null;
+  const cleanTitle = title.slice(0, MESSAGE_SCAN_MAX).trim();
+  if (!cleanTitle) return null;
+  return {
+    title: cleanTitle.slice(0, TITLE_MAX),
+    body: body.slice(0, MESSAGE_SCAN_MAX).trim().slice(0, BODY_MAX),
+  };
+}
+
 /** The banner for one real-time frame, or null when it is not an interrupt
  *  the server tagged for an OS banner. A frame about one mail carries its N1
  *  toast (`mail`): sender as the title, subject + reason as the body, a click
@@ -120,6 +134,8 @@ export function parseDesktopAlert(payload: unknown): DesktopAlert | null {
       typeof codeExpiresAt === "string" && Number.isFinite(Date.parse(codeExpiresAt));
     return { id, kind: frame.alert, ...mail, ...(hasExpiry ? { codeExpiresAt } : {}) };
   }
+  const meeting = frame.alert === "meeting" ? parseMeetingToast(frame.toast) : null;
+  if (meeting) return { id, kind: frame.alert, ...meeting, open: null };
   const cleanTitle = (title ?? "").trim() || FALLBACK_TITLE;
   const raw = typeof message === "string" ? message.slice(0, MESSAGE_SCAN_MAX) : "";
   const body = frame.alert === "meeting" ? stripTrailingMarker(raw) : raw.trim();

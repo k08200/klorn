@@ -297,24 +297,32 @@ struct BannerMail: Equatable, Sendable {
 }
 
 /// The "starting soon" banner for a meeting (NT3): the title, and a line
-/// with the minutes left and the video service ("In 8 min · Google Meet").
-/// No description, location, attendees or the link itself in the words; a
-/// safe https join link rides along for the Join button. Imminent, so Time
+/// with the minutes left, the video service and how many people are invited
+/// ("In 8 min · Google Meet · 3 people"): the words and the rounding of the
+/// server's device push (packages/api notify/kind-push-copy.ts meetPushCopy).
+/// No description, location, names or the link itself in the words; a safe https join link rides along for the Join button. Imminent, so Time
 /// Sensitive. Pure (`now` is an input).
 enum MeetingBanner {
     static func make(for event: CalendarEventWire, now: Date) -> PushBanner {
         let start = meetingStart(event.startTime)
-        let minutes = start.map { max(1, Int(($0.timeIntervalSince(now) / 60).rounded())) } ?? 1
+        let minutes = start.map { max(1, Int(($0.timeIntervalSince(now) / 60).rounded(.up))) } ?? 1
         let link = MeetingLink.safeURL(event.meetingLink)
         let provider = link.flatMap(MeetingProvider.name(for:))
         return PushBanner(
             identifier: PushNotifier.meetingIdentifier(for: event.id),
             title: event.title.isEmpty ? "Klorn" : event.title,
-            body: [L("meeting.banner.soon", minutes), provider].compactMap { $0 }.joined(separator: " · "),
+            body: [L("meeting.banner.soon", minutes), provider, people(event.attendeeCount)]
+                .compactMap { $0 }.joined(separator: " · "),
             interruption: .timeSensitive,
             category: link == nil ? nil : .meetingJoin,
             thread: PushNotifier.meetingThreadIdentifier,
             userInfo: link.map { [BannerActions.meetingLinkKey: $0.absoluteString] } ?? [:])
+    }
+
+    /// "3 people"; nil when the invite lists nobody or the count is unknown.
+    static func people(_ count: Int?) -> String? {
+        guard let count, count > 0 else { return nil }
+        return count == 1 ? L("meeting.banner.person") : L("meeting.banner.people", count)
     }
 }
 

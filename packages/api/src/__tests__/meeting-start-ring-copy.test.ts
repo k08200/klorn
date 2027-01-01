@@ -2,8 +2,9 @@
  * The meeting start ring (background.ts, T-5):
  *   - NT0 meet copy while NOTIFY_PUSH_PRESENTATION is open to the user: title =
  *     the event, body = "10분 후 · Google Meet · 3명". Off, the push is exactly
- *     what it was ("Meeting in 3 min" / the event title). The bell row and the
- *     live frame keep their text either way (the row carries the dedupe marker).
+ *     what it was ("Meeting in 3 min" / the event title). The bell row keeps
+ *     its text either way (it carries the dedupe marker); the live frame adds the
+ *     push's words as `toast` while the flag is open.
  *   - The ring asks the calendar read to fall back to the stored rows when the
  *     live Google listing fails (pim/meeting.ts), and a tick that read nothing
  *     is retried by the next one inside the 5-minute window.
@@ -101,6 +102,11 @@ describe("meeting start ring — NT0 meet copy", () => {
     const row = (mocks.notificationCreate.mock.calls[0] as unknown as [{ data: Row }])[0].data;
     expect(row.title).toBe("Meeting in 3 min: 디자인 리뷰");
     expect(String(row.message)).toContain("[evt-on]");
+    // The live frame gives the desktop shell and an open tab the push's words.
+    expect(mocks.pushNotification.mock.calls[0][1]).toMatchObject({
+      alert: "meeting",
+      toast: { title: "디자인 리뷰", body: "3분 후 · Google Meet · 3명" },
+    });
   });
 
   it("flag off: the push is exactly what it was", async () => {
@@ -122,6 +128,7 @@ describe("meeting start ring — NT0 meet copy", () => {
         attendeeCount: 3,
       },
     });
+    expect(mocks.pushNotification.mock.calls[0][1]).not.toHaveProperty("toast");
   });
 });
 
