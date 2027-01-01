@@ -1,0 +1,9 @@
+[Unit]
+Description=Klorn database: nightly encrypted copy
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/opt/klorn-db/copy-out.sh
+TimeoutStartSec=40min

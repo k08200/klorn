@@ -1,0 +1,10 @@
+[Unit]
+Description=Klorn database: a new whole copy for the log on this machine
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecCondition=/bin/sh -c 'docker inspect -f "{{.State.Running}}" klorn-db-log | grep -qx true'
+ExecStart=/opt/klorn-db/log-copy.sh base
+TimeoutStartSec=3600
+Nice=19
