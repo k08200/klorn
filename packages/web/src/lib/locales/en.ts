@@ -5287,14 +5287,14 @@ const en: Record<string, string> = {
   "workModels.title": "AI model",
   "workModels.choose": "Choose your AI model",
   "workModels.chooseLater":
-    "On automatic, Klorn picks the fitting model for each question. You can change it in Settings at any time.",
+    "On automatic, the model Klorn recommends answers. You can change it in Settings at any time.",
   "workModels.mixed": "Set for each kind of work",
-  "workModels.intro": "The stronger the model, the faster this week’s use goes.",
+  "workModels.intro": "The stronger the model, the faster your AI use goes.",
   "workModels.introOwnKey": "It runs on your own key. A stronger model costs more there.",
-  "workModels.badge.each": "Klorn picks the fitting model for each question",
+  "workModels.badge.each": "The model Klorn recommends answers",
   "workModels.earlier": "Show earlier models",
   "workModels.rest": "Sorting and summaries use the recommended model.",
-  "workModels.everyMail": "It runs for every mail that comes in, so this week’s use goes fast.",
+  "workModels.everyMail": "It runs for every mail that comes in, so your AI use goes fast.",
   "workModels.everyMailOwnKey": "It runs for every mail that comes in, so your key costs more.",
   "workModels.sortingTested":
     "For sorting, {model} was tested most and did best; others missed more urgent mail in our tests.",

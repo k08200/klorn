@@ -38,7 +38,7 @@ import {
   toSubscriptionState,
 } from "../../../../lib/subscription";
 import { trialEndDay, trialEndMoment } from "../../../../lib/trial-ending";
-import { MODEL_ANCHOR } from "../../../../lib/usage-person";
+import { MODEL_ANCHOR, PLANS_ANCHOR } from "../../../../lib/usage-person";
 import { useAiShare } from "../../../../lib/use-ai-share";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
 import { useProCheckout } from "../../../../lib/use-pro-checkout";
@@ -360,7 +360,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         </div>
       )}
 
-      {status && (newPlans || freeUntil || status.plan !== "FREE") && (
+      {status && (
         <div id={MODEL_ANCHOR} className="mb-8 max-w-[45rem] scroll-mt-6 empty:hidden">
           <AiModelCard open={confirm === "confirmed"} />
         </div>
@@ -400,7 +400,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
       )}
       {!newPlans && (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div id={PLANS_ANCHOR} className="grid scroll-mt-6 grid-cols-1 gap-4 md:grid-cols-3">
             {BILLING_PLANS.map((plan) => {
               // In the free days of Pro neither card is "the" plan: Pro says until when.
               const isCurrent = !freeUntil && status?.plan === plan.key;

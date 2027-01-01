@@ -36,7 +36,7 @@ export function AiModelLine({ kind, className = "" }: Props) {
           onChange={(e) =>
             void save(kind, pickFor(choice, quickKinds(choice, kind), e.target.value))
           }
-          className="focus-ring min-h-11 min-w-0 cursor-pointer rounded-control bg-transparent px-1 font-medium text-ink max-rail:text-field"
+          className="focus-ring min-h-11 min-w-0 field-sizing-content cursor-pointer rounded-control bg-transparent px-1 font-medium text-ink max-rail:text-field"
         >
           <option value={RECOMMENDED}>{t("workModels.badge")}</option>
           {models.map((model) => (

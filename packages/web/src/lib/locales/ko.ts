@@ -5272,14 +5272,14 @@ const ko: Record<string, string> = {
   "workModels.title": "AI 모델",
   "workModels.choose": "AI 모델 고르기",
   "workModels.chooseLater":
-    "자동이면 Klorn이 질문마다 알맞은 모델을 골라요. 언제든 설정에서 바꿀 수 있어요.",
+    "자동이면 Klorn이 추천하는 모델이 답해요. 언제든 설정에서 바꿀 수 있어요.",
   "workModels.mixed": "일마다 다름",
-  "workModels.intro": "강한 모델일수록 이번 주 사용량이 빨리 줄어요.",
+  "workModels.intro": "강한 모델일수록 사용량이 빨리 줄어요.",
   "workModels.introOwnKey": "내 키로 써요. 강한 모델일수록 비용이 더 들어요.",
-  "workModels.badge.each": "질문마다 알맞은 모델을 Klorn이 골라요",
+  "workModels.badge.each": "Klorn이 추천하는 모델이 답해요",
   "workModels.earlier": "이전 모델 보기",
   "workModels.rest": "메일 정리와 요약은 추천 모델로 해요.",
-  "workModels.everyMail": "메일이 올 때마다 써서 이번 주 사용량이 빨리 줄어요.",
+  "workModels.everyMail": "메일이 올 때마다 써서 사용량이 빨리 줄어요.",
   "workModels.everyMailOwnKey": "메일이 올 때마다 써서 내 키 비용이 많이 들어요.",
   "workModels.sortingTested":
     "메일 정리에는 {model}을 가장 많이 시험했고 결과도 가장 좋았어요. 다른 모델은 시험에서 급한 메일을 더 많이 놓쳤어요.",

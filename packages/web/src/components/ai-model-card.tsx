@@ -160,7 +160,7 @@ function MainPick({ view, saving, said, save }: PartProps) {
           {t(modelNoticeKey(user))}{" "}
           <a
             href={`#${PLANS_ANCHOR}`}
-            className="focus-ring inline-flex min-h-11 items-center rounded-control font-medium text-accent-deeper underline underline-offset-4"
+            className="focus-ring flex w-fit min-h-11 items-center rounded-control font-medium text-accent-deeper underline underline-offset-4"
           >
             {t("workModels.seePlans")}
           </a>
