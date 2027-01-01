@@ -31,12 +31,14 @@ import { resolveMailClient } from "./gmail.js";
 import { quoteDeliveredBy, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { LastChecks } from "./last-check.js";
 import { withBodies } from "./mail-text-cache.js";
+import { priceRequestWordsOpen } from "./price-request-read.js";
 import { priceRequestsRefused } from "./price-request-refused.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
   isOldForModel,
   loadModelReads,
+  modelReadAnswered,
   modelReadForm,
   modelReadRequest,
   modelReadRequestIds,
@@ -49,7 +51,8 @@ import {
   readCustomerRequestFor,
   rememberRequest,
 } from "./quote-request-model-queue.js";
-import { onPageShortlist, personalMails } from "./quote-request-unread.js";
+import { dropSettledMails, onPageShortlist, personalMails } from "./quote-request-unread.js";
+import { keepQuoteSearchVerdicts, quoteSearchRules } from "./quote-search-verdict.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 import type { SharedUserAccounts } from "./user-accounts.js";
@@ -218,7 +221,7 @@ export function hasGmailCustomerReply(
 async function connectedInboxes(userId: string, shared?: SharedUserAccounts) {
   const outlook = customerReplyOutlookOpenTo(userId);
   const known = await shared;
-  const [primary, linked] = known
+  const [primary, accounts] = known
     ? [known.tokens.some(({ provider }) => provider === "google"), known.linked]
     : await Promise.all([
         prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
@@ -227,6 +230,8 @@ async function connectedInboxes(userId: string, shared?: SharedUserAccounts) {
           select: { id: true, provider: true },
         }),
       ]);
+  // Always in the same order: what a search found out holds for these accounts.
+  const linked = [...accounts].sort((a, b) => (a.id < b.id ? -1 : 1));
   return {
     gmail: [
       ...(primary ? [null] : []),
@@ -400,10 +405,11 @@ const senderSelect = {
  * model. Runs after Today has answered; a failure costs nothing but the search.
  *
  * Their ids are remembered (quote-request-unread.ts), so with nothing new a
- * search sends no query beyond that scan's. Senders are judged before any body
- * is fetched, and every mail that is not to be asked about is passed over for
- * the day: no number of them can hide a request behind them, and a body is
- * fetched again only when its read failed.
+ * search sends no query beyond that scan's, and what it found out about a mail is
+ * stored (quote-search-verdict.ts), so a start of the server does not repeat it.
+ * Senders are judged before any body is fetched, and every mail that is not to be
+ * asked about is passed over for the day: no number of them can hide a request
+ * behind them, and a body is fetched again only when its read failed.
  */
 async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: string) {
   const wanted = modelReadsWanted(userId);
@@ -413,13 +419,33 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   // Not the Chinese reading: a mail it lists for its answer may ask for a quote
   // too, which only the model tells.
   const reader: Reader = { modelUser: undefined, chinese: false };
-  let left = (await personalMails(userId, open))
+  const own = await loadOwnAddresses(userId);
+  const { receivedAt: _window, ...openRules } = open;
+  const rules = quoteSearchRules([
+    openRules,
+    [...byLabel].sort(([a], [b]) => (a < b ? -1 : 1)),
+    [...own].sort(),
+    timeZone,
+    formsOpen,
+    priceRequestWordsOpen(),
+  ]);
+  const unread = await personalMails(userId, {
+    open,
+    own,
+    rules,
+    answered: modelReadAnswered(userId),
+    onRequests: (ids) => {
+      for (const id of ids) rememberRequest(userId, id);
+    },
+  });
+  const writtenAt = new Map(unread.map(({ id, updatedAt }) => [id, updatedAt]));
+  let left = unread
     .filter((mail) => wanted.old > 0 || !isOldForModel(mail))
     .map(({ id }) => id)
     .filter((id) => !modelReadSettled(userId, id) && !modelReadWaits(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
   const toAsk: Parameters<typeof queueModelReads>[1][number][] = [];
-  const mine = formsOpen ? await loadOwnAddresses(userId) : new Set<string>();
+  const mine = formsOpen ? own : new Set<string>();
   for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted.all; page++) {
     const ids = left.slice(0, SEARCH_PAGE);
     const senders = await prisma.emailMessage.findMany({
@@ -453,6 +479,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       rows.filter((row) => formsOpen && mayBeForm(row, mine)).map(({ id }) => id),
     );
     const refused = await priceRequestsRefused(userId, rows);
+    const byRules = new Set<string>();
     const asked = rows.filter((row) => {
       if (maybe.has(row.id)) {
         // A copy of what the user typed into another company's form asks nothing of them.
@@ -464,7 +491,10 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       if (!readRequest(row, byLabel, timeZone, { ...reader, refused })) return false;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
-      if (!onPageShortlist(row)) rememberRequest(userId, row.id);
+      if (!onPageShortlist(row)) {
+        rememberRequest(userId, row.id);
+        byRules.add(row.id);
+      }
       return false;
     });
     for (const row of asked) {
@@ -484,6 +514,17 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     for (const { id } of askable) if (!batch.has(id)) kept.add(id);
     const settled = new Set(ids.filter((id) => !kept.has(id)));
     passOverForModel(userId, settled);
+    const verdicts = [...settled].flatMap((id) => {
+      const updatedAt = writtenAt.get(id);
+      // Refused by a stored answer, which may still change: not for good.
+      return updatedAt && !refused.has(id) ? [{ id, updatedAt, request: byRules.has(id) }] : [];
+    });
+    if (await keepQuoteSearchVerdicts(userId, rules, verdicts)) {
+      dropSettledMails(
+        userId,
+        verdicts.map(({ id }) => id),
+      );
+    }
     left = left.filter((id) => !settled.has(id) && !batch.has(id));
     // Newest first: from here on only older mail is left, and its part of the day is used.
     if (askable.length && !batch.size) break;

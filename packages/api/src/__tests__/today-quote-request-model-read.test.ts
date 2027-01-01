@@ -66,7 +66,7 @@ vi.mock("../db.js", async () => {
           Object.keys(args.select ?? {}).join() === "id" && !("orderBy" in args)
             ? mocks.scanBodies(args)
             : // The search for unread mail (quote-request-unread.ts).
-              Object.keys(args.select ?? {}).join() === "id,from,receivedAt"
+              Object.keys(args.select ?? {}).join() === "id,from,receivedAt,updatedAt"
               ? mocks.scanPeople(args)
               : mocks.findRows(args),
         ),
