@@ -519,6 +519,14 @@ export default function PrivacyPage() {
               Klorn at your own OpenAI-compatible endpoint, that provider is used only for your own
               requests.
             </p>
+            <p>
+              If mail states (For you, Waiting, To read, Done) are turned on for your account, the
+              mail you send in a conversation that is still open, or that starts one, is read by the
+              AI provider too, to see whether the matter is finished or who has to answer next. The
+              text of the mail you sent is not stored for this. Klorn keeps only the state of the
+              conversation and a few words on what is still open in it, which are included in your
+              data export and deleted with your data.
+            </p>
           </Section>
 
           <Section title="Mobile App">
