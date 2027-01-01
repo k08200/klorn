@@ -45,9 +45,14 @@ import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
 import { PlanAnswers, PlanCards, TrialLine } from "./plans-v2";
 
 /** The plan as the cards below call it. */
-function planName({ plan, planName }: BillingStatus, t: (key: string) => string): string {
+function planName(
+  { plan, planName }: BillingStatus,
+  /** A seat in a company: `plan` is only the account's own. */
+  seat: boolean,
+  t: (key: string) => string,
+): string {
+  if (seat || plan === "TEAM" || plan === "ENTERPRISE") return t("billing.plan.enterprise.name");
   if (plan === "FREE") return t("billing.plan.free.name");
-  if (plan === "TEAM" || plan === "ENTERPRISE") return t("billing.plan.enterprise.name");
   return planName;
 }
 
@@ -312,7 +317,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               <p className="mt-1 text-role-title text-ink">
                 {freeUntilDay
                   ? t("billing.trialPlan", { date: freeUntilDay })
-                  : planName(status, t)}
+                  : planName(status, aiShare.person?.who === "seat", t)}
               </p>
               <SubscriptionStatusLine state={toSubscriptionState(status)} />
               {!aiShare.person && <TrialLine endsAt={status.proTrialEndsAt ?? null} />}
