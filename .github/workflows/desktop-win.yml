@@ -10,12 +10,9 @@ name: Desktop Windows
 # Path-filtered so it only spends a Windows runner when the shell changes. Not
 # a required check (a PR that doesn't touch the shell never produces it).
 
+# Not again after the merge: what people install is built and checked by the release
+# workflow, from its tag.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/desktop-win/**"
-      - ".github/workflows/desktop-win.yml"
   pull_request:
     branches: [main]
     paths:

@@ -21,19 +21,36 @@ concurrency:
 # skipped required check counts as passing, while Scope itself is required so
 # a probe failure fails closed (its dependents skip, but Scope's own red X
 # blocks the merge).
+#
+# A merge is not checked a second time. When the commit on main has exactly the files
+# its pull request was green with (same-tree.mjs compares git's trees), Scope says so
+# and the heavy jobs skip themselves. Otherwise everything runs on main.
 jobs:
   scope:
     name: Scope
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
       prisma: ${{ steps.diff.outputs.prisma }}
+      same: ${{ steps.same.outputs.same }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - id: same
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/scripts/same-tree.mjs "$GITHUB_SHA" CI | tee out
+          tail -1 out >> "$GITHUB_OUTPUT"
       - id: diff
         env:
+          SAME: ${{ steps.same.outputs.same }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
@@ -54,6 +71,8 @@ jobs:
               packages/api/prisma/*|.github/workflows/ci.yml) PRISMA=true ;;
             esac
           done <<< "$FILES"
+          # Checked already, down to the last byte.
+          if [ "$SAME" = yes ]; then CODE=false; PRISMA=false; fi
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "prisma=$PRISMA" >> "$GITHUB_OUTPUT"
 
@@ -87,6 +106,10 @@ jobs:
       # MEETING and onboarding silently dropped MEETING and INFO mail.
       - name: Lane vocabulary
         run: node .github/scripts/check-lane-vocabulary.mjs
+
+      # Decides whether a merge is checked a second time.
+      - name: The same files are checked once
+        run: node --test .github/scripts/same-tree.test.mjs
 
       # The landing renders the lanes TWICE from independent data — the hero
       # demo and the interactive replica below it — and neither guard above can
@@ -130,6 +153,22 @@ jobs:
       # is pinned to a commit SHA; Dependabot keeps the pins current.
       - name: Actions pinned to SHAs
         run: node .github/scripts/check-actions-pinned.mjs
+
+  # A pull request reads only its own caches and those of main. When main runs nothing
+  # heavy, this keeps the one for the packages there.
+  cache:
+    name: Keep the package cache
+    runs-on: ubuntu-latest
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.same == 'yes'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
   typecheck:
     name: TypeScript
@@ -299,7 +338,7 @@ jobs:
 
   # The name branch protection asks for. Green only when every part ran and passed: a
   # part that failed, was called off or was skipped makes it red. It is skipped itself
-  # only when Scope says that no code changed, as the tests always were.
+  # only when Scope says that no code changed or that it was checked already.
   test:
     name: Test
     runs-on: ubuntu-latest

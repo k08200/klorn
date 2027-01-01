@@ -10,14 +10,9 @@ name: Desktop
 # macOS runners are free for this public repo. Not a required check (a PR that
 # doesn't touch the desktop never produces it).
 
+# Not again after the merge: what people install is built and checked by the release
+# workflow, from its tag.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/desktop-mac/**"
-      - ".github/workflows/desktop.yml"
-      # test-check-provision-profile.sh checks the release's signing order.
-      - ".github/workflows/desktop-release.yml"
   pull_request:
     branches: [main]
     paths:
