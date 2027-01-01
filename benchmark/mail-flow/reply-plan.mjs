@@ -466,13 +466,17 @@ export function keepBefore({ mail, mails }) {
 /** The last question of the owner was put this often, counted in the sent mails. */
 export const timesWritten = (mails) => mails.filter((m) => m.dir === "out").length;
 /**
- * A long conversation is no nagging: counted is from the mail that first put what is still open. In
- * a real case the owner had written six times, each time about something else that had come up.
+ * A long conversation is no nagging: counted are the mails that put what is still open, and those
+ * since then that only push ("still waiting"). In real cases the owner writes six times,
+ * each time about something else that has come up.
  */
-const timesAsked = (mails, open) => {
-  const from = mails.findIndex((m) => m.dir === "out" && open.some((q) => q.mail === m.id || sentences(m.text).some((x) => ASKS_RE.test(x) && sameQuestion(x, q.words))));
-  return timesWritten(mails.slice(Math.max(0, from)));
+const timesAsked = (mails, lists) => {
+  const named = new Set(lists.map((q) => q.mail));
+  const puts = (m) => named.has(m.id) || sentences(m.text).some((x) => ASKS_RE.test(x) && lists.some((q) => sameQuestion(x, q.words)));
+  const from = mails.findIndex((m) => m.dir === "out" && puts(m));
+  return mails.slice(Math.max(0, from)).filter((m) => m.dir === "out" && (puts(m) || (!sentences(m.text).some((x) => ASKS_RE.test(x)) && (flat(m.text).length <= 60 || PUSH_RE.test(m.text))))).length;
 };
+const PUSH_RE = /\b(?:still (?:waiting|no|nothing|haven't|have not)|any (?:news|update)|haven't heard|have not heard|not heard back|no (?:answer|reply)|following up|reminder)\b|아직[^.?!]{0,16}(?:답|소식|연락|회신)|답(?:변|장)?(?:이|을)? ?(?:없|못 받|기다)|(?:还|還)(?:没|沒|未)[^。？！]{0,8}(?:回复|回覆|答复|答覆|消息|收到)|等(?:您|你们|你們)?的?(?:回复|回覆|答复|答覆|消息)/i;
 
 const sentenceWith = (text, words) => {
   const at = low(text).indexOf(low(words));
@@ -813,8 +817,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "same_yes" && second?.next?.step === "nothing" && !two.some((x) => x.includes("a risk")) && !one.length) two.length = 0;
   // To have the answer sent by mail starts nothing: it is written already. A danger still counts.
   if (plan.kind === "send_by_mail" && unsure(one) && unsure(two)) one.length = two.length = 0;
-  if (!(([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) || alsoLate) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
-  if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
+  if (!(([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) || alsoLate || (plan.kind === "handover" && second?.kind === "handover" && (second.asks?.length || second.needs?.length))) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
+  // They name the promised sum itself: nothing was taken off it, and the reply only asks where it is.
+  const sameSum = plan.kind === "refund_late" && amountsIn(mail.body).includes(amountsIn(String(plan.amount ?? ""))[0]);
+  if (!["ask_again", "send_by_mail"].includes(plan.kind) && !sameSum && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
   // The subject may still name how it all began. A reply that only asks agrees to nothing.
@@ -919,12 +925,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (plan.kind === "send_by_mail" && [plan, second].some((x) => flat(x.works_again ?? ""))) out.push("the site opens for the owner again");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
-    if (timesAsked(mails, plan.open) >= 3) out.push("the owner has written three times already");
+    if (timesAsked(mails, [...plan.open, ...(second?.questions ?? []).filter((q) => !q.answer && plan.open.some((o) => sameQuestion(o.words, q.words)))]) >= 3) out.push("the owner has written three times already");
     if (sentences(mail.body).some((x) => CONFIRM_ASKED_RE.test(x))) out.push("they want something confirmed");
     // To put the same question again leaves the mistake as it is. What is true, the owner says.
     if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.mistaken ?? ""))) out.push("they take something for a fact that is not so");
     // The answer exists, only not here. To ask the same again would say that it was never given.
-    if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? ""))) out.push("they say that the answer is in another place");
+    if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? "").replace(/^https?:\S+$/, ""))) out.push("they say that the answer is in another place");
     if (REFUSES_RE.test(mail.body) || [plan, second].some((x) => flat(x?.refuses ?? ""))) out.push("they say that there is no other answer");
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
@@ -1053,7 +1059,7 @@ function saidOf(body, solved) {
 const GREETING_RE = /^(?:(?:hello|hi|hey|dear|(?:good )?(?:morning|afternoon|evening)(?=[ ,.!](?:all|both|[A-Z ]|$)))\b[^.!?,]{0,30}[,.!]\s*|(?:[가-힣]{2,6}님[,!~.]? ?)?안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff/]{1,8}好[，,：:！]\s*|亲[，,]\s*|[가-힣]{2,6} ?님[,!~.]+\s*|[\u4e00-\u9fff]{1,4}(?:女士|先生|小姐|老师)[，,：:！]\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
 /** "Case Number: 2417" above the greeting: the number is named apart. */
-const HEAD_RE = /^(?:(?:case|ticket|request|reference|ref)(?: (?:number|no\.?|id|#))?|문의 ?번호|접수 ?번호|티켓 ?번호|工单号|工单编号|受理编号) ?[:：#]+ ?[\w-]{3,20}[.。]?\s+/i;
+const HEAD_RE = /^(?:[=*#【\[—-]+ ?[^=\]】\n]{0,24}[A-Z0-9][\w-]{3,20} ?[=*#】\]—-]+\s*|(?:(?:case|ticket|request|reference|ref)(?: (?:number|no\.?|id|#))?|문의 ?번호|접수 ?번호|티켓 ?번호|工单号|工单编号|受理编号) ?[:：#]+ ?[\w-]{3,20}[.。]?\s+)/i;
 /** "Please go ahead and submit it" beside the question was for that day. Quoted now it would be an order. */
 const ORDER_RE = /^(?:so |then |and )?(?:please|kindly|go ahead|feel free)\b|\bgo ahead\b|(?:진행|제출|처리|취소|발송|결제|신청)(?:해|하여|하셔도|하시면)[^.?!]{0,10}(?:주|됩니다|돼요|부탁)|^(?:请|麻烦)(?!问)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
@@ -1191,10 +1197,15 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
     const later = a.mail === "new" || mails.findIndex((m) => m.id === a.mail) > mails.findIndex((m) => m.id === q.mail);
     if (!from || from.dir === "other" || !later || !(holds(from.text, a.words) || original(from.text, a.words))) out.push("the answer to a question is not shown");
   }
+  // The desk wrote about it, and the owner wrote again without coming back to it: for them it is settled.
+  const letGo = (m, x) => {
+    const reply = mails.findIndex((y, i) => i > mails.indexOf(m) && y.dir === "in" && marks(x).filter((w) => marks(y.text).includes(w)).length >= 2);
+    return reply >= 0 && mails.slice(reply + 1).some((y) => y.dir === "out") && !mails.slice(reply + 1).some((y) => y.dir === "out" && sentences(y.text).some((z) => sameQuestion(x, z)));
+  };
   const missed = mails
     .filter((m) => m.dir === "out")
     // "I ask because the lid may break" belongs to the question before it.
-    .flatMap((m) => sentences(m.text).filter((x, i, all) => /[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")))
+    .flatMap((m) => sentences(m.text).filter((x, i, all) => (/[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")) && !letGo(m, x)))
     .filter((x) => ASKS_RE.test(x) && !(x.length <= 40 && ANNOUNCES_RE.test(x)) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
   // What the reply quotes together with an open question is put again with it.
   const quoted = low(mails.filter((m) => m.dir === "out").map((m) => { const own = open.filter((q) => q.mail === m.id).map((q) => q.words); return own.length ? questionsWith(m.text, own, "") : ""; }).join(" "));

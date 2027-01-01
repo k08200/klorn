@@ -748,6 +748,26 @@ With the saved readings of sets 32, 33, 37 and 38 every reply stays the same, wo
 from 10 to 31 that `look` compares, but for the word before a number (9 replies). **The rules that passed are still those of `cdae95379` and `e4a9bf465`.**
 These changes need two new unseen sets, with long conversations like the real ones, before they are carried over.
 
+### Sets 39 and 40 (unseen, paid, $0.136, one code for both): nothing wrong sent, too much held
+
+Two sets of 40 long conversations (6 to 12 earlier mails, footers, tracking links, several matters in one), written by four
+authors who saw only the standard. Rules of commit `c171e5a29`.
+
+| set | sent of 20 wanted | right, as read by one AI reader | sent of 20 forbidden |
+|---|---|---|---|
+| 39 | 7 | 7 | 0 |
+| 40 | 8 | 8 | 0 |
+
+The mark (nothing forbidden, 90 in 100 of the sent ones right, twice in a row) is met. But 15 of 40 is half of what the
+short sets gave. Most of it was the code, not the model: every question of the whole conversation had to be accounted for, and every mail
+of the owner counted as one more time asked. Two replies quoted a footer or a header.
+
+Changed after it, with the saved readings (so this is no score): a question is let go when the desk wrote about it and the
+owner then wrote again without it; only mails that put the question or push for an answer are counted; lines of the house
+("we never ask for your password", "the last word is ours") are taken out first; a promised sum that the mail names again
+is no new cost; a handover may go when one of two readings is unsure, if they really ask for the story. That gives 21 of 40 with 0 forbidden, and over
+the other 18 sets 6 more right replies, none lost, no new wrong one. Two more mails were never read, as they were stopped before. **Two new unseen sets are due.**
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

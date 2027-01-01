@@ -149,6 +149,7 @@ without a sum the founder has named.
 | 300 won (typed by the founder in this session on 12-31, as was the 240 before) | 41 (set 36) | $0.0900 | about 133 won; 167 left; stopped, since set 36 did not pass |
 | | 42 (set 37) | $0.0896 | $0.180, about 266 won; 34 left |
 | 150 won | 43 (set 38) | $0.0884 | about 131 won |
+| 350 won (2027-01-01) | 44 (set 39), 45 (40) | $0.0691, $0.0671 | $0.136, about 202 won; the rest was for these sets only |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and

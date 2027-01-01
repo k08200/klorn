@@ -86,3 +86,36 @@ test("a machine that waits for one word gets it first", () => {
   assert.match(say("Please reply with approve or deny for cancelling the renewal."), /^Hello,\n\nApprove\.\n\n/);
   assert.match(say("Please reply with deny or approve for cancelling."), /^Hello,\n\nYes, please do go ahead/);
 });
+
+test("what the desk wrote about, and the owner let rest, is not open any more", () => {
+  const open = "What is the new service fee of 86 for?";
+  const first = M("t1", "2027-03-01", "out", "How long is the power off when the meter is changed?");
+  const mails = (reply) => [first, M("t2", "2027-03-02", "in", reply), M("t3", "2027-03-20", "out", `Thank you, all went well. ${open}`)];
+  const at = (reply) => run(ask(open, "t3"), askToo(open, "t3"), "We read your meter every month.", mails(reply)).why.join();
+  assert.equal(at("When the meter is changed, the power is off for twenty minutes."), "");
+  // A reply about something else settles nothing.
+  assert.match(at("Our office has moved."), /another question of the owner may be open/);
+});
+
+test("mails that only push count, mails about something else do not", () => {
+  const q = "Are the old recordings kept?";
+  const mails = (third) => [M("t1", "2027-03-01", "out", q), M("t2", "2027-03-03", "out", "The invoice came through, and the number on it is right now. Your colleague was very kind on the phone."), M("t3", "2027-03-05", "out", third)];
+  const at = (third) => run(ask(q), askToo(q), "New greetings are here.", mails(third)).why;
+  assert.deepEqual(at(`One more time: ${q}`), []);
+  assert.ok(run(ask(q), askToo(q), "New greetings are here.", [...mails(`One more time: ${q}`), M("t4", "2027-03-09", "out", "I am still waiting for an answer to what I wrote about the old recordings last week.")]).why.includes("the owner has written three times already"));
+});
+
+test("a new number without a question needs no story", () => {
+  const next = { step: "receives_fact", risks: [] };
+  const plan = { kind: "handover", old_number: "QT-7345", new_number: "DB-0158", asks: [], steps: [{ mail: "t1", words: "The times on my page are eight hours early." }], next: { step: "something_else", risks: [] } };
+  const mails = [M("t1", "2027-03-01", "out", "The times on my page are eight hours early."), M("t2", "2027-03-02", "in", "I opened QT-7345.")];
+  const body = "I passed it on with everything you wrote; it is now DB-0158. They will have a look tomorrow.";
+  assert.ok(run(plan, { ...no, kind: "handover", needs: [], next }, body, mails).why.length);
+});
+
+test("lines of the house at the end are no demand and no settlement", () => {
+  assert.equal(tidyText("All done.\nWe never ask for your PIN by e-mail."), "All done.");
+  assert.equal(tidyText("완료되었습니다.\n저희는 메일로 비밀번호를 묻지 않습니다."), "완료되었습니다.");
+  assert.equal(tidyText("已完成。\n组委会保留对活动安排的最终解释权。"), "已完成。");
+  for (const x of ["We never ask for your password, but this time we need it.", "비밀번호를 알려 주세요.", "请告诉我们您的密码。"]) assert.equal(tidyText(x), x);
+});
