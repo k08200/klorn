@@ -1,4 +1,4 @@
-# Trial branch only, never merged: both sides with one order.
+# Trial branch only, never merged: the move of the database, two machines, made-up data.
 name: Two sides trial
 on:
   push:
@@ -6,19 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
-  trial:
+  move:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        part: [round]
-        version: [5b3767553d017e35990703f48a6deb68b829cc79]
-        next: ["", 6d9f4d3248bd019e34a9c9a78ade135673bcd632]
+        cases: ["planned", "pressed row closed", "different slow travel good", "cut", "gone slowcopy carried", "settings nostart writes"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: shellcheck -S warning deploy/oracle/sides.sh deploy/oracle/mend.sh deploy/oracle/round.sh
-      - run: sudo git config --global --add safe.directory "$PWD" && sudo NEWA=${{ matrix.version }} PART=${{ matrix.part }} NEXT=${{ matrix.next }} bash trial/two.sh
+      - run: sudo apt-get install -y -q age >/dev/null && shellcheck -S warning trial/moveday.sh
+      - run: mkdir /tmp/dbt && git archive 12cb390cda00cda63684652a9ef853233f57926d deploy/oracle/database | tar -x -C /tmp/dbt
+      - run: sudo DBT=/tmp/dbt/deploy/oracle/database CASES="${{ matrix.cases }}" bash trial/move/two.sh
