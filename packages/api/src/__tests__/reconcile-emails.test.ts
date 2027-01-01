@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   getMock: vi.fn(),
   deleteMany: vi.fn(async () => ({ count: 0 })),
   findMany: vi.fn(async () => [] as { gmailId: string }[]),
+  queryRaw: vi.fn(async (_sql: { values: unknown[] }) => [] as object[]),
   updateMany: vi.fn(async () => ({ count: 0 })),
   attentionUpdateMany: vi.fn(async () => ({ count: 0 })),
   getLinkedInboxClients: vi.fn(async () => [] as { client: object; id: string; email: string }[]),
@@ -44,6 +45,7 @@ vi.mock("../mail/gmail-fetch.js", () => ({
 vi.mock("../resolve-user-email.js", () => ({ resolveUserEmail: vi.fn() }));
 vi.mock("../db.js", () => ({
   prisma: {
+    $queryRaw: m.queryRaw,
     emailMessage: { deleteMany: m.deleteMany, findMany: m.findMany, updateMany: m.updateMany },
     attentionItem: { updateMany: m.attentionUpdateMany },
   },
@@ -133,12 +135,11 @@ describe("reconcileEmails", () => {
     );
   });
 
-  it("falls back to an in-Node diff + chunked id-delete for a very large INBOX", async () => {
+  it("lets the database compare a very large INBOX and deletes by id", async () => {
     // > INBOX_PARAM_CAP (10000) ids would overflow a single NOT IN's bind params.
     const bigInbox = Array.from({ length: 10_001 }, (_, i) => `m${i}`);
     m.listMock.mockResolvedValue(inboxListing(bigInbox));
-    // First findMany = the in-Node "load stored gmailIds" branch; one stale row.
-    m.findMany.mockResolvedValueOnce([{ id: "row-x", gmailId: "stale-1", labels: ["INBOX"] }]);
+    m.queryRaw.mockResolvedValueOnce([{ id: "row-x", gmailId: "stale-1" }]);
     m.deleteMany.mockResolvedValue({ count: 1 });
 
     const result = await reconcileEmails("user-1");
@@ -205,16 +206,12 @@ describe("reconcileEmails", () => {
 
       await reconcileEmails("user-1");
 
-      expect(m.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            userId: "user-1",
-            linkedInboxAccountId: null,
-            syncedAt: { lt: LISTING_STARTED },
-          },
-          select: expect.objectContaining({ gmailId: true, labels: true }),
-        }),
-      );
+      expect(m.queryRaw.mock.calls[0]?.[0].values).toEqual([
+        bigInbox,
+        "user-1",
+        null,
+        LISTING_STARTED,
+      ]);
     });
   });
 
@@ -282,10 +279,7 @@ describe("reconcile → provider-side archive stamps", () => {
   it("hands the large-INBOX fallback's stale rows too", async () => {
     const bigInbox = Array.from({ length: 10_001 }, (_, i) => `m${i}`);
     m.listMock.mockResolvedValue(inboxListing(bigInbox));
-    m.findMany.mockResolvedValueOnce([
-      { id: "row-x", gmailId: "stale-1", labels: ["INBOX"], receivedAt: at },
-      { id: "row-in", gmailId: "m5", labels: ["INBOX"], receivedAt: at },
-    ] as never);
+    m.queryRaw.mockResolvedValueOnce([{ id: "row-x", gmailId: "stale-1", receivedAt: at }]);
     m.deleteMany.mockResolvedValue({ count: 1 });
 
     await reconcileEmails("user-1");

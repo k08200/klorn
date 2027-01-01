@@ -152,7 +152,7 @@ vi.mock("../mail/gmail.js", () => ({
 }));
 
 vi.mock("../learning/trust-score.js", () => ({
-  getTrustScoresBulk: vi.fn(async () => new Map()),
+  readTrustScores: vi.fn(async () => new Map()),
 }));
 
 vi.mock("../judge/poc-judge.js", () => ({
