@@ -370,6 +370,11 @@ const WHY: Readonly<Record<string, Words>> = {
     en: "It reads as finished, but something still seems open",
     zh: "看起来已经结束，但好像还有没做完的事",
   },
+  todo: {
+    ko: "하실 일이 있어요",
+    en: "There is something for you to do",
+    zh: "有需要你处理的事",
+  },
   left: {
     ko: "아직 하실 일이 남아 있어요",
     en: "Something is still left for you to do",

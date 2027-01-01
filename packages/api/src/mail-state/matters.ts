@@ -27,6 +27,7 @@ import { isUrgent, type OwnWords, questionsIn, readOwnWords, thanksIn } from "./
 import type { Point } from "./points.js";
 import type { SenderCheck, Settled } from "./settle.js";
 import { ANSWERED_DAYS } from "./stored.js";
+import { readingMode } from "./whole.js";
 import { afterWorkingDays, answerDue, morningAfter } from "./working-days.js";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -71,6 +72,8 @@ export interface Reading extends Settled {
   dueAt?: Date | null;
   /** What it leaves open; null when that was not read. */
   open?: readonly Point[] | null;
+  /** When it is the user's again; left out, the mail is searched for the day. */
+  comesBackAt?: Date | null;
 }
 
 const day = (value: unknown) => (typeof value === "string" ? new Date(value) : null);
@@ -285,8 +288,12 @@ export async function applyReading(
       return count > 0;
     }
   }
-  let comesBackAt =
-    reading.state === "waiting" ? await expectedBy(userId, mail, reading.reason) : null;
+  const known = reading.comesBackAt !== undefined;
+  let comesBackAt = known
+    ? (reading.comesBackAt ?? null)
+    : reading.state === "waiting"
+      ? await expectedBy(userId, mail, reading.reason)
+      : null;
   // "We got your mail" is no answer: the user's own patience runs on.
   // Unless they name the day on which they come.
   const named = promisedDay(
@@ -294,7 +301,7 @@ export async function applyReading(
     mail.receivedAt,
     await getUserTimeZone(userId),
   );
-  if (comesBackAt && !named && kindOf(reading.reason) === "s17") {
+  if (!known && comesBackAt && !named && kindOf(reading.reason) === "s17") {
     const matter = await prisma.mailMatter.findFirst({ where });
     const set = matter && day(beforeOf(matter).before?.comesBackAt);
     if (set && set < comesBackAt) comesBackAt = set;
@@ -426,7 +433,8 @@ export async function noteOwnReply(
       to: mail.to,
     });
     // What it asks for, it waits for. One that asks nothing may be all there is to say.
-    if (made?.reason === "wrote") await readOwnMail(userId, made.id, mail, { before: null });
+    if (made && (made.reason === "wrote" || readingMode() === "whole"))
+      await readOwnMail(userId, made.id, mail, { before: null });
   }
   if (!matter || mail.sentAt < matter.lastMailAt || matter.reason === "caution") return;
   // The scan of the Sent folder records the same mail again.
@@ -450,7 +458,10 @@ export async function noteOwnReply(
   // The day they gave still counts while the user waits for a word on it.
   const dueAt =
     matter.dueAt ?? (answered ? lastDayIn(answered, matter.lastMailAt, timeZone) : null);
-  const after = afterOwnWords({ ...matter, dueAt }, { text: mail.text, words, first, asked });
+  const ruled = afterOwnWords({ ...matter, dueAt }, { text: mail.text, words, first, asked });
+  // Until the reading has said so nothing is over; if it fails, the matter comes back by itself.
+  const unread = ruled?.state === "done" && readingMode() === "whole" && mail.text?.trim();
+  const after = unread ? { ...ruled, state: "waiting", reason: "sent", dueAt } : ruled;
   const read = () => readOwnMail(userId, matter.id, mail, { before: matter });
   if (!after) return await read();
   await prisma.mailMatter.updateMany({
@@ -480,15 +491,16 @@ export async function noteOwnReply(
 async function readOwnMail(
   userId: string,
   matterId: string,
-  { sentAt, text, to, subject }: { sentAt: Date; text?: string; to?: string; subject?: string },
+  mail: { gmailId?: string; sentAt: Date; text?: string; to?: string; subject?: string },
   { before }: { before: MailMatter | null },
 ): Promise<void> {
+  const { gmailId, sentAt, text, to, subject } = mail;
   if (!text?.trim()) return;
   const { queueOwnMail } = await import("./reading-queue.js");
   queueOwnMail({
     userId,
     matterId,
-    mail: { sentAt, text, to: to ?? "", subject: subject ?? "" },
+    mail: { id: gmailId, sentAt, text, to: to ?? "", subject: subject ?? "" },
     before,
   });
 }

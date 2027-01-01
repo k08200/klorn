@@ -453,7 +453,7 @@ jobs:
     name: Four states on made-up mailboxes (dispatch only)
     if: github.event_name == 'workflow_dispatch' && inputs.mail_states == 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       LLM_PROVIDER_ORDER: anthropic
       DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
@@ -480,10 +480,11 @@ jobs:
         run: |
           set -o pipefail
           cd packages/api
-          npx tsx scripts/mail-state-bench.ts --sets=eval/states-5a.json,eval/states-5b.json --run --runs=2 --cap-usd=0.30 --out=mail-states.json | tee mail-states.txt
+          npx tsx scripts/mail-state-bench.ts --sets=eval/states-1a.json,eval/states-1b.json,eval/states-2a.json,eval/states-2b.json,eval/states-3a.json,eval/states-3b.json --run --runs=1 --reading=whole --cap-usd=0.25 --out=mail-states-whole.json | tee mail-states-whole.txt
+          npx tsx scripts/mail-state-bench.ts --sets=eval/states-2a.json,eval/states-2b.json,eval/states-3a.json,eval/states-3b.json --run --runs=1 --reading=floor --cap-usd=0.25 --out=mail-states-floor.json | tee mail-states-floor.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mail-states
-          path: packages/api/mail-states.*
+          path: packages/api/mail-states*
           retention-days: 30

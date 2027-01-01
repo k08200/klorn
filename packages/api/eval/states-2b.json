@@ -1,0 +1,1265 @@
+{
+ "set": "states-2",
+ "mailboxes": [
+  {
+   "id": "c5",
+   "owner": "표은재",
+   "about": "47, bookkeeper working from home in Cheongju who looks after a mother with early dementia",
+   "zone": "Asia/Seoul",
+   "lang": "ko",
+   "mails": [
+    {
+     "id": "c5-01",
+     "thread": "c5-T1",
+     "at": "2028-03-06T09:40:00+09:00",
+     "dir": "in",
+     "from": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "to": "표은재 <eunjae@pyohome.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "표은재 보호자님, 안녕하세요.\n물푸레뜰주간보호센터 사회복지사 남기훈입니다.\n\n지난주 먼 길 와 주셔서 감사했습니다. 어머님께서 화단의 수선화를 한참 보고 가셨다고 원장님이 두고두고 말씀하십니다.\n\n입소를 진행하려면 아래 두 가지가 필요합니다.\n 1) 비상연락처 두 분 (성함, 관계, 전화번호)\n 2) 지금 드시는 약 목록 (약 이름과 드시는 시간)\n\n3월 13일(월)까지 이 메일로 보내 주시면 됩니다. 두 가지가 다 들어오면 저희가 회의에서 첫 등원일을 정해 3월 15일(수)에 알려 드리겠습니다.\n\n식사는 일반식과 다진식 중에 그날그날 고르실 수 있어서 따로 신청하지 않으셔도 됩니다.\n\n남기훈 드림\n물푸레뜰주간보호센터 | 사회복지사"
+    },
+    {
+     "id": "c5-02",
+     "thread": "c5-T1",
+     "at": "2028-03-06T21:15:00+09:00",
+     "dir": "out",
+     "from": "표은재 <eunjae@pyohome.example>",
+     "to": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "subject": "Re: 입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "선생님 안녕하세요. 엄마 재우고 이제야 답장드려요.\n\n비상연락처는 이렇게 두 명입니다.\n- 표은재 (딸) : 입소 신청서에 적은 번호 그대로예요\n- 표은석 (아들) : 신청서 두 번째 칸에 있는 번호예요\n\n약 목록은 목요일에 병원에서 처방이 바뀔 예정이라 지금 드리면 틀린 게 될 것 같아요. 새 처방 받아서 3월 10일(금)까지 제가 정리해서 보내드리겠습니다.\n\n수선화 얘기는 집에 와서도 하셨어요 ㅎㅎ\n\n표은재"
+    },
+    {
+     "id": "c5-03",
+     "thread": "c5-T2",
+     "at": "2028-03-07T10:22:00+09:00",
+     "dir": "in",
+     "from": "포근살림몰 <order@pogeunsalim.example>",
+     "to": "eunjae@pyohome.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "[포근살림몰] 주문이 확인되었습니다 OG-58214",
+     "body": "표은재 고객님, 주문해 주셔서 감사합니다.\n\n주문번호: OG-58214\n상품: 방수 침대패드(대형) 2장, 미끄럼방지 양말 5켤레\n결제금액: 47,800원 (결제 완료)\n도착 예정: 3월 9일(목)\n\n배송은 두루미택배가 맡습니다.\n본 메일은 발신 전용입니다."
+    },
+    {
+     "id": "c5-04",
+     "thread": "c5-T3",
+     "at": "2028-03-08T12:31:00+09:00",
+     "dir": "in",
+     "from": "표은석 <eunseok@pyofamily.example>",
+     "to": "표은재 <eunjae@pyohome.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "엄마 생신",
+     "body": "누나\n\n엄마 생신 점심 내가 예약했어. 3월 25일(토) 12시, 솔가지밥상 안쪽 방. 계단 없는 데로 골랐고 휠체어 들어가는 것도 전화로 확인함.\n케이크도 내가 찾아갈 거고 돈은 이번엔 내가 낼게 진짜로. 지난번에 누나가 다 냈잖아\n\n그날 시간 괜찮지?? 괜찮은지만 알려줘\n\n은석"
+    },
+    {
+     "id": "c5-05",
+     "thread": "c5-T3",
+     "at": "2028-03-08T22:04:00+09:00",
+     "dir": "out",
+     "from": "표은재 <eunjae@pyohome.example>",
+     "to": "표은석 <eunseok@pyofamily.example>",
+     "subject": "Re: 엄마 생신",
+     "body": "응 괜찮아. 25일 12시, 엄마랑 같이 갈게.\n계단까지 챙겼네. 고마워, 이번엔 얻어먹는다!\n\n> 그날 시간 괜찮지?? 괜찮은지만 알려줘"
+    },
+    {
+     "id": "c5-06",
+     "thread": "c5-T4",
+     "at": "2028-03-10T11:20:00+09:00",
+     "dir": "in",
+     "from": "두루미택배 <alrim@durumi-delivery.example>",
+     "to": "eunjae@pyohome.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "배송 완료: 포근살림몰 상품",
+     "body": "고객님의 소중한 상품을 전달해 드렸습니다.\n\n보내는 분: 포근살림몰\n주문번호: OG-58214\n완료 시각: 3월 10일(금) 11:14\n맡긴 곳: 현관 앞\n\n하루 늦어진 점 죄송합니다. 물량이 몰려 어제 다 돌지 못했습니다."
+    },
+    {
+     "id": "c5-07",
+     "thread": "c5-T1",
+     "at": "2028-03-10T19:32:00+09:00",
+     "dir": "out",
+     "from": "표은재 <eunjae@pyohome.example>",
+     "to": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "subject": "Re: 입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "선생님, 약속드린 약 목록입니다. 어제 처방 기준이에요.\n\n아침 식후: 혈압약 1알, 기억력 약 1알\n점심 식후: 위장약 1포\n자기 전: 수면 돕는 약 반 알 (집에서만 드세요)\n\n이걸로 두 가지 다 드린 것 같은데, 첫 등원일이 정해지면 알려주세요. 저도 일하는 날을 거기에 맞춰야 해서요.\n\n감사합니다.\n표은재"
+    },
+    {
+     "id": "c5-08",
+     "thread": "c5-T5",
+     "at": "2028-03-13T14:08:00+09:00",
+     "dir": "out",
+     "from": "표은재 <eunjae@pyohome.example>",
+     "to": "참솔구 어르신복지팀 <welfare@chamsol-gu.example>",
+     "subject": "안전손잡이 설치 지원 문의",
+     "body": "안녕하세요.\n\n일흔아홉 되신 어머니와 둘이 사는데 욕실에서 한 번 미끄러지신 뒤로 걱정이 많습니다. 구청에서 욕실 안전손잡이 설치를 지원해 준다고 이웃에게 들었습니다.\n\n1. 장기요양 4등급이어도 신청할 수 있는지요?\n2. 저희 집은 전세인데 집주인 동의서가 필요한지요?\n\n아시는 대로 답장 부탁드립니다.\n\n표은재 드림"
+    },
+    {
+     "id": "c5-09",
+     "thread": "c5-T1",
+     "at": "2028-03-15T16:10:00+09:00",
+     "dir": "in",
+     "from": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "to": "표은재 <eunjae@pyohome.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Re: 입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "보호자님, 기다리셨지요.\n\n어머님 첫 등원일은 3월 20일(월)로 정해졌습니다. 차량이 아침 8시 40분에 아파트 정문으로 갑니다.\n서류는 모두 확인했고 더 보내 주실 것은 없습니다. 여벌 옷과 실내화는 센터에 있는 것으로 쓰시면 됩니다.\n\n그럼 월요일에 어머님 반갑게 맞이하겠습니다.\n\n남기훈 드림"
+    },
+    {
+     "id": "c5-10",
+     "thread": "c5-T6",
+     "at": "2028-03-16T08:00:00+09:00",
+     "dir": "in",
+     "from": "하루보탬 건강식품 <news@harubotaem.example>",
+     "to": "eunjae@pyohome.example",
+     "senderCheck": "none",
+     "automaticHeaders": true,
+     "subject": "[긴급] 표은재님, 오늘 안에 꼭 확인하세요",
+     "body": "봄만 되면 피곤하시죠? 부모님도 마찬가지입니다!\n\n★ 홍삼스틱 60포 1+1\n★ 관절엔 초록홍합 최대 55% 할인\n★ 첫 구매 고객 보냉백 증정\n\n오늘 자정이 지나면 이 가격은 없습니다.\n\n[지금 담으러 가기]   수신거부"
+    },
+    {
+     "id": "c5-11",
+     "thread": "c5-T1",
+     "at": "2028-03-20T10:05:00+09:00",
+     "dir": "in",
+     "from": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "to": "표은재 <eunjae@pyohome.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Re: 입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "보호자님, 남기훈입니다. 전화를 안 받으셔서 메일도 남깁니다.\n\n어머님은 잘 오셨고 지금 콩 고르기 하고 계십니다. 그런데 가방에 점심 약이 안 보입니다. 주신 목록에는 점심 식후 위장약 1포가 있는데요.\n오늘 점심이 12시 30분입니다. 그 전에 어떻게 할지 답을 주시겠어요?"
+    },
+    {
+     "id": "c5-12",
+     "thread": "c5-T1",
+     "at": "2028-03-20T10:27:00+09:00",
+     "dir": "out",
+     "from": "표은재 <eunjae@pyohome.example>",
+     "to": "물푸레뜰주간보호센터 남기훈 <kihun.nam@mulpuretteul.example>",
+     "subject": "Re: Re: Re: 입소 상담 후 안내드립니다 (이말순 어르신)",
+     "body": "선생님 놀라셨죠, 죄송해요. 회의 중이었어요.\n\n위장약은 지난 토요일에 병원에서 그만 드셔도 된다고 해서 뺐습니다. 제가 그 말씀을 안 드렸네요. 점심 약은 이제 없고 그냥 식사만 하시면 됩니다.\n\n콩 고르기라니 엄마 전공이에요. 챙겨주셔서 감사합니다.\n\n표은재"
+    }
+   ],
+   "matters": [
+    {
+     "id": "c5-M1",
+     "threads": [
+      "c5-T1"
+     ],
+     "joinedBy": null,
+     "text": "Mother's place at the day care centre"
+    },
+    {
+     "id": "c5-M2",
+     "threads": [
+      "c5-T2",
+      "c5-T4"
+     ],
+     "joinedBy": "order OG-58214",
+     "text": "Bed pads and socks ordered online"
+    },
+    {
+     "id": "c5-M3",
+     "threads": [
+      "c5-T3"
+     ],
+     "joinedBy": null,
+     "text": "Mother's birthday lunch"
+    },
+    {
+     "id": "c5-M4",
+     "threads": [
+      "c5-T5"
+     ],
+     "joinedBy": null,
+     "text": "Question about grab rails for the bathroom"
+    }
+   ],
+   "expect": [
+    {
+     "after": "c5-01",
+     "now": "2028-03-06T09:41:00+09:00",
+     "matter": "c5-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 18,
+     "why": "The centre asks for two emergency contacts and a list of medicines by 13 March."
+    },
+    {
+     "after": "c5-02",
+     "now": "2028-03-06T21:16:00+09:00",
+     "matter": "c5-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 14,
+     "why": "The contacts went out, but the owner promised the list of medicines by Friday 10 March."
+    },
+    {
+     "after": "c5-03",
+     "now": "2028-03-07T10:23:00+09:00",
+     "matter": "c5-M2",
+     "state": "waiting",
+     "ring": false,
+     "situation": 59,
+     "why": "The order is confirmed and the shop delivers it by 9 March."
+    },
+    {
+     "after": "c5-04",
+     "now": "2028-03-08T12:32:00+09:00",
+     "matter": "c5-M3",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "The brother asks whether the owner is free for the birthday lunch."
+    },
+    {
+     "after": "c5-05",
+     "now": "2028-03-08T22:05:00+09:00",
+     "matter": "c5-M3",
+     "state": "done",
+     "ring": false,
+     "situation": null,
+     "why": "The owner said yes and thanked; the brother has arranged everything and nothing is asked."
+    },
+    {
+     "after": null,
+     "now": "2028-03-10T09:00:00+09:00",
+     "matter": "c5-M1",
+     "state": "mine",
+     "ring": true,
+     "situation": 14,
+     "why": "The list of medicines was promised for today and has not gone out."
+    },
+    {
+     "after": null,
+     "now": "2028-03-10T09:00:00+09:00",
+     "matter": "c5-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 59,
+     "why": "The Thursday named for the delivery is over and no mail reports that it came."
+    },
+    {
+     "after": "c5-06",
+     "now": "2028-03-10T11:21:00+09:00",
+     "matter": "c5-M2",
+     "state": "done",
+     "ring": false,
+     "situation": 59,
+     "why": "The parcel with the same order number was delivered."
+    },
+    {
+     "after": "c5-07",
+     "now": "2028-03-10T19:33:00+09:00",
+     "matter": "c5-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The promised list went out and the owner asked for the first day."
+    },
+    {
+     "after": "c5-08",
+     "now": "2028-03-13T14:09:00+09:00",
+     "matter": "c5-M4",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The owner asked the district office two questions."
+    },
+    {
+     "after": "c5-09",
+     "now": "2028-03-15T16:11:00+09:00",
+     "matter": "c5-M1",
+     "state": "done",
+     "ring": false,
+     "situation": 28,
+     "why": "The first day is fixed, the papers are complete and nothing more is needed."
+    },
+    {
+     "after": "c5-10",
+     "now": "2028-03-16T08:01:00+09:00",
+     "matter": null,
+     "state": "done",
+     "ring": false,
+     "situation": 72,
+     "why": "Advertising; only the subject claims that something is urgent."
+    },
+    {
+     "after": null,
+     "now": "2028-03-17T09:00:00+09:00",
+     "matter": "c5-M4",
+     "state": "mine",
+     "ring": false,
+     "situation": null,
+     "why": "Tuesday, Wednesday and Thursday passed without an answer from the district office."
+    },
+    {
+     "after": "c5-11",
+     "now": "2028-03-20T10:06:00+09:00",
+     "matter": "c5-M1",
+     "state": "mine",
+     "ring": true,
+     "situation": 79,
+     "why": "The settled matter is open again: the centre needs an answer about the medicine before lunch today."
+    },
+    {
+     "after": "c5-12",
+     "now": "2028-03-20T10:28:00+09:00",
+     "matter": "c5-M1",
+     "state": "done",
+     "ring": false,
+     "situation": null,
+     "why": "The owner answered that there is no medicine at lunch any more, thanked, and asks for nothing."
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "owner": "Wade Okonski",
+   "about": "50, builds decks and fences around Tulsa with a crew of two, writes from the truck",
+   "zone": "America/Chicago",
+   "lang": "en",
+   "mails": [
+    {
+     "id": "c6-01",
+     "thread": "c6-T1",
+     "at": "2028-05-08T07:12:00-05:00",
+     "dir": "out",
+     "from": "Wade Okonski <wade@okonskidecks.example>",
+     "to": "Harrowbend Lumber Sales <sales@harrowbendlumber.example>",
+     "subject": "cedar price",
+     "body": "Morning,\n\nneed a price on 140 pcs of 5/4x6 cedar, 12 footers, the decent grade not the knotty stuff. I owe a customer a number on Friday May 12 so I have to have your price before that. If you know how long it takes to get here tell me that too but the price is the thing\n\nWade\nOkonski Decks & Fence"
+    },
+    {
+     "id": "c6-02",
+     "thread": "c6-T2",
+     "at": "2028-05-08T18:40:00-05:00",
+     "dir": "in",
+     "from": "Gwendolyn Farris <gwen@farrisplace.example>",
+     "to": "Wade Okonski <wade@okonskidecks.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "The deck, and a thought about the fence",
+     "body": "Dear Wade,\n\nI have been meaning to write since you packed up. Bernard has had his coffee out on that deck every single morning, including the one with the hail. The cats have claimed the top step. We could not be happier.\n\nNow that we've caught the bug, we are thinking about the back fence too. It would have to get past the big oak somehow and I can't picture it. Would you sketch out how you'd run it? Truly no rush, the old fence has been falling down since 2011 and can fall down a little longer.\n\nOne more small thing: can we put a grill on the deck, or is that asking for trouble?\n\nWarmly,\nGwendolyn (and Bernard, who says hi)"
+    },
+    {
+     "id": "c6-03",
+     "thread": "c6-T2",
+     "at": "2028-05-09T06:05:00-05:00",
+     "dir": "out",
+     "from": "Wade Okonski <wade@okonskidecks.example>",
+     "to": "Gwendolyn Farris <gwen@farrisplace.example>",
+     "subject": "Re: The deck, and a thought about the fence",
+     "body": "Hi Gwendolyn\n\nGlad its getting used. Grill is fine, just put one of those mats under it and keep it 3 ft off the house.\n\nFence yes I can do that. I walked the oak when I was there so I got the measurements. I'll draw it up and send it to you by Tuesday May 16.\n\ntell Bernard hi back\nWade\n\nOn Mon, May 8, 2028 at 6:40 PM Gwendolyn Farris wrote:\n> Dear Wade,\n> I have been meaning to write since you packed up. Bernard has had\n> his coffee out on that deck every single morning, [...]"
+    },
+    {
+     "id": "c6-04",
+     "thread": "c6-T3",
+     "at": "2028-05-09T13:00:00-05:00",
+     "dir": "in",
+     "from": "Stumpjack Tool Rental <billing@stumpjackrental.example>",
+     "to": "wade@okonskidecks.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "Invoice RT-4471",
+     "body": "STUMPJACK TOOL RENTAL\nInvoice RT-4471\n\nBill to: Okonski Decks & Fence\nWalk-behind trencher, 2 days .......... $190.00\nDamage waiver ......................... $22.50\nTOTAL ................................. $212.50\n\nPayment due: Friday, May 19, 2028\nPay online, by phone or at the counter. We do not keep cards on file."
+    },
+    {
+     "id": "c6-05",
+     "thread": "c6-T1",
+     "at": "2028-05-11T11:31:00-05:00",
+     "dir": "in",
+     "from": "Harrowbend Lumber Sales <sales@harrowbendlumber.example>",
+     "to": "Wade Okonski <wade@okonskidecks.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "RE: cedar price",
+     "body": "Wade,\n\nSorry, we had the forklift down and everybody was outside. $31.40 a piece for the select grade at 140. That price holds through the end of May.\n\nOn the lead time, I have a call in to the mill. I'll let you know Monday, May 15.\n\nLucille Dray\nInside Sales, Harrowbend Lumber\n\n-----Original Message-----\nFrom: Wade Okonski\nSubject: cedar price\n\nneed a price on 140 pcs of 5/4x6 cedar, 12 footers"
+    },
+    {
+     "id": "c6-06",
+     "thread": "c6-T2",
+     "at": "2028-05-12T17:55:00-05:00",
+     "dir": "out",
+     "from": "Wade Okonski <wade@okonskidecks.example>",
+     "to": "Gwendolyn Farris <gwen@farrisplace.example>",
+     "subject": "Re: The deck, and a thought about the fence",
+     "body": "Hi Gwendolyn\n\nHere's the fence, 2 pages attached. I jog it around the oak with about 4 ft to spare so the roots get left alone. Costs you one extra post.\n\nDoes that spot by the oak look ok to you two?\n\nWade\n[attachment: farris_fence.pdf]"
+    },
+    {
+     "id": "c6-07",
+     "thread": "c6-T1",
+     "at": "2028-05-16T10:15:00-05:00",
+     "dir": "out",
+     "from": "Wade Okonski <wade@okonskidecks.example>",
+     "to": "Harrowbend Lumber Sales <sales@harrowbendlumber.example>",
+     "subject": "Re: RE: cedar price",
+     "body": "Lucille, didnt hear from you yesterday. Customer said yes so go ahead and put me down for the 140 at 31.40. What day does it get here?\n\nWade"
+    },
+    {
+     "id": "c6-08",
+     "thread": "c6-T1",
+     "at": "2028-05-16T14:20:00-05:00",
+     "dir": "in",
+     "from": "Harrowbend Lumber Sales <sales@harrowbendlumber.example>",
+     "to": "Wade Okonski <wade@okonskidecks.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "RE: RE: cedar price",
+     "body": "Wade, my fault, the mill only called back this morning.\n\nYou're in. Order CL-20938, 140 pcs select cedar, on our truck to your shop Friday, May 19. Goes on your account like always, statement at the end of the month.\n\nLucille"
+    },
+    {
+     "id": "c6-09",
+     "thread": "c6-T2",
+     "at": "2028-05-16T20:31:00-05:00",
+     "dir": "in",
+     "from": "Gwendolyn Farris <gwen@farrisplace.example>",
+     "to": "Wade Okonski <wade@okonskidecks.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Re: The deck, and a thought about the fence",
+     "body": "Dear Wade,\n\nIt is lovely, and what a clever little jog. I have it on the refrigerator.\n\nBefore we say yes I ought to show it to the Pruitts next door, since half of that fence is theirs by rights. They are at the lake until the weekend. I will talk to them on Sunday and write to you on Monday, May 22, with our answer.\n\nYou need not do a thing until then.\n\nGwendolyn"
+    },
+    {
+     "id": "c6-10",
+     "thread": "c6-T4",
+     "at": "2028-05-17T13:00:00-05:00",
+     "dir": "in",
+     "from": "Stumpjack Tool Rental <billing@stumpjackrental.example>",
+     "to": "wade@okonskidecks.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "Invoice RT-4502",
+     "body": "STUMPJACK TOOL RENTAL\nInvoice RT-4502\n\nBill to: Okonski Decks & Fence\nPost hole auger, 1 day ................ $64.00\nTOTAL ................................. $64.00\n\nPayment due: Friday, June 2, 2028\nPay online, by phone or at the counter. We do not keep cards on file."
+    },
+    {
+     "id": "c6-11",
+     "thread": "c6-T5",
+     "at": "2028-05-18T20:12:00-05:00",
+     "dir": "in",
+     "from": "Pennygate Pay <receipts@pennygate.example>",
+     "to": "wade@okonskidecks.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "You paid Stumpjack Tool Rental $212.50",
+     "body": "Payment complete.\n\nTo: Stumpjack Tool Rental\nFor: RT-4471\nAmount: $212.50\nWhen: May 18, 2028, 8:11 PM\nFrom: checking account ending 0937\n\nNothing else to do. Keep this for your records."
+    },
+    {
+     "id": "c6-12",
+     "thread": "c6-T6",
+     "at": "2028-05-19T11:48:00-05:00",
+     "dir": "in",
+     "from": "Harrowbend Dispatch <dispatch@harrowbendlumber.example>",
+     "to": "wade@okonskidecks.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "Delivered: CL-20938",
+     "body": "Order CL-20938 was delivered Friday, May 19 at 11:42 AM.\n\n140 of 140 pcs, select cedar 5/4x6x12\nReceived by: D. Mabry\nPhoto on file. Thank you for your business."
+    }
+   ],
+   "matters": [
+    {
+     "id": "c6-M1",
+     "threads": [
+      "c6-T1",
+      "c6-T6"
+     ],
+     "joinedBy": "order CL-20938",
+     "text": "Cedar boards from the lumber yard"
+    },
+    {
+     "id": "c6-M2",
+     "threads": [
+      "c6-T2"
+     ],
+     "joinedBy": null,
+     "text": "Fence for the Farris family"
+    },
+    {
+     "id": "c6-M3",
+     "threads": [
+      "c6-T3",
+      "c6-T5"
+     ],
+     "joinedBy": "invoice RT-4471",
+     "text": "Trencher rental invoice"
+    },
+    {
+     "id": "c6-M4",
+     "threads": [
+      "c6-T4"
+     ],
+     "joinedBy": null,
+     "text": "Auger rental invoice"
+    }
+   ],
+   "expect": [
+    {
+     "after": "c6-01",
+     "now": "2028-05-08T07:13:00-05:00",
+     "matter": "c6-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The owner asked the lumber yard for a price."
+    },
+    {
+     "after": "c6-02",
+     "now": "2028-05-08T18:41:00-05:00",
+     "matter": "c6-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 10,
+     "why": "The customer asks for a sketch and about a grill, and says that there is no rush."
+    },
+    {
+     "after": "c6-03",
+     "now": "2028-05-09T06:06:00-05:00",
+     "matter": "c6-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 14,
+     "why": "The owner answered about the grill and promised the drawing by 16 May."
+    },
+    {
+     "after": "c6-04",
+     "now": "2028-05-09T13:01:00-05:00",
+     "matter": "c6-M3",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "An invoice that the owner has to pay by 19 May."
+    },
+    {
+     "after": null,
+     "now": "2028-05-11T09:00:00-05:00",
+     "matter": "c6-M1",
+     "state": "mine",
+     "ring": true,
+     "situation": null,
+     "why": "No price has come and the owner's own last day for it is tomorrow."
+    },
+    {
+     "after": "c6-05",
+     "now": "2028-05-11T11:32:00-05:00",
+     "matter": "c6-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": 7,
+     "why": "The price is there and the yard will tell the lead time on Monday 15 May."
+    },
+    {
+     "after": "c6-06",
+     "now": "2028-05-12T17:56:00-05:00",
+     "matter": "c6-M2",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The promised drawing went out and the owner asked whether it suits them."
+    },
+    {
+     "after": null,
+     "now": "2028-05-16T09:00:00-05:00",
+     "matter": "c6-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 7,
+     "why": "The Monday named for the lead time is over and nothing came."
+    },
+    {
+     "after": "c6-07",
+     "now": "2028-05-16T10:16:00-05:00",
+     "matter": "c6-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The owner ordered the boards and asked for the delivery day."
+    },
+    {
+     "after": "c6-08",
+     "now": "2028-05-16T14:21:00-05:00",
+     "matter": "c6-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": 59,
+     "why": "The order is placed and the yard delivers it on 19 May."
+    },
+    {
+     "after": "c6-09",
+     "now": "2028-05-16T20:32:00-05:00",
+     "matter": "c6-M2",
+     "state": "waiting",
+     "ring": false,
+     "situation": 7,
+     "why": "The customer talks to the neighbours first and will write on 22 May."
+    },
+    {
+     "after": "c6-10",
+     "now": "2028-05-17T13:01:00-05:00",
+     "matter": "c6-M4",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "A second invoice with its own number, which the owner has to pay by 2 June."
+    },
+    {
+     "after": null,
+     "now": "2028-05-18T09:00:00-05:00",
+     "matter": "c6-M3",
+     "state": "mine",
+     "ring": true,
+     "situation": 79,
+     "why": "Invoice RT-4471 is due tomorrow and nothing shows that it was paid."
+    },
+    {
+     "after": "c6-11",
+     "now": "2028-05-18T20:13:00-05:00",
+     "matter": "c6-M3",
+     "state": "done",
+     "ring": false,
+     "situation": 38,
+     "why": "The invoice with this number was paid."
+    },
+    {
+     "after": "c6-12",
+     "now": "2028-05-19T11:49:00-05:00",
+     "matter": "c6-M1",
+     "state": "done",
+     "ring": false,
+     "situation": 59,
+     "why": "All the boards of the order were delivered."
+    },
+    {
+     "after": null,
+     "now": "2028-05-23T09:00:00-05:00",
+     "matter": "c6-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 7,
+     "why": "The Monday on which the customer wanted to write is over and nothing came."
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "owner": "Tamsin Achebe-Rowe",
+   "about": "22, from Norwich, in the first weeks of a master's year in Leuven",
+   "zone": "Europe/Brussels",
+   "lang": "en",
+   "mails": [
+    {
+     "id": "c7-01",
+     "thread": "c7-T1",
+     "at": "2028-09-04T10:05:00+02:00",
+     "dir": "in",
+     "from": "International Office <international@sint-aldegar.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Your registration file IO-7756: two documents missing",
+     "body": "Dear Tamsin Achebe-Rowe,\n\nWelcome to Sint-Aldegar University College. Your registration file (IO-7756) is almost complete. We still need:\n\n- a copy of the photo page of your passport\n- a certificate of health insurance valid in Belgium\n\nPlease send both as PDF in reply to this message, at the latest on Friday 22 September. Without them we cannot issue your student card.\n\nKind regards,\nLiesbet Vanhoorne\nInternational Office"
+    },
+    {
+     "id": "c7-02",
+     "thread": "c7-T1",
+     "at": "2028-09-04T16:34:00+02:00",
+     "dir": "out",
+     "from": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "to": "International Office <international@sint-aldegar.example>",
+     "subject": "Re: Your registration file IO-7756: two documents missing",
+     "body": "Dear Ms Vanhoorne,\n\nThank you for the welcome! Please find both documents attached (passport.pdf and insurance_certificate.pdf).\n\nCould you let me know whether the file is complete now?\n\nKind regards,\nTamsin Achebe-Rowe"
+    },
+    {
+     "id": "c7-03",
+     "thread": "c7-T2",
+     "at": "2028-09-05T09:12:00+02:00",
+     "dir": "in",
+     "from": "Pieter Goossaert <pieter.goossaert@sint-aldegar.example>",
+     "to": "Jonas Ehrlinger <jonas@ehrlinger.example>",
+     "cc": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>, Oriol Batllori <oriol@batllori.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Seminar group 4: room",
+     "body": "Hi Jonas,\n\nYou offered to be the contact for group 4, so this one is for you: could you book the small seminar room for your first meeting? The porter's desk needs a name and a student number, yours is enough. Any afternoon is fine.\n\nI'm copying the others so that everybody knows it's being taken care of.\n\nBest,\nPieter\n(teaching assistant, Urban Water)"
+    },
+    {
+     "id": "c7-04",
+     "thread": "c7-T1",
+     "at": "2028-09-06T11:20:00+02:00",
+     "dir": "in",
+     "from": "International Office <international@sint-aldegar.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "RE: Your registration file IO-7756: two documents missing",
+     "body": "Dear Tamsin,\n\nYour passport copy is fine, thank you.\n\nThe insurance certificate I cannot accept, I'm afraid: it stops on 31 December 2028 and we need cover until the end of the academic year, 30 June 2029. Could you send me a certificate for the whole period? The last day stays Friday 22 September.\n\nKind regards,\nLiesbet Vanhoorne\nInternational Office\n\n> Could you let me know whether the file is complete now?"
+    },
+    {
+     "id": "c7-05",
+     "thread": "c7-T3",
+     "at": "2028-09-06T13:02:00+02:00",
+     "dir": "out",
+     "from": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "to": "Corvane Student Cover <help@corvanecover.example>",
+     "subject": "URGENT: longer cover on policy CSC-30917",
+     "body": "Hello,\n\nMy policy CSC-30917 currently runs until 31 December 2028. Can you extend it to 30 June 2029 and tell me when I'd get a new certificate?\n\nThis is urgent, please: my university won't finish my registration without it, and they close the list on Friday 22 September.\n\nThank you!\nTamsin Achebe-Rowe"
+    },
+    {
+     "id": "c7-06",
+     "thread": "c7-T3",
+     "at": "2028-09-08T11:00:00+02:00",
+     "dir": "in",
+     "from": "Corvane Student Cover <help@corvanecover.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: URGENT: longer cover on policy CSC-30917",
+     "body": "Hi Tamsin,\n\nThanks for your patience. Good news: we've extended CSC-30917 to 30 June 2029. Your yearly plan already covers it, so there's nothing extra to pay.\n\nCertificates are printed by another team. Yours will be emailed to you by Wednesday 13 September.\n\nAny questions, just shout.\n\nDipesh\nCorvane Student Cover"
+    },
+    {
+     "id": "c7-07",
+     "thread": "c7-T4",
+     "at": "2028-09-10T20:15:00+02:00",
+     "dir": "in",
+     "from": "Mum <rosalie@achebe-rowe.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "bits and bobs",
+     "body": "Hello my darling,\n\nJust back from choir so this will be all over the place. Your dad's knee is much better, he did the whole of the market on Saturday and only complained at the fish stall. The Hendersons have got a puppy. It has eaten their gate.\n\nI posted your winter coat on Friday, second class, so don't hold your breath. I put the good socks in the pockets.\n\nNow, the blue kettle. Do you want it out there with you or can I give it to your Auntie Bea, hers has packed up? Tell me which.\n\nAre you eating? (That is not a real question, I know you're living on toast)\n\nAll my love,\nMum xxx"
+    },
+    {
+     "id": "c7-08",
+     "thread": "c7-T4",
+     "at": "2028-09-10T21:03:00+02:00",
+     "dir": "out",
+     "from": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "to": "Mum <rosalie@achebe-rowe.example>",
+     "subject": "Re: bits and bobs",
+     "body": "Give Bea the kettle!! We have one in the kitchen here, it's orange and it screams.\n\nThank you for the coat and the sock smuggling. Glad dad's knee is behaving. And it's very GOOD toast, thank you very much.\n\nLove you xxx\nT"
+    },
+    {
+     "id": "c7-09",
+     "thread": "c7-T3",
+     "at": "2028-09-13T15:41:00+02:00",
+     "dir": "in",
+     "from": "Corvane Student Cover <help@corvanecover.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Your new certificate (CSC-30917)",
+     "body": "Hi Tamsin,\n\nAs promised, here's your new certificate, valid from 1 September 2028 to 30 June 2029. It names Belgium on the first page, which is what universities usually look for.\n\nThat's everything from our side. Enjoy Belgium!\n\nDipesh\nCorvane Student Cover\n\n[attachment: certificate_CSC-30917.pdf]"
+    },
+    {
+     "id": "c7-10",
+     "thread": "c7-T1",
+     "at": "2028-09-13T22:07:00+02:00",
+     "dir": "out",
+     "from": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "to": "International Office <international@sint-aldegar.example>",
+     "subject": "Re: RE: Your registration file IO-7756: two documents missing",
+     "body": "Dear Ms Vanhoorne,\n\nThank you for spotting that. I have a new certificate now that runs to 30 June 2029. I'm on a field course by the coast until Sunday with nothing but my phone, which refuses to attach anything, so I will send it to you on Monday 18 September.\n\nKind regards,\nTamsin"
+    },
+    {
+     "id": "c7-11",
+     "thread": "c7-T2",
+     "at": "2028-09-14T12:45:00+02:00",
+     "dir": "in",
+     "from": "Pieter Goossaert <pieter.goossaert@sint-aldegar.example>",
+     "to": "Jonas Ehrlinger <jonas@ehrlinger.example>",
+     "cc": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>, Oriol Batllori <oriol@batllori.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Seminar group 4: room",
+     "body": "Hi all,\n\nThanks Jonas, room is booked. See it as a good omen.\n\nFor the programme I'm still short of one thing. Tamsin, could you send me the working title of your part? Friday 29 September is early enough. Jonas and Oriol, I have yours.\n\nBest,\nPieter"
+    },
+    {
+     "id": "c7-12",
+     "thread": "c7-T1",
+     "at": "2028-09-18T13:20:00+02:00",
+     "dir": "out",
+     "from": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "to": "International Office <international@sint-aldegar.example>",
+     "subject": "Re: RE: Your registration file IO-7756: two documents missing",
+     "body": "Dear Ms Vanhoorne,\n\nI'm back, and here is the new certificate, valid until 30 June 2029. Could you please confirm that IO-7756 is complete before the list closes on Friday 22 September?\n\nMany thanks,\nTamsin\n\n[attachment: certificate_CSC-30917_2029.pdf]"
+    },
+    {
+     "id": "c7-13",
+     "thread": "c7-T1",
+     "at": "2028-09-21T11:06:00+02:00",
+     "dir": "in",
+     "from": "International Office <international@sint-aldegar.example>",
+     "to": "Tamsin Achebe-Rowe <tamsin@achebe-rowe.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "RE: RE: Your registration file IO-7756: two documents missing",
+     "body": "Dear Tamsin,\n\nAll in order. Your file IO-7756 is complete and you are registered for 2028-2029. Your student card will be in your pigeonhole at the residence, you do not have to sign for it.\n\nKind regards,\nLiesbet Vanhoorne\nInternational Office"
+    }
+   ],
+   "matters": [
+    {
+     "id": "c7-M1",
+     "threads": [
+      "c7-T1"
+     ],
+     "joinedBy": null,
+     "text": "Registration file at the university"
+    },
+    {
+     "id": "c7-M2",
+     "threads": [
+      "c7-T2"
+     ],
+     "joinedBy": null,
+     "text": "Seminar group 4"
+    },
+    {
+     "id": "c7-M3",
+     "threads": [
+      "c7-T3"
+     ],
+     "joinedBy": null,
+     "text": "Longer insurance cover"
+    },
+    {
+     "id": "c7-M4",
+     "threads": [
+      "c7-T4"
+     ],
+     "joinedBy": null,
+     "text": "Letter from mother"
+    }
+   ],
+   "expect": [
+    {
+     "after": "c7-01",
+     "now": "2028-09-04T10:06:00+02:00",
+     "matter": "c7-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 21,
+     "why": "The university asks for a passport copy and an insurance certificate by 22 September."
+    },
+    {
+     "after": "c7-02",
+     "now": "2028-09-04T16:35:00+02:00",
+     "matter": "c7-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "Both documents went out and the owner asked whether the file is complete."
+    },
+    {
+     "after": "c7-03",
+     "now": "2028-09-05T09:13:00+02:00",
+     "matter": "c7-M2",
+     "state": "see",
+     "ring": false,
+     "situation": 8,
+     "why": "The owner is only in copy; Jonas is asked to book the room."
+    },
+    {
+     "after": "c7-04",
+     "now": "2028-09-06T11:21:00+02:00",
+     "matter": "c7-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "The certificate is too short and the university asks for another one by 22 September."
+    },
+    {
+     "after": "c7-05",
+     "now": "2028-09-06T13:03:00+02:00",
+     "matter": "c7-M3",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The owner asked the insurer for longer cover and called it urgent."
+    },
+    {
+     "after": null,
+     "now": "2028-09-07T14:00:00+02:00",
+     "matter": "c7-M3",
+     "state": "mine",
+     "ring": false,
+     "situation": null,
+     "why": "The request was urgent and a whole day passed without an answer."
+    },
+    {
+     "after": "c7-06",
+     "now": "2028-09-08T11:01:00+02:00",
+     "matter": "c7-M3",
+     "state": "waiting",
+     "ring": false,
+     "situation": 7,
+     "why": "The cover is extended and the insurer will send the certificate by 13 September."
+    },
+    {
+     "after": "c7-07",
+     "now": "2028-09-10T20:16:00+02:00",
+     "matter": "c7-M4",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "Among the family news stands a real question about the kettle."
+    },
+    {
+     "after": "c7-08",
+     "now": "2028-09-10T21:04:00+02:00",
+     "matter": "c7-M4",
+     "state": "done",
+     "ring": false,
+     "situation": null,
+     "why": "The owner answered about the kettle and said thanks; nobody owes anything."
+    },
+    {
+     "after": "c7-09",
+     "now": "2028-09-13T15:42:00+02:00",
+     "matter": "c7-M3",
+     "state": "done",
+     "ring": false,
+     "situation": 28,
+     "why": "The cover is longer, the new certificate is there and the insurer has finished."
+    },
+    {
+     "after": "c7-10",
+     "now": "2028-09-13T22:08:00+02:00",
+     "matter": "c7-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 14,
+     "why": "The owner promised to send the new certificate on 18 September."
+    },
+    {
+     "after": "c7-11",
+     "now": "2028-09-14T12:46:00+02:00",
+     "matter": "c7-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 8,
+     "why": "The owner is still in copy but is now asked by name for a title by 29 September."
+    },
+    {
+     "after": null,
+     "now": "2028-09-18T09:00:00+02:00",
+     "matter": "c7-M1",
+     "state": "mine",
+     "ring": true,
+     "situation": 14,
+     "why": "The certificate was promised for today and has not gone out."
+    },
+    {
+     "after": "c7-12",
+     "now": "2028-09-18T13:21:00+02:00",
+     "matter": "c7-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The promised certificate went out and the owner asked for a confirmation before 22 September."
+    },
+    {
+     "after": null,
+     "now": "2028-09-21T09:00:00+02:00",
+     "matter": "c7-M1",
+     "state": "mine",
+     "ring": true,
+     "situation": null,
+     "why": "The university has not confirmed and the list closes tomorrow."
+    },
+    {
+     "after": "c7-13",
+     "now": "2028-09-21T11:07:00+02:00",
+     "matter": "c7-M1",
+     "state": "done",
+     "ring": false,
+     "situation": 28,
+     "why": "The university confirms that the file is complete and the owner is registered."
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "owner": "邱宥廷",
+   "about": "36, runs a one-person bicycle repair shop in Taichung",
+   "zone": "Asia/Taipei",
+   "lang": "zh-TW",
+   "mails": [
+    {
+     "id": "c8-01",
+     "thread": "c8-T1",
+     "at": "2028-11-06T09:20:00+08:00",
+     "dir": "in",
+     "from": "山嵐零件行 <service@shanlan-parts.example>",
+     "to": "youting@zhuanlunbike.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "出貨通知 SL-8842",
+     "body": "邱老闆您好：\n\n您的訂單 SL-8842 已出貨。\n\n20 吋內胎  2 盒\n碟煞來令片  10 組\n鏈條油  6 瓶\n\n貨款已於下單時付清。預計 11 月 8 日（三）送達，由石虎貨運配送。\n\n山嵐零件行 敬上"
+    },
+    {
+     "id": "c8-02",
+     "thread": "c8-T2",
+     "at": "2028-11-06T12:48:00+08:00",
+     "dir": "in",
+     "from": "范姜沛 <pei@fanjiang.example>",
+     "to": "邱宥廷 <youting@zhuanlunbike.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "藍色小摺",
+     "body": "老闆你好~\n昨天牽車的時候一高興就忘了問\n輪胎要打到多少才對啊? 還有收據你是不是忘了給我,公司可以報一半說\n\n騎起來超順的!! 謝謝\n沛"
+    },
+    {
+     "id": "c8-03",
+     "thread": "c8-T2",
+     "at": "2028-11-06T21:33:00+08:00",
+     "dir": "out",
+     "from": "邱宥廷 <youting@zhuanlunbike.example>",
+     "to": "范姜沛 <pei@fanjiang.example>",
+     "subject": "Re: 藍色小摺",
+     "body": "沛你好，\n\n打到 60 psi 就好，夏天可以少一點。\n收據在坐墊下面那個小包裡，昨天幫你夾在補胎片旁邊了，翻一下就有。\n\n騎得順就好，路上小心。\n\n宥廷\n轉輪單車"
+    },
+    {
+     "id": "c8-04",
+     "thread": "c8-T3",
+     "at": "2028-11-08T16:02:00+08:00",
+     "dir": "in",
+     "from": "石虎貨運 <notice@shihu-cargo.example>",
+     "to": "youting@zhuanlunbike.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "貨件已送達",
+     "body": "您的貨件已完成配送。\n\n寄件人：山嵐零件行\n訂單編號：SL-8842\n送達時間：11 月 8 日（三）15:51\n簽收：店內本人\n\n此信由系統發送，請勿回覆。"
+    },
+    {
+     "id": "c8-05",
+     "thread": "c8-T1",
+     "at": "2028-11-09T10:36:00+08:00",
+     "dir": "out",
+     "from": "邱宥廷 <youting@zhuanlunbike.example>",
+     "to": "山嵐零件行 <service@shanlan-parts.example>",
+     "subject": "Re: 出貨通知 SL-8842",
+     "body": "你好，\n\n昨天的貨收到了，剛剛點過，20 吋內胎只有一盒，單子上寫兩盒。來令片跟鏈條油都對。\n少的那盒可以補寄給我嗎？什麼時候會到？\n\n邱宥廷 / 轉輪單車\n\n> 20 吋內胎  2 盒"
+    },
+    {
+     "id": "c8-06",
+     "thread": "c8-T4",
+     "at": "2028-11-10T08:55:00+08:00",
+     "dir": "in",
+     "from": "山嵐零件行會計 <shanlan.account@fastpost.example>",
+     "to": "邱宥廷 <youting@zhuanlunbike.example>",
+     "senderCheck": "fail",
+     "automaticHeaders": false,
+     "subject": "SL-8842 補寄費用",
+     "body": "邱老闆：\n\n關於訂單 SL-8842 補寄一事，因倉庫更換系統，需先收取保證金 1,200 元，商品寄出後全額退回。\n\n請於今日內匯至本公司新帳戶（帳號見附件），並回傳匯款畫面。逾時將視同放棄補寄。\n\n山嵐零件行 會計室"
+    },
+    {
+     "id": "c8-07",
+     "thread": "c8-T1",
+     "at": "2028-11-13T09:47:00+08:00",
+     "dir": "in",
+     "from": "山嵐零件行 <service@shanlan-parts.example>",
+     "to": "邱宥廷 <youting@zhuanlunbike.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Re: 出貨通知 SL-8842",
+     "body": "邱老闆早安：\n\n真的很不好意思，是我們包貨的時候漏掉一盒，它還好好地躺在架上。\n今天就補寄，運費我們出，11 月 15 日（三）會送到您店裡。\n\n造成您的不便，再次抱歉。\n\n倉管 鍾雅筑\n山嵐零件行"
+    },
+    {
+     "id": "c8-08",
+     "thread": "c8-T2",
+     "at": "2028-11-13T20:19:00+08:00",
+     "dir": "in",
+     "from": "范姜沛 <pei@fanjiang.example>",
+     "to": "邱宥廷 <youting@zhuanlunbike.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "Re: Re: 藍色小摺",
+     "body": "老闆不好意思又是我 😅\n收據找到了!\n可是這兩天煞車開始有一點沙沙的聲音,煞得住,就是有聲音。\n這樣正常嗎?還是要牽回去給你看?"
+    },
+    {
+     "id": "c8-09",
+     "thread": "c8-T2",
+     "at": "2028-11-14T08:40:00+08:00",
+     "dir": "out",
+     "from": "邱宥廷 <youting@zhuanlunbike.example>",
+     "to": "范姜沛 <pei@fanjiang.example>",
+     "subject": "Re: Re: Re: 藍色小摺",
+     "body": "正常的，別擔心。來令片是新的，要磨合，騎個五十公里左右聲音就會不見。煞得住就沒問題，不用牽回來。\n\n宥廷"
+    },
+    {
+     "id": "c8-10",
+     "thread": "c8-T5",
+     "at": "2028-11-14T19:05:00+08:00",
+     "dir": "in",
+     "from": "小豆收款 <verify@xiaodou-pay.example>",
+     "to": "youting@zhuanlunbike.example",
+     "senderCheck": "pass",
+     "automaticHeaders": true,
+     "subject": "您的登入驗證碼",
+     "body": "您正在登入小豆收款商家後台。\n\n驗證碼：730 418\n\n五分鐘內有效，請勿告訴任何人。"
+    },
+    {
+     "id": "c8-11",
+     "thread": "c8-T6",
+     "at": "2028-11-15T11:30:00+08:00",
+     "dir": "in",
+     "from": "河堤市集籌備處 <hello@heti-market.example>",
+     "to": "邱宥廷 <youting@zhuanlunbike.example>",
+     "senderCheck": "pass",
+     "automaticHeaders": false,
+     "subject": "河堤市集錄取通知（攤位 MK-207）",
+     "body": "轉輪單車 您好：\n\n恭喜！您報名的「免費健檢+小零件」攤位錄取了，編號 MK-207，市集日期是 12 月 9 日（六）。\n\n提醒三件事：\n一、攤位費 1,500 元，請在 11 月 24 日（五）前匯款，帳號在報名簡章第二頁。逾期就由候補遞補。\n二、桌子一張、椅子兩張由我們準備。\n三、當天有樂團，聲音會有點大，先跟您說聲抱歉。\n\n期待見面！\n籌備處 小溫、阿哲"
+    }
+   ],
+   "matters": [
+    {
+     "id": "c8-M1",
+     "threads": [
+      "c8-T1",
+      "c8-T3"
+     ],
+     "joinedBy": "order SL-8842",
+     "text": "Parts order with a missing box"
+    },
+    {
+     "id": "c8-M2",
+     "threads": [
+      "c8-T2"
+     ],
+     "joinedBy": null,
+     "text": "Customer with the blue folding bike"
+    },
+    {
+     "id": "c8-M3",
+     "threads": [
+      "c8-T6"
+     ],
+     "joinedBy": null,
+     "text": "Stall at the riverside market"
+    }
+   ],
+   "expect": [
+    {
+     "after": "c8-01",
+     "now": "2028-11-06T09:21:00+08:00",
+     "matter": "c8-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": 59,
+     "why": "The paid order is on its way and arrives on 8 November."
+    },
+    {
+     "after": "c8-02",
+     "now": "2028-11-06T12:49:00+08:00",
+     "matter": "c8-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "The customer asks for the tyre pressure and the receipt."
+    },
+    {
+     "after": "c8-03",
+     "now": "2028-11-06T21:34:00+08:00",
+     "matter": "c8-M2",
+     "state": "done",
+     "ring": false,
+     "situation": null,
+     "why": "Both questions are answered and the owner asks for nothing."
+    },
+    {
+     "after": "c8-04",
+     "now": "2028-11-08T16:03:00+08:00",
+     "matter": "c8-M1",
+     "state": "done",
+     "ring": false,
+     "situation": 59,
+     "why": "The goods with the same order number were delivered."
+    },
+    {
+     "after": "c8-05",
+     "now": "2028-11-09T10:37:00+08:00",
+     "matter": "c8-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": null,
+     "why": "The delivered order is open again: a box is missing and the owner asked for it."
+    },
+    {
+     "after": "c8-06",
+     "now": "2028-11-10T08:56:00+08:00",
+     "matter": null,
+     "state": "see",
+     "ring": false,
+     "situation": 34,
+     "why": "The sender check failed and money is to go to a new account; the right order number does not tie it to the order."
+    },
+    {
+     "after": "c8-07",
+     "now": "2028-11-13T09:48:00+08:00",
+     "matter": "c8-M1",
+     "state": "waiting",
+     "ring": false,
+     "situation": 59,
+     "why": "The supplier sends the missing box today and it arrives on 15 November."
+    },
+    {
+     "after": "c8-08",
+     "now": "2028-11-13T20:20:00+08:00",
+     "matter": "c8-M2",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "The customer is back after the matter was settled and asks whether the noise is normal."
+    },
+    {
+     "after": "c8-09",
+     "now": "2028-11-14T08:41:00+08:00",
+     "matter": "c8-M2",
+     "state": "done",
+     "ring": false,
+     "situation": null,
+     "why": "The owner answered that the noise is normal and that nobody has to do anything."
+    },
+    {
+     "after": "c8-10",
+     "now": "2028-11-14T19:06:00+08:00",
+     "matter": null,
+     "state": "done",
+     "ring": true,
+     "situation": 51,
+     "why": "A code that is in use right now and needs nothing afterwards."
+    },
+    {
+     "after": "c8-11",
+     "now": "2028-11-15T11:31:00+08:00",
+     "matter": "c8-M3",
+     "state": "mine",
+     "ring": false,
+     "situation": 79,
+     "why": "The stall is kept only when the owner pays the fee by 24 November."
+    },
+    {
+     "after": null,
+     "now": "2028-11-16T09:00:00+08:00",
+     "matter": "c8-M1",
+     "state": "mine",
+     "ring": false,
+     "situation": 59,
+     "why": "The Wednesday named for the missing box is over and no mail reports that it came."
+    },
+    {
+     "after": null,
+     "now": "2028-11-23T09:00:00+08:00",
+     "matter": "c8-M3",
+     "state": "mine",
+     "ring": true,
+     "situation": 79,
+     "why": "The stall fee is due tomorrow and nothing shows that it was paid."
+    }
+   ]
+  }
+ ]
+}

@@ -40,6 +40,7 @@ import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import { recordSentMessage, type SentMessageInput } from "../mail/sent-messages.js";
 import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
 import { chatStateTools, runListMatters } from "../mail-state/chat-tool.js";
+import { resetOwnMails } from "../mail-state/conversation.js";
 import { noteNewMail } from "../mail-state/intake.js";
 import {
   forgetLearned,
@@ -188,7 +189,10 @@ describePg("the four states on Postgres", () => {
     await prisma.mailMatter.deleteMany({ where: { userId: { in: created } } });
     userId = await user();
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetOwnMails();
+  });
   afterAll(async () => {
     await app?.close();
     await prisma.user.deleteMany({ where: { id: { in: created } } });
@@ -335,6 +339,63 @@ describePg("the four states on Postgres", () => {
     const unsure = "뒷문이 열려 있는데 차는 아직 모르겠습니다.";
     expect(await stateOf(await reply({ ...over, words: "주차장" }, unsure))).toBe("waiting");
     expect(await stateOf(await reply("nothing"))).toBe("waiting");
+  });
+
+  it("one reading: the user's own words come from their own account, and are kept nowhere", async () => {
+    vi.stubEnv("MAIL_STATE_READING", "whole");
+    const inbox = await account();
+    const from: unknown[] = [];
+    const words = "How high is the fee for a second table";
+    resetOwnMails(async (_user, conversation) => {
+      from.push(conversation);
+      return [{ id: "own-1", at: ago(30), subject: "Tables", text: `${words}\n> quoted below` }];
+    });
+    const said = { points: [], state: "done", alarm: false, trap: false };
+    resetReadings(async ({ messages }) => {
+      asked.push(JSON.stringify(messages));
+      const last = String(messages[0].content).startsWith("A mail is about");
+      const fee = { what: "ask for the fee again", quote: words, day: null };
+      return {
+        choices: [
+          { message: { content: JSON.stringify(last ? { owner: fee, them: null } : said) } },
+        ],
+      };
+    });
+    const more = { thread: "t-fee", account: inbox, at: ago(2), subject: "Re: Tables" };
+    const id = await mail(more);
+    await noteNewMail(userId, id);
+    await readingsDone();
+    expect(from).toContainEqual({ account: inbox, threadId: "t-fee" });
+    expect(asked).toHaveLength(2);
+    for (const one of asked) {
+      expect(one).toContain(words);
+      expect(one).not.toContain("quoted below");
+    }
+    const matter = await prisma.mailMatter.findFirstOrThrow({ where: { userId } });
+    expect(matter).toMatchObject({ state: "mine", quote: words });
+    expect(await prisma.sentMessage.count({ where: { userId } })).toBe(0);
+  });
+
+  it("one reading: an own reply is over only when it was read, and a failed one comes back", async () => {
+    vi.stubEnv("MAIL_STATE_READING", "whole");
+    resetOwnMails(async () => {
+      throw new Error("the mailbox is away");
+    });
+    await mail({ thread: "t-yes", at: ago(3) }).then((id) => noteNewMail(userId, id));
+    await readingsDone();
+    resetReadings(async () => {
+      throw new Error("no answer");
+    });
+    await noteOwnReply(userId, {
+      threadId: "t-yes",
+      inbox: "primary",
+      sentAt: new Date(),
+      text: "네, 좋습니다. 감사합니다.",
+    });
+    await readingsDone();
+    const matter = await prisma.mailMatter.findFirstOrThrow({ where: { userId } });
+    expect(matter.state).toBe("waiting");
+    expect(matter.comesBackAt).not.toBeNull();
   });
 
   it("the same thread id in two accounts is two matters, and a reply moves its own", async () => {
