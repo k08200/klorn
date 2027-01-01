@@ -129,10 +129,6 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     focusAsked.current = options?.focus === true;
     setPicked({ key, mailId: null, byUser: true });
   }, []);
-  const askAnswers = useCallback(
-    () => setPicked((now) => (now ? { ...now, byUser: true } : now)),
-    [],
-  );
   const openMail = useCallback(
     (key: string, emailId: string) => setPicked({ key, mailId: emailId, byUser: true }),
     [],
@@ -242,7 +238,6 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       select,
       openMail,
       wantsAnswers,
-      askAnswers,
       hold,
       markAnswered,
       markSent,
@@ -266,7 +261,6 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       select,
       openMail,
       wantsAnswers,
-      askAnswers,
       hold,
       markAnswered,
       markSent,

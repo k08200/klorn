@@ -115,7 +115,7 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
 
   it("the reader adds the Brief, and the page hands it a held reply, only with v3", () => {
     const reader = code(read(`${WEB}/app/email/[id]/_v2/reader-v2.tsx`));
-    expect(reader).toMatch(/\{props\.v3 && \(\s*<MailBrief/);
+    expect(reader).toMatch(/\{props\.v3 && <MailBrief/);
     expect(reader).toMatch(/if \(!props\.v3\) toast\(t\("compose\.toast\.sent"\), "success"\);/);
     const page = code(read(`${WEB}/app/email/[id]/email-detail-page.tsx`));
     expect(page).toMatch(/const mailV3 = mailV3On\(authUser\);/);
@@ -147,10 +147,9 @@ describe("component contracts", () => {
     expect(lanes).not.toMatch(/addEventListener\("keydown"/);
   });
 
-  it("the Brief folds with aria-expanded and never sends a suggestion", () => {
+  it("the Brief folds with aria-expanded and sends nothing", () => {
     const brief = code(read(`${MAIL}/mail-brief.tsx`));
     expect(brief).toMatch(/aria-expanded=\{open\}/);
-    expect(brief).toMatch(/onClick=\{\(\) => onUseReply\(chip\.text\)\}/);
     expect(brief).not.toMatch(/\/send\b/);
   });
 

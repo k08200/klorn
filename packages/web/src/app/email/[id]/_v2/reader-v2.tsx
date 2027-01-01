@@ -21,8 +21,7 @@
  * bottom segment instead of inline (reply-composer.tsx, PR4).
  *
  * MAIL_V3 (`v3`, redesign 2026-12 mail.md §7.3 / §12 W3): the Brief sits on
- * top of the message — summary, why this lane, suggested replies — and a
- * suggestion fills the reply box (never sends). A held reply is announced by
+ * top of the message — summary, why this lane. A held reply is announced by
  * the undo-send toast, so the sheet's own "Sent" toast stays quiet. Absent
  * while the flag is off.
  */
@@ -38,6 +37,7 @@ import { useViewName } from "../../../../components/mail/use-view-name";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { MailNotes } from "../../../../components/mail-notes";
 import { SecondLook } from "../../../../components/second-look";
+import { SmartActionsRow } from "../../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
@@ -110,7 +110,7 @@ export interface ReaderV2Props {
   onReplyAll: (() => void) | null;
   /** Opens Forward; null when this mail cannot be forwarded. */
   onForward: (() => void) | null;
-  /** Ask Klorn for a reply draft (the reply box's own Draft action). */
+  /** "Draft reply": Klorn's draft goes into the reply box. */
   onDraft: () => void;
   drafting: boolean;
   /** Bumped by each sent reply; the phone sheet / folded dock closes on it. */
@@ -352,6 +352,10 @@ export function ReaderV2(props: ReaderV2Props) {
       laneMove.move({ id: current.id, subject: current.subject || null, tier }, lane);
     }
   };
+  const draft = () => {
+    if (composing) setReplyOpen(true);
+    props.onDraft();
+  };
   const actions = current && {
     email: current,
     tier,
@@ -361,12 +365,6 @@ export function ReaderV2(props: ReaderV2Props) {
     accountNeedsReconnect: reader.account?.needsReconnect === true,
     keyboardTriage: props.keyboardTriage,
     onReply: composing ? () => setReplyOpen(true) : props.onReply,
-    onDraft: composing
-      ? () => {
-          setReplyOpen(true);
-          props.onDraft();
-        }
-      : props.onDraft,
     onReplyAll: props.onReplyAll
       ? () => {
           if (composing) setReplyOpen(true);
@@ -374,7 +372,6 @@ export function ReaderV2(props: ReaderV2Props) {
         }
       : undefined,
     onForward: props.onForward ?? undefined,
-    drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
     mailEntries: props.mailEntries,
@@ -471,6 +468,12 @@ export function ReaderV2(props: ReaderV2Props) {
             />
           </ReaderMenu>
           <ReaderActionsRow {...actions} />
+          <SmartActionsRow
+            emailId={current.id}
+            onDraft={draft}
+            drafting={props.drafting}
+            disabled={actions.isDemo}
+          />
           {dueLine && (
             <ReaderDueLine
               line={dueLine}
@@ -492,20 +495,7 @@ export function ReaderV2(props: ReaderV2Props) {
             }
           />
           <MailNotes emailId={current.id} />
-          {props.v3 && (
-            <MailBrief
-              emailId={current.id}
-              summary={current.summary}
-              why={briefWhy}
-              lane={tier}
-              needsReply={current.needsReply === true}
-              isDemo={actions.isDemo}
-              onUseReply={(text) => {
-                props.v3?.onUseReply(text);
-                if (composing) setReplyOpen(true);
-              }}
-            />
-          )}
+          {props.v3 && <MailBrief summary={current.summary} why={briefWhy} lane={tier} />}
 
           {/* Columns by the reader's own width (the split view makes it narrower
               than the viewport). Only this grid is a container: containment on

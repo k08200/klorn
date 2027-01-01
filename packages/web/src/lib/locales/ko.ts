@@ -1176,7 +1176,7 @@ const ko: Record<string, string> = {
   "draft.save": "캘린더에 저장",
   "draft.saving": "저장 중…",
   "draft.saved": "캘린더에 저장했어요 ✓",
-  "draft.paywall": "일정 저장에는 Pro 플랜이 필요해요.",
+  "draft.paywall": "다른 사람 초대에는 Pro 플랜이 필요해요.",
   "draft.seePlans": "플랜 보기",
   "draft.error": "일정을 저장하지 못했어요. 다시 시도해주세요.",
   // Mail
@@ -1835,7 +1835,16 @@ const ko: Record<string, string> = {
     "직접 쓰거나 Klorn에게 초안을 맡기세요. 보내기를 누르기 전에는 나가지 않아요.",
   "emailDetail.replyDraft.drafting": "작성 중...",
   "emailDetail.replyDraft.regenerate": "다시 작성",
-  "emailDetail.replyDraft.draftButton": "답장 초안 작성",
+  "emailDetail.replyDraft.change": "초안 바꾸기",
+  "emailDetail.replyDraft.shorter.label": "짧게",
+  "emailDetail.replyDraft.shorter.intent":
+    "두세 문장으로 짧게 써 주세요. 다른 것은 아직 정하지 않았어요.",
+  "emailDetail.replyDraft.longer.label": "길게",
+  "emailDetail.replyDraft.longer.intent":
+    "두세 문단으로 더 자세히 써 주세요. 다른 것은 아직 정하지 않았어요.",
+  "emailDetail.replyDraft.politer.label": "더 정중하게",
+  "emailDetail.replyDraft.politer.intent":
+    "더 정중하고 격식 있게 써 주세요. 다른 것은 아직 정하지 않았어요.",
   "emailDetail.replyDraft.intentLabel": "Klorn 초안에 담을 내용",
   "emailDetail.replyDraft.intentPlaceholder": "예: 감사 인사와 함께 금요일까지 답하겠다고 전하기",
   "emailDetail.replyDraft.form.replyTo":
@@ -2350,6 +2359,7 @@ const ko: Record<string, string> = {
   "ownSend.unavailable":
     "이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 잠시 후 다시 시도하세요.",
   "proFeature.title": "Pro 기능입니다.",
+  "proFeature.guests": "다른 사람 초대는 Pro에 포함됩니다. 초대 없이는 이 일정을 저장할 수 있어요.",
   "proFeature.upgrade": "업그레이드",
   "proFeature.byok": "내 모델 키는 Pro에서 사용할 수 있습니다.",
   "proFeature.drive": "Google Drive 연결은 Pro 기능입니다.",
@@ -2370,7 +2380,6 @@ const ko: Record<string, string> = {
   "proOffer.priceLine": "Pro는 월 {price}입니다. 언제든 해지할 수 있습니다.",
   "proOffer.starting": "결제 화면을 여는 중…",
   "proOffer.seePro": "Pro에 포함된 기능 보기",
-  "proOffer.draftReply": "답장 초안 · Pro",
   "proOffer.replyDrafts": "승인 후 보내는 답장 초안은 Pro에 포함됩니다.",
   "proMoment.trialEnding.title": "Pro 무료 체험이 {time}에 끝납니다",
   "proMoment.trialEnding.titleNoTime": "Pro 무료 체험이 이틀 안에 끝납니다",
@@ -2559,7 +2568,6 @@ const ko: Record<string, string> = {
   "mailV2.reader.inSpam": "스팸함에 있음",
   "mailV2.reader.whyLane": "이 레인인 이유:",
   "mailV2.reader.why": "이유: {reason}",
-  "mailV2.reader.draftWithKlorn": "Klorn으로 초안 작성",
   "mailV2.reader.later": "나중에",
   "mailV2.reader.done": "완료",
   "mailV2.row.select": "선택",
@@ -3974,7 +3982,9 @@ const ko: Record<string, string> = {
   "playground.error.upstream": "프로바이더 응답: {detail}",
   "playground.footer.privacy": "개인정보처리방침",
   "smartActions.label": "이 메일 빠른 작업",
-  "smartActions.draftReply": "답장 초안 쓰기",
+  "smartActions.draftReply": "답장 초안",
+  "smartActions.draftTomorrow":
+    "오늘 쓸 수 있는 AI를 다 썼어요. 답장 초안은 내일 다시 쓸 수 있어요.",
   "smartActions.addToCalendar": "캘린더에 추가",
   "smartActions.reply.title": "답장 초안",
   "smartActions.reply.drafting": "답장 초안을 쓰는 중…",
@@ -4523,14 +4533,6 @@ const ko: Record<string, string> = {
   "mailV3.brief.title": "브리프",
   "mailV3.brief.whyLane": "{lane}인 이유:",
   "mailV3.brief.why": "이유:",
-  "mailV3.brief.suggested": "추천 답장",
-  "mailV3.brief.useReply": "이 답장 쓰기: {text}",
-  "mailV3.brief.suggesting": "추천 답장을 쓰는 중…",
-  "mailV3.brief.rateLimited": "요청이 너무 많아요. 1분 뒤에 다시 시도해 주세요.",
-  "mailV3.brief.pro": "추천 답장은 Pro 기능이에요.",
-  "mailV3.brief.suggest": "답장 추천받기",
-  "mailV3.brief.reviewNote":
-    "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
   "mailV3.from.label": "보내는 계정",
   "mailV3.from.none": "보낼 수 있는 계정이 없어요",
   "mailV3.from.notConnected":
@@ -4956,7 +4958,6 @@ const ko: Record<string, string> = {
   "peopleHome.open": "열기",
   "peopleHome.choices": "답 고르기",
   "peopleHome.choices.hint": "고르면 답장을 써드려요",
-  "peopleHome.choices.prepare": "답 추천받기",
   "peopleHome.choices.limited": "한 번에 너무 많이 열었어요. 1분 뒤에 다시 해 주세요.",
   "peopleHome.choices.failed": "답을 준비하지 못했어요.",
   "peopleHome.choices.loading": "답 준비하는 중",

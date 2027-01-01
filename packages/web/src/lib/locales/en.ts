@@ -1188,7 +1188,7 @@ const en: Record<string, string> = {
   "draft.save": "Save to calendar",
   "draft.saving": "Saving…",
   "draft.saved": "Saved to your calendar ✓",
-  "draft.paywall": "Saving events needs a Pro plan.",
+  "draft.paywall": "Inviting guests needs a Pro plan.",
   "draft.seePlans": "See plans",
   "draft.error": "Could not save the event. Please try again.",
   // Mail
@@ -1848,7 +1848,16 @@ const en: Record<string, string> = {
     "Write it yourself, or let Klorn draft it. Nothing goes out until you press Send.",
   "emailDetail.replyDraft.drafting": "Drafting...",
   "emailDetail.replyDraft.regenerate": "Regenerate",
-  "emailDetail.replyDraft.draftButton": "Draft reply",
+  "emailDetail.replyDraft.change": "Change this draft",
+  "emailDetail.replyDraft.shorter.label": "Shorter",
+  "emailDetail.replyDraft.shorter.intent":
+    "Keep it to two or three short sentences. I have not decided anything else.",
+  "emailDetail.replyDraft.longer.label": "Longer",
+  "emailDetail.replyDraft.longer.intent":
+    "Write it in more detail, in two or three paragraphs. I have not decided anything else.",
+  "emailDetail.replyDraft.politer.label": "More polite",
+  "emailDetail.replyDraft.politer.intent":
+    "Make the tone more polite and formal. I have not decided anything else.",
   "emailDetail.replyDraft.intentLabel": "What Klorn's draft should say",
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
   "emailDetail.replyDraft.form.replyTo":
@@ -2369,6 +2378,7 @@ const en: Record<string, string> = {
   "ownSend.unavailable":
     "This mail was not sent. Your words are still here. Try again in a moment.",
   "proFeature.title": "This is a Pro feature.",
+  "proFeature.guests": "Inviting guests is part of Pro. Without guests you can save this event.",
   "proFeature.upgrade": "Upgrade",
   "proFeature.byok": "Your own model key works on Pro.",
   "proFeature.drive": "Connecting Google Drive is a Pro feature.",
@@ -2387,7 +2397,6 @@ const en: Record<string, string> = {
   "proOffer.priceLine": "Pro is {price}/month. Cancel anytime.",
   "proOffer.starting": "Opening checkout…",
   "proOffer.seePro": "See what Pro adds",
-  "proOffer.draftReply": "Draft reply · Pro",
   "proOffer.replyDrafts": "Reply drafts you approve and send are part of Pro.",
   "proMoment.trialEnding.title": "Your Pro trial ends {time}",
   "proMoment.trialEnding.titleNoTime": "Your Pro trial ends within two days",
@@ -2573,7 +2582,6 @@ const en: Record<string, string> = {
   "mailV2.reader.inSpam": "In Spam",
   "mailV2.reader.whyLane": "Why this lane:",
   "mailV2.reader.why": "Why: {reason}",
-  "mailV2.reader.draftWithKlorn": "Draft with Klorn",
   "mailV2.reader.later": "Later",
   "mailV2.reader.done": "Done",
   "mailV2.row.select": "Select",
@@ -3991,6 +3999,8 @@ const en: Record<string, string> = {
   "playground.footer.privacy": "Privacy",
   "smartActions.label": "Quick actions for this mail",
   "smartActions.draftReply": "Draft reply",
+  "smartActions.draftTomorrow":
+    "You've used all of today's AI. Klorn can draft replies again tomorrow.",
   "smartActions.addToCalendar": "Add to calendar",
   "smartActions.reply.title": "Reply draft",
   "smartActions.reply.drafting": "Drafting a reply…",
@@ -4535,14 +4545,6 @@ const en: Record<string, string> = {
   "mailV3.brief.title": "Brief",
   "mailV3.brief.whyLane": "Why {lane}:",
   "mailV3.brief.why": "Why:",
-  "mailV3.brief.suggested": "Suggested replies",
-  "mailV3.brief.useReply": "Use this reply: {text}",
-  "mailV3.brief.suggesting": "Writing suggestions…",
-  "mailV3.brief.rateLimited": "Too many requests just now. Try again in a minute.",
-  "mailV3.brief.pro": "Suggested replies are part of Pro.",
-  "mailV3.brief.suggest": "Suggest replies",
-  "mailV3.brief.reviewNote":
-    "A suggestion goes into the reply box. Nothing is sent until you send it.",
   "mailV3.from.label": "From",
   "mailV3.from.none": "No account can send",
   "mailV3.from.notConnected": "No account is connected yet. Connect one in Settings to send mail.",
@@ -4967,7 +4969,6 @@ const en: Record<string, string> = {
   "peopleHome.open": "Open",
   "peopleHome.choices": "Answers",
   "peopleHome.choices.hint": "Pick one and we'll write the reply",
-  "peopleHome.choices.prepare": "Suggest answers",
   "peopleHome.choices.limited": "Too many at once. Try again in a minute.",
   "peopleHome.choices.failed": "Couldn't prepare answers.",
   "peopleHome.choices.loading": "Preparing answers",

@@ -167,7 +167,6 @@ const NEW_KEYS = [
   "proOffer.priceLine",
   "proOffer.starting",
   "proOffer.seePro",
-  "proOffer.draftReply",
   "proOffer.replyDrafts",
   "mailAccount.proGate.title",
   "mailAccount.proGate.body",

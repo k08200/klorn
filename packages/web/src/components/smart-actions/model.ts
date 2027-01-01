@@ -39,6 +39,11 @@ export function smartActionPath(emailId: string, action: SmartAction): string {
   return `/api/smart-actions/emails/${encodeURIComponent(emailId)}/${action}`;
 }
 
+/** Which of the two buttons the mail gets (GET). */
+export function smartOffersPath(emailId: string): string {
+  return `/api/smart-actions/emails/${encodeURIComponent(emailId)}`;
+}
+
 /** The status in the Error apiFetch throws (`API <status>: <body>`); null otherwise. */
 export function apiErrorStatus(err: unknown): number | null {
   if (!(err instanceof Error)) return null;

@@ -40,6 +40,9 @@ import { MailNotes } from "../mail-notes";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { holdsAnswers, SecondLook, SecondLookPointer } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
+import { draftTomorrowKey } from "../smart-actions/draft-failure";
+import { SmartEventCard } from "../smart-actions/smart-event-card";
+import { useCalendarOffered } from "../smart-actions/use-calendar-offered";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
 import { AskSide } from "./ask-side";
@@ -273,8 +276,8 @@ function AnswerSide({
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   const needsPlan = isEntitlementRefusal(answers.error);
-  // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !held && !answers.wanted && !answers.data;
+  const canDraft = !warning && !held;
+  const calendar = useCalendarOffered(mail.emailId) && !warning;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (at: Date, when: string) => {
@@ -357,6 +360,43 @@ function AnswerSide({
     people.drafts.set(slot, text);
     if (writing && text.trim()) people.openDrafts.set(mail.emailId, writing);
     else people.openDrafts.delete(mail.emailId);
+  };
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [event, setEvent] = useState({ open: false, opened: false });
+  /** Klorn's draft opens in the card to read, change and send; one already there is kept. */
+  const draftReply = async () => {
+    const own: Writing = { kind: "draft" };
+    const place = `${mail.emailId}:${writingKey(own)}`;
+    setDraftError(null);
+    if (!people.drafts.get(place)?.trim()) {
+      setDrafting(true);
+      try {
+        const { body } = await apiFetch<{ body: string }>(
+          `/api/email/${encodeURIComponent(mail.emailId)}/reply-draft`,
+          { method: "POST", body: "{}" },
+        );
+        people.drafts.set(place, body);
+      } catch (err) {
+        const tomorrow = draftTomorrowKey(err);
+        if (!tomorrow && !isEntitlementRefusal(err)) {
+          captureClientError(err, { scope: "peopleHome.draft" });
+        }
+        setDraftError(
+          t(
+            tomorrow ??
+              (isEntitlementRefusal(err)
+                ? "proOffer.replyDrafts"
+                : "smartActions.reply.draftError"),
+          ),
+        );
+        return;
+      } finally {
+        setDrafting(false);
+      }
+    }
+    setFromList(true);
+    setWriting(own);
   };
   const back = () => {
     people.openDrafts.delete(mail.emailId);
@@ -545,9 +585,25 @@ function AnswerSide({
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
-            {canPrepare && (
-              <button type="button" onClick={people.askAnswers} className="ph-primary focus-ring">
-                {t("peopleHome.choices.prepare")}
+            {canDraft && (
+              <button
+                type="button"
+                onClick={() => void draftReply()}
+                disabled={drafting}
+                aria-busy={drafting}
+                className={`${choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
+              >
+                {t(drafting ? "smartActions.reply.drafting" : "smartActions.draftReply")}
+              </button>
+            )}
+            {calendar && (
+              <button
+                type="button"
+                aria-expanded={event.open}
+                onClick={() => setEvent(({ open }) => ({ open: !open, opened: true }))}
+                className="ph-second focus-ring"
+              >
+                {t("smartActions.addToCalendar")}
               </button>
             )}
             {mail.notice && !warning && doneButton("ph-primary")}
@@ -591,7 +647,7 @@ function AnswerSide({
                 <button
                   type="button"
                   onClick={() => setWriting({ kind: "own" })}
-                  className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
+                  className={`${canDraft ? "ph-ghost" : "ph-primary"} focus-ring`}
                 >
                   {t("peopleHome.writeOwn")}
                 </button>
@@ -607,6 +663,16 @@ function AnswerSide({
             </button>
             {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
+          </div>
+        )}
+        {writing === null && draftError && (
+          <p role="alert" className="ph-send-error">
+            {draftError}
+          </p>
+        )}
+        {event.opened && calendar && (
+          <div hidden={!event.open || writing !== null}>
+            <SmartEventCard emailId={mail.emailId} />
           </div>
         )}
         {writing === null && askLater && (
