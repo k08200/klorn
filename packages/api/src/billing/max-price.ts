@@ -9,8 +9,11 @@
  * struck-through regular price stand beside it only while both are true.
  */
 
+import { plansV2OpenTo } from "../config.js";
+import { isPaddleConfigured } from "./paddle.js";
 import { fetchPaddlePrice } from "./paddle-price-check.js";
 import { planPriceId } from "./plan-prices.js";
+import { PLANS, stripe } from "./stripe.js";
 
 const KEEP_MS = 60 * 60 * 1000;
 /** After no answer, so that an unreachable Paddle does not slow every page down. */
@@ -50,4 +53,10 @@ export async function maxPriceCents(opts: { fresh?: boolean } = {}): Promise<num
   if (cents !== null || last?.priceId !== priceId) last = { priceId, cents, readAt: Date.now() };
   else last = { ...last, readAt: Date.now() };
   return last.cents;
+}
+
+/** Max can be bought: the new plans are open to the user and it has a price at the provider. */
+export function maxOnSaleTo(userId: string): boolean {
+  if (!plansV2OpenTo(userId)) return false;
+  return isPaddleConfigured() ? planPriceId("max") !== null : Boolean(stripe && PLANS.MAX.priceId);
 }

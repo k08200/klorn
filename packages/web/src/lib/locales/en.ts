@@ -5306,7 +5306,7 @@ const en: Record<string, string> = {
   "workModels.good.hardEarlier": "The version before, good for hard questions",
   "workModels.good.hardest": "Good for the hardest work",
   "workModels.seePlans": "See the plans",
-  "taste.models": "Pro and Max let you choose any model. With your own AI key you can on Free too.",
+  "taste.models": "Pro lets you choose any model. With your own AI key you can on Free too.",
   "usagePerson.sign": "{percent}% of this week's AI used",
   "usagePerson.week": "AI use this week",
   "usagePerson.used": "used",

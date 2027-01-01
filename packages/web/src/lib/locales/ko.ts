@@ -5291,7 +5291,7 @@ const ko: Record<string, string> = {
   "workModels.good.hardEarlier": "이전 버전, 어려운 질문에 좋아요",
   "workModels.good.hardest": "가장 어려운 일에 좋아요",
   "workModels.seePlans": "요금제 보기",
-  "taste.models": "Pro와 Max에서 모든 모델을 골라 쓸 수 있어요. 내 키를 쓰면 무료에서도 돼요.",
+  "taste.models": "Pro에서 모든 모델을 골라 쓸 수 있어요. 내 키를 쓰면 무료에서도 돼요.",
   "usagePerson.sign": "이번 주 AI {percent}% 씀",
   "usagePerson.week": "이번 주 AI 사용량",
   "usagePerson.used": "씀",

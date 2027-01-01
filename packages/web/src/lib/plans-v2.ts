@@ -97,6 +97,12 @@ export function cardEnd(card: PersonalPlan, at: PlanStanding): CardEnd {
   return "none";
 }
 
+/** The cards to show: Max only to those who can buy it or have it. */
+export function planCards(at: PlanStanding): PersonalPlan[] {
+  const max = at.own === "MAX" || (at.maxOnSale && !at.native);
+  return max ? ["FREE", "PRO", "MAX"] : ["FREE", "PRO"];
+}
+
 /** Money in the currency's lowest unit, as Paddle counts it, for a sentence. */
 export function money(amount: number, currency: string, locale: string): string {
   const format = new Intl.NumberFormat(locale, { style: "currency", currency });

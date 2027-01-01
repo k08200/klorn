@@ -10,6 +10,7 @@ import {
   PLAN_LINES,
   type PlanStanding,
   parseTastes,
+  planCards,
   WEEKLY_TASTES,
 } from "../../../web/src/lib/plans-v2.js";
 import {
@@ -68,6 +69,13 @@ describe("the cards", () => {
     native: false,
     ...over,
   });
+  it("name Max only to those who can buy it or have it", () => {
+    expect(planCards(at({}))).toEqual(["FREE", "PRO", "MAX"]);
+    expect(planCards(at({ maxOnSale: false }))).toEqual(["FREE", "PRO"]);
+    expect(planCards(at({ native: true }))).toEqual(["FREE", "PRO"]);
+    expect(planCards(at({ own: "MAX", maxOnSale: false, native: true }))).toContain("MAX");
+  });
+
   const paying: Partial<PlanStanding> = { action: "manage", canChangePlan: true };
   it.each<[string, Partial<PlanStanding>, CardEnd, CardEnd, CardEnd]>([
     ["Free", {}, "current", "buy", "buy"],

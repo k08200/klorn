@@ -360,7 +360,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         </div>
       )}
 
-      {newPlans && status && (
+      {status && (newPlans || freeUntil || status.plan !== "FREE") && (
         <div id={MODEL_ANCHOR} className="mb-8 max-w-[45rem] scroll-mt-6 empty:hidden">
           <AiModelCard open={confirm === "confirmed"} />
         </div>
@@ -391,7 +391,13 @@ function BillingContent({ embedded }: { embedded: boolean }) {
           }}
         />
       )}
-      {newPlans && <PlanAnswers embedded={embedded} native={isNativePlatform()} />}
+      {newPlans && (
+        <PlanAnswers
+          embedded={embedded}
+          native={isNativePlatform()}
+          maxOnSale={status?.maxCheckoutAvailable === true}
+        />
+      )}
       {!newPlans && (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -13,7 +13,7 @@ import {
 } from "../billing/change-plan.js";
 import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
 import { extraUsageCheckoutUrl, extraUsageOnSaleTo } from "../billing/extra-usage.js";
-import { maxPriceCents } from "../billing/max-price.js";
+import { maxOnSaleTo, maxPriceCents } from "../billing/max-price.js";
 import {
   cancelPaddleSubscription,
   createPaddleCheckout,
@@ -22,7 +22,7 @@ import {
   undoPaddleCancellation,
 } from "../billing/paddle.js";
 import { mayUseOwnKey, modelsOnKlornAi, onNewFree } from "../billing/plan-policy.js";
-import { PLAN_PRICES, planPriceId } from "../billing/plan-prices.js";
+import { PLAN_PRICES } from "../billing/plan-prices.js";
 import { runningTrialEnd } from "../billing/pro-trial.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
@@ -169,12 +169,6 @@ function planExtras(userId: string): PlanExtra[] {
   if (mailAutoTidyOpenTo(userId)) extras.push("auto_tidy");
   if (billCompareOpenTo(userId)) extras.push("bills");
   return extras;
-}
-
-/** Max can be bought: the new plans are open to the user and it has a price at the provider. */
-function maxOnSaleTo(userId: string): boolean {
-  if (!plansV2OpenTo(userId)) return false;
-  return isPaddleConfigured() ? planPriceId("max") !== null : Boolean(stripe && PLANS.MAX.priceId);
 }
 
 const WORK_MODEL_USER = {

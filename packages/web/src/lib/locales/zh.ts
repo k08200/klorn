@@ -4967,7 +4967,7 @@ const zh: Record<string, string> = {
   "workModels.good.hardEarlier": "上一版本，适合难题",
   "workModels.good.hardest": "适合最难的工作",
   "workModels.seePlans": "查看方案",
-  "taste.models": "Pro 和 Max 可以选择任何模型。使用自己的密钥，在 Free 上也可以。",
+  "taste.models": "Pro 可以选择任何模型。使用自己的密钥，在 Free 上也可以。",
   "usagePerson.sign": "本周 AI 已用 {percent}%",
   "usagePerson.week": "本周 AI 用量",
   "usagePerson.used": "已用",

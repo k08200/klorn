@@ -22,6 +22,7 @@ import {
   nextPlanUp,
   type PersonalPlan,
   type PlanStanding,
+  planCards,
   SHOWN_LINES,
   WEEKLY_TASTES,
 } from "../../../../lib/plans-v2";
@@ -42,7 +43,6 @@ const NAME_KEYS: Record<PersonalPlan, string> = {
   PRO: "billing.plan.pro.name",
   MAX: "billing.plan.max.name",
 };
-const CARDS: readonly PersonalPlan[] = ["FREE", "PRO", "MAX"];
 const QUIET_END =
   "flex min-h-12 items-center justify-center rounded-control px-3 text-center text-role-body font-medium";
 
@@ -64,14 +64,15 @@ export interface PlanCardsProps {
 export function PlanCards(props: PlanCardsProps) {
   const { t } = useT();
   const { standing } = props;
-  // On the phone Max cannot be bought, so only someone who has it sees it.
-  const cards = CARDS.filter((c) => c !== "MAX" || !standing.native || standing.own === "MAX");
+  const cards = planCards(standing);
   return (
     <>
       <h3 id={PLANS_ANCHOR} className="mb-4 scroll-mt-6 text-role-head text-ink">
         {t("plans.heading")}
       </h3>
-      <ul className="grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
+      <ul
+        className={`grid list-none grid-cols-1 gap-4 p-0 ${cards.length === 3 ? "lg:grid-cols-3" : "md:grid-cols-2"}`}
+      >
         {cards.map((card) => (
           <PlanCard key={card} card={card} {...props} />
         ))}
@@ -378,11 +379,21 @@ const ANSWERS = [
   "billing.faq.paymentMethods",
 ];
 
-export function PlanAnswers({ embedded, native }: { embedded: boolean; native: boolean }) {
+export function PlanAnswers({
+  embedded,
+  native,
+  maxOnSale,
+}: {
+  embedded: boolean;
+  native: boolean;
+  maxOnSale: boolean;
+}) {
   const { t } = useT();
   const Heading = embedded ? "h3" : "h2";
   // The phone app says nothing about paying on the web (App Store 3.1.1).
-  const answers = native ? ANSWERS.slice(0, 2) : ANSWERS;
+  const answers = native
+    ? ANSWERS.slice(0, 2)
+    : ANSWERS.filter((key) => maxOnSale || key !== "plans.faq.change");
   return (
     <section className="mt-10" aria-labelledby="plan-details-heading">
       <Heading id="plan-details-heading" className="mb-4 text-role-head text-ink">

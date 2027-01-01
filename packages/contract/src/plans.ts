@@ -28,6 +28,8 @@ export interface UsagePerson {
   ownKeyMonthCents: number | null;
   /** In percent of the team's week. `usedPercent` is stepped, so nobody's own use can be read off. */
   pot: { usedPercent: number; minePercent: number } | null;
+  /** Max can be bought by this person; absent = not, so it is not named. */
+  maxOnSale?: boolean;
 }
 
 /** `percent` of what was used this week, whatever the limit. */

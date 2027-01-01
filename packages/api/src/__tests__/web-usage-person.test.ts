@@ -33,6 +33,7 @@ const person = (over: Partial<UsagePerson> = {}): UsagePerson => ({
   smaller: null,
   ownKeyMonthCents: null,
   pot: null,
+  maxOnSale: false,
   ...over,
 });
 const forSale = { leftPercent: 0, packPercent: 250, onSale: true };
@@ -78,7 +79,8 @@ describe("the ways on", () => {
 
   it.each([
     ["Free", person({ who: "free", plan: "FREE" }), null, ["pro", "ownKey"]],
-    ["Pro", person(), null, ["max", "ownKey"]],
+    ["Pro", person({ maxOnSale: true }), null, ["max", "ownKey"]],
+    ["Pro while Max is not sold", person(), null, ["ownKey"]],
     ["Pro where extra usage is sold", person(), forSale, ["extra", "ownKey"]],
     ["Max", person({ plan: "MAX" }), null, ["ownKey"]],
   ] as const)("for %s", (_who, who, extra, ways) => {

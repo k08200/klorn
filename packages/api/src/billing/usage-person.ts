@@ -14,6 +14,7 @@ import { effectivePlanOrOwn } from "../org/effective-tier.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { weekStart } from "./ai-week.js";
 import { readWeekStanding } from "./cost-guard.js";
+import { maxOnSaleTo } from "./max-price.js";
 import { onNewFree } from "./plan-policy.js";
 import { runningTrialEnd } from "./pro-trial.js";
 import { teamPotUse } from "./team-cost-pool.js";
@@ -119,6 +120,7 @@ export async function readUsagePerson(
       ...(free || ownKey ? { most: [], smaller: null } : await readMost(userId, now)),
       ownKeyMonthCents: ownKey ? await readOwnKeyMonthCents(userId, now) : null,
       pot,
+      maxOnSale: maxOnSaleTo(userId),
     };
   } catch (err) {
     logDbFailure("[usage] what the account is told about its use was not read", err, {

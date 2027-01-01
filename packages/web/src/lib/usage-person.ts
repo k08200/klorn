@@ -35,6 +35,7 @@ export function parseUsagePerson(raw: unknown): UsagePerson | null {
     smaller: value.smaller ?? null,
     ownKeyMonthCents: value.ownKeyMonthCents ?? null,
     pot: value.pot ?? null,
+    maxOnSale: value.maxOnSale === true,
   };
 }
 
@@ -64,7 +65,7 @@ export function waysOn(share: AiShare, person: UsagePerson | null, native: boole
   if (!native && share.state !== "paused_today") {
     if (person?.who === "free" || person?.plan === "FREE") ways.push("pro");
     else if (share.extra?.onSale) ways.push("extra");
-    else if (person?.plan === "PRO") ways.push("max");
+    else if (person?.plan === "PRO" && person.maxOnSale) ways.push("max");
   }
   if (!share.ownKey) ways.push("ownKey");
   return ways;
