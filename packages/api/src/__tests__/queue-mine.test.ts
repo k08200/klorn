@@ -18,7 +18,10 @@ vi.mock("../db.js", () => ({ prisma: { $queryRaw: async () => h.rows } }));
 const { queueMineMails, queueMineWhy } = await import("../judge/queue-mine.js");
 const { FACTS_VERSION } = await import("../judge/v3/facts-schema.js");
 
+/** Answers both reads: which mails there are (key, version), and the mails. */
 const row = (id: string, over: Record<string, unknown> = {}) => ({
+  key: id,
+  version: "1:1",
   id,
   subject: "Visit",
   from: "Someone <someone@example.com>",

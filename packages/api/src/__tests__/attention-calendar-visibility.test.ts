@@ -331,7 +331,6 @@ describe("every AttentionItem reader is accounted for", () => {
     "judge/attention-aging.ts",
     "judge/attention-by-email.ts", // one mail's EMAIL item: id and status only
     "judge/calibration-snapshot.ts",
-    "judge/email-firewall.ts",
     "judge/email-lanes.ts",
     "judge/fallback-rejudge.ts",
     "judge/firewall-push.ts", // one mail's open EMAIL item: id, lane and reason (N1 push body)

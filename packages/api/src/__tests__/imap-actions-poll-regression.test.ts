@@ -172,6 +172,8 @@ vi.mock("../db.js", () => {
         return { count: 1 };
       },
     },
+    // kept-rows.ts asks which rows changed: all of them, so each poll reads them.
+    $queryRaw: async ({ values }: { values: [string[]] }) => values[0].map((key) => ({ key })),
   };
   return { prisma, db: prisma };
 });

@@ -144,6 +144,32 @@ describe("a poll downloads only the bodies it does not have", () => {
     expect(rowFor(101)).toMatchObject({ isRead: true, isStarred: true, body: "keep me" });
   });
 
+  it("reads no row again while nothing changed, and sees at once what changed elsewhere", async () => {
+    for (const uid of [101, 102, 103]) fakeServer.add("INBOX", { uid });
+    await poll();
+    await poll();
+    const { prisma } = await import("../db.js");
+    const reads = [
+      vi.spyOn(prisma.emailMessage, "findMany"),
+      vi.spyOn(prisma.emailMessage, "findUnique"),
+    ];
+    const count = () => reads.map((read) => read.mock.calls.length);
+
+    await poll();
+    expect(count()).toEqual([0, 0]);
+
+    // Another process marked one read in Klorn; the server still says unread.
+    const row = rowFor(102);
+    Object.assign(row ?? {}, { isRead: true, updatedAt: new Date(Date.now() + 5) });
+    await poll();
+    expect(rowFor(102)?.isRead).toBe(false);
+    // The changed row alone, and once more before it is written.
+    expect(count()).toEqual([1, 1]);
+    expect(reads[0].mock.calls[0]).toMatchObject([
+      { where: { userId: USER, gmailId: { in: [idOf(NAVER, 102)] } } },
+    ]);
+  });
+
   it("downloads a message again when saving it failed", async () => {
     fakeServer.add("INBOX", { uid: 101, body: "first try" });
     fakeServer.add("INBOX", { uid: 102, body: "fine" });

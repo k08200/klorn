@@ -21,6 +21,7 @@ import { OUTPUT_LANGUAGE_NAME, type ShippedLanguage } from "../shipped-languages
 import { wrapUntrusted } from "../untrusted.js";
 import { classifyNeedsReplyFromSignals } from "./email-priority.js";
 import { htmlToPlainText } from "./email-text.js";
+import { type MailText, mailTexts } from "./mail-text-cache.js";
 import { senderLabelsFor, userLabelLine } from "./sender-labels.js";
 import { fetchTriagePriorities, prioritiesPreambleSentence } from "./triage-priorities.js";
 
@@ -298,6 +299,20 @@ export const SUMMARY_BACKLOG_MAX_AGE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * The mails' stored text by id; the HTML only where there is no plain text.
+ * Kept in memory (mail-text-cache.ts): mail that cannot be summarized now is
+ * asked for again on every tick.
+ */
+async function readableTexts(
+  userId: string,
+  mails: readonly { id: string; updatedAt: Date }[],
+): Promise<Map<string, MailText>> {
+  const texts = await mailTexts(userId, mails, { html: false });
+  const bare = mails.filter(({ id }) => !texts.get(id)?.body);
+  return new Map([...texts, ...(await mailTexts(userId, bare, { html: true }))]);
+}
+
+/**
  * How long summaries rest once the day's money is spent. Shorter than until the
  * reset: a new plan or a key of the user's own lifts that limit during the day.
  */
@@ -409,6 +424,16 @@ export async function summarizeUnsummarizedEmails(
     },
     orderBy: { receivedAt: "desc" },
     take: answerableOnly ? limit * ANSWERABLE_SEARCH : limit,
+    select: {
+      id: true,
+      from: true,
+      subject: true,
+      snippet: true,
+      labels: true,
+      priority: true,
+      linkedInboxAccountId: true,
+      updatedAt: true,
+    },
   });
   if (found.length === 0) return 0;
 
@@ -417,6 +442,7 @@ export async function summarizeUnsummarizedEmails(
     ? (await answerableOf(userId, found, userEmail)).slice(0, limit)
     : found;
   if (unsummarized.length === 0) return 0;
+  const texts = await readableTexts(userId, unsummarized);
   // One purpose lookup per batch, exact per account: primary + every linked
   // mailbox that appears in this page.
   const primaryPurpose = await resolveInboxPurpose(userId, null);
@@ -444,14 +470,12 @@ export async function summarizeUnsummarizedEmails(
   for (const email of unsummarized) {
     // Another batch of this user may have met the limit meanwhile.
     if (!asked && isPaused(userId)) break;
+    const text = texts.get(email.id);
     try {
       const result = await summarizeEmail(
         email.from,
         email.subject,
-        email.body ||
-          (email.htmlBody ? htmlToPlainText(email.htmlBody) : "") ||
-          email.snippet ||
-          "",
+        text?.body || (text?.htmlBody ? htmlToPlainText(text.htmlBody) : "") || email.snippet || "",
         userId,
         credentials,
         email.linkedInboxAccountId
