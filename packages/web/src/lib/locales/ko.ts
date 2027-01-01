@@ -4978,7 +4978,7 @@ const ko: Record<string, string> = {
   "checklist.suggestions": "메일에서 찾은 일",
   "checklist.suggestions.hint":
     "약속하신 일로 보여요. 추가하기 전에는 체크리스트에 들어가지 않아요.",
-  "checklist.suggestions.no": "내 일 아님",
+  "checklist.suggestions.no": "제 일이 아니에요",
   "checklist.suggestions.mail": "메일 열기",
   "checklist.home.all": "열기",
   "checklist.home.more": "오늘 {count}개 더",

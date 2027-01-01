@@ -4989,7 +4989,7 @@ const en: Record<string, string> = {
   "checklist.suggestions": "Found in your mail",
   "checklist.suggestions.hint":
     "Klorn thinks you promised these. They aren't on your checklist until you add them.",
-  "checklist.suggestions.no": "Not mine",
+  "checklist.suggestions.no": "This isn't mine",
   "checklist.suggestions.mail": "Open mail",
   "checklist.home.all": "Open",
   "checklist.home.more": "{count} more today",

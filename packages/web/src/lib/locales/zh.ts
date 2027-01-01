@@ -4677,7 +4677,7 @@ const zh: Record<string, string> = {
   "checklist.undo": "撤销",
   "checklist.suggestions": "在邮件中找到",
   "checklist.suggestions.hint": "Klorn 认为这些是您答应的事。添加之前不会进入清单。",
-  "checklist.suggestions.no": "不是我的事",
+  "checklist.suggestions.no": "这不是我的事",
   "checklist.suggestions.mail": "打开邮件",
   "checklist.home.all": "打开",
   "checklist.home.more": "今天还有 {count} 项",
