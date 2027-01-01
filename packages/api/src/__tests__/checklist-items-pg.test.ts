@@ -36,6 +36,7 @@ import {
 } from "../pim/checklist/morning.js";
 import { syncPromiseItems } from "../pim/checklist/promises.js";
 import { ringUser } from "../pim/checklist/ring.js";
+import { extractAndUpsertCommitmentsFromText } from "../pim/commitment-ingestion.js";
 import { deleteCommitment, updateCommitment } from "../pim/commitments.js";
 import { maybeSendDueDigest } from "../pim/due-digest.js";
 import { resolveHandledInKlorn } from "../pim/due-soon.js";
@@ -145,6 +146,30 @@ describe.skipIf(!PG_URL)("checklist items", () => {
     list = await listChecklist(id, NOW);
     expect(list.suggestions).toEqual([]);
     expect(list.items).toMatchObject([{ title: "Send the quote", promise: { to: null } }]);
+  });
+
+  // Tuesday the 5th in Seoul; still Monday the 4th in New York.
+  it.each([
+    ["Asia/Seoul", "금요일까지 계약서 초안을 법무팀에 공유하겠습니다.", "2027-01-08"],
+    ["Asia/Seoul", "다음 주 금요일까지 계약서 초안을 공유하겠습니다.", "2027-01-15"],
+    ["Asia/Seoul", "I will share the draft with legal by Friday.", "2027-01-08"],
+    ["America/New_York", "I will share the draft with legal by Friday.", "2027-01-08"],
+    // Said on that very weekday it reads two ways: no day rather than a wrong one.
+    ["Asia/Seoul", "화요일까지 계약서 초안을 공유하겠습니다.", null],
+  ])("puts a promise on the day its words say (%s: %s)", async (timezone, text, date) => {
+    const { id } = await user("gmail.com", { timezone });
+    const m = await mail(id, { receivedAt: NOW });
+    await extractAndUpsertCommitmentsFromText({
+      userId: id,
+      sourceType: "EMAIL",
+      sourceId: m.id,
+      threadId: m.threadId,
+      text,
+      referenceDate: NOW,
+      senderIsUser: true,
+    });
+    const { suggestions } = await listChecklist(id, NOW);
+    expect(suggestions.map((one) => one.due)).toEqual([date && { date, time: null }]);
   });
 
   it("has one item for one promise, with two servers and with Add on its mail", async () => {
