@@ -218,6 +218,7 @@ model User {
   mailTidySenders            MailTidySender[]
   keptCoupons                KeptCoupon[]
   sweepPasses                SweepPass[]
+  quoteSearchVerdicts        QuoteSearchVerdict[]
   keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
 }
@@ -2287,6 +2288,7 @@ model EmailMessage {
   updatedAt                    DateTime          @updatedAt
   attachments                  EmailAttachment[]
   candidateIntakes             CandidateIntake[]
+  quoteSearchVerdict           QuoteSearchVerdict?
 
   @@unique([userId, gmailId])
   @@index([userId, receivedAt])
@@ -3793,6 +3795,24 @@ model SweepPass {
   fullAt    DateTime
 
   @@id([userId, sweep])
+}
+
+/// What the search for quote requests found out about a mail without asking the
+/// model (mail/quote-search-verdict.ts), so that no start of the server reads the
+/// mail for it again. Holds while the mail was not written and `rules` are the same.
+model QuoteSearchVerdict {
+  emailId       String       @id
+  email         EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The mail's "updatedAt" when it was looked at.
+  mailUpdatedAt DateTime
+  /// Hash of the code's version and of the user's labels, addresses and time zone.
+  rules         String
+  /// true: its words make it a request, though Today's page query does not name it.
+  request       Boolean
+
+  @@index([userId])
 }
 
 // One row per in-process scheduler loop ("automation", "autonomous-agent"): a
