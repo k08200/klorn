@@ -65,7 +65,12 @@ async function open(page: Page, supportReply?: { points: string[] }) {
             conversationTitle: null,
             status: "PENDING",
             toolName: "send_email",
-            toolArgs: { to: "help@tarn.example", subject: "Re: Refund", body: state.body },
+            toolArgs: {
+              to: "help@tarn.example",
+              subject: "Re: Refund",
+              body: state.body,
+              in_reply_to_email_id: "e-9",
+            },
             targetLabel: null,
             reasoning: `A reply to Tarn Audio Support is written. ${POINT}`,
             result: null,
@@ -95,8 +100,11 @@ test("the points stand above the text, and an edit is exactly what is sent", asy
   expect((await lowestContrast(note)).ratio).toBeGreaterThanOrEqual(4.5);
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-card.png` });
 
-  const send = page.getByRole("button", { name: en["assistantHub.approvals.approveSend"] });
-  const edit = page.getByRole("button", { name: en["chat.action.edit"], exact: true });
+  const send = page.getByRole("button", {
+    name: en["assistantHub.approvals.approveSend"],
+    exact: true,
+  });
+  const edit = page.getByRole("button", { name: en["supportReply.edit"], exact: true });
   const dismiss = page.getByRole("button", { name: en["supportReply.dismiss"] });
   for (const button of [send, edit, dismiss]) {
     expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -111,7 +119,7 @@ test("the points stand above the text, and an edit is exactly what is sent", asy
   await expect(send).toBeHidden();
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-edit.png` });
   await field.fill("They called. It is settled, thank you.");
-  await page.getByRole("button", { name: en["chat.action.saveEdit"] }).click();
+  await page.getByRole("button", { name: en["supportReply.save"], exact: true }).click();
 
   await expect(page.getByText("They called. It is settled")).toBeVisible();
   await expect(edit).toBeFocused();
@@ -123,24 +131,30 @@ test("the points stand above the text, and an edit is exactly what is sent", asy
 test("a reply that is out of date says so and is not sent", async ({ page }) => {
   const state = await open(page, { points: [] });
   state.refusal = "REPLY_OUTDATED";
-  await page.getByRole("button", { name: en["assistantHub.approvals.approveSend"] }).click();
+  await page
+    .getByRole("button", { name: en["assistantHub.approvals.approveSend"], exact: true })
+    .click();
   await expect(page.getByText(en["supportReply.outdated"])).toBeVisible();
+  await expect(page.getByRole("link", { name: en["supportReply.lookAgain"] })).toHaveAttribute(
+    "href",
+    /^\/email\/e-9/,
+  );
 });
 
 test("a reply whose feature was switched off says so and is not sent", async ({ page }) => {
   const state = await open(page, { points: [] });
   state.refusal = "SUPPORT_REPLIES_OFF";
-  await page.getByRole("button", { name: en["assistantHub.approvals.approveSend"] }).click();
+  await page
+    .getByRole("button", { name: en["assistantHub.approvals.approveSend"], exact: true })
+    .click();
   await expect(page.getByText(en["supportReply.switchedOff"])).toBeVisible();
 });
 
 test("any other prepared mail keeps its card", async ({ page }) => {
   await open(page);
   await expect(page.getByText("Could you tell me on which date")).toBeVisible();
-  await expect(page.getByRole("button", { name: en["chat.action.edit"], exact: true })).toHaveCount(
-    0,
-  );
   await expect(
-    page.getByRole("button", { name: en["assistantHub.approvals.reject"] }),
-  ).toBeVisible();
+    page.getByRole("button", { name: en["supportReply.edit"], exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: en["supportReply.dismiss"] })).toBeVisible();
 });

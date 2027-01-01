@@ -20,7 +20,7 @@ const TEXTS = {
     point: "같은 금액이 들어온 기록이 있습니다. 이 환불이 맞는지 확인해 주세요.",
     notice: "맑은귀 상담실에서 온 메일에 답장을 써 두었습니다. 이렇게 보낼까요?",
     sent: "맑은귀 상담실에 고맙다고 답했습니다. 이 일은 완료되었습니다.",
-    sentTitle: "이렇게 답했습니다",
+    sentTitle: "답했어요 · 끝",
     thanks:
       "안녕하세요.\n\nHB-20714 건 답장 잘 받았습니다. 친절히 알려 주셔서 감사합니다.\n\n문소라 드림",
   },
@@ -31,26 +31,33 @@ const TEXTS = {
     point: "The same amount has come in. Please see whether it is this refund.",
     notice: "A reply to Tarn Audio Support is written. Shall it go like this?",
     sent: "The AI thanked Tarn Audio Support. This matter is done.",
-    sentTitle: "This is what was answered",
+    sentTitle: "Answered · Done",
     thanks: "Hello,\n\nI received your answer on TA-40718. Thank you for your help.\n\nAda Quill",
   },
 } as const;
 type Language = keyof typeof TEXTS;
 
 const SIZES = [
-  { name: "desktop", viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false },
+  { name: "desktop", viewport: { width: 1280, height: 900 }, hasTouch: false, isMobile: false },
   { name: "phone", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
 ];
 
 interface State {
   supportReplies?: boolean;
+  points: string[];
   fail: boolean;
   patches: unknown[];
 }
 
 async function open(page: Page, language: Language, path: string, over: Partial<State> = {}) {
   const text = TEXTS[language];
-  const state: State = { supportReplies: true, fail: false, patches: [], ...over };
+  const state: State = {
+    supportReplies: true,
+    points: [text.point],
+    fail: false,
+    patches: [],
+    ...over,
+  };
   await page.addInitScript((lang) => {
     localStorage.setItem("klorn-token", "e2e-test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: lang }));
@@ -73,6 +80,7 @@ async function open(page: Page, language: Language, path: string, over: Partial<
           mailV2: true,
           shellV3: true,
           peopleHome: true,
+          liquidGlass: true,
         },
       },
     }),
@@ -136,11 +144,11 @@ async function open(page: Page, language: Language, path: string, over: Partial<
             toolName: "send_email",
             toolArgs: { to: "help@tarn.example", subject: text.subject, body: text.body },
             targetLabel: null,
-            reasoning: `${text.notice} ${text.point}`,
+            reasoning: [text.notice, ...state.points].join(" "),
             result: null,
             createdAt: new Date().toISOString(),
             draftVersion: "v1",
-            supportReply: { points: [text.point] },
+            supportReply: { points: state.points },
           },
         ],
       },
@@ -190,7 +198,7 @@ for (const { name, ...device } of SIZES) {
   for (const language of ["ko", "en"] as const) {
     test.describe(`${name}, ${language}`, () => {
       test.use(device);
-      const { words, point, body, sent, thanks } = TEXTS[language];
+      const { words, point, notice, body, sent, thanks } = TEXTS[language];
       const shot = async (page: Page, what: string) => {
         if (!process.env.SHOT) return;
         await page.screenshot({ path: `${process.env.SHOT}/${what}-${name}-${language}.png` });
@@ -226,16 +234,22 @@ for (const { name, ...device } of SIZES) {
         await expectTouchable(
           page,
           send,
-          button("chat.action.edit"),
+          button("supportReply.edit"),
           button("supportReply.dismiss"),
         );
+        // Reached without scrolling, on a phone right above the tab bar.
+        await expect(send).toBeInViewport({ ratio: 1 });
+        const tabs = page.getByTestId("bottom-tabs");
+        if (await tabs.isVisible()) {
+          const [bar, foot] = [await send.boundingBox(), await tabs.boundingBox()];
+          expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+        }
+        // The glass and its buttons: api web-liquid-tokens.test.ts.
+        for (const part of [card.getByRole("region"), card.locator("dl"), card.getByText(body)]) {
+          expect((await lowestContrast(part)).ratio).toBeGreaterThanOrEqual(4.5);
+        }
         await shot(page, "approvals");
-        await button("supportReply.dismiss").scrollIntoViewIfNeeded();
-        await page.mouse.wheel(0, 600);
-        await expect(button("supportReply.dismiss")).toBeInViewport({ ratio: 1 });
-        await shot(page, "approvals-buttons");
-
-        await button("chat.action.edit").click();
+        await button("supportReply.edit").click();
         const field = card.getByLabel(words["chat.action.send.body"]);
         await expect(field).toBeFocused();
         await expect(field).toHaveValue(body);
@@ -245,10 +259,23 @@ for (const { name, ...device } of SIZES) {
           page,
           field,
           card.getByLabel(words["chat.action.send.subject"]),
-          button("chat.action.saveEdit"),
+          button("supportReply.save"),
           button("chat.action.cancelEdit"),
         );
         await shot(page, "approvals-edit");
+      });
+
+      test("with nothing to look at, the reason is one step away", async ({ page }) => {
+        await open(page, language, "/assistant/approvals", { points: [] });
+        const card = page.locator("article").filter({ hasText: body.split("\n").at(-1) });
+        const why = card.getByText(words["assistantHub.approvals.whyThis"]);
+        await expect(card.getByText(notice, { exact: false })).toBeHidden();
+        await expectTouchable(page, why);
+        await why.click();
+        await expect(card.getByText(notice, { exact: false })).toBeVisible();
+        await why.scrollIntoViewIfNeeded();
+        await expectWhole(page, card);
+        await shot(page, "approvals-why");
       });
 
       test("the bell shows the whole text that went out", async ({ page }) => {
@@ -261,9 +288,19 @@ for (const { name, ...device } of SIZES) {
         await page.getByRole("tab", { name: words["shellV3.bell.activity"] }).click();
         const text = page.getByRole("dialog").getByText(sent, { exact: false });
         await expect(text).toBeVisible();
-        await expect(text).toContainText(thanks.split("\n").at(-1) ?? "");
         await expectWhole(page, text);
         await shot(page, "bell");
+        // The mail itself is one step away, and none of it stands in the row before.
+        const end = page.getByRole("dialog").getByText(thanks.split("\n").at(-1) ?? "", {
+          exact: false,
+        });
+        await expect(end).toBeHidden();
+        const more = page.getByText(words["supportReply.sentText"], { exact: true });
+        await expectTouchable(page, more);
+        await more.click();
+        await expect(end).toBeVisible();
+        await expect(page).toHaveURL(/\/settings/);
+        await shot(page, "bell-text");
       });
     });
   }

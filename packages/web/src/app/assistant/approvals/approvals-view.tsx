@@ -68,7 +68,7 @@ export function ApprovalsView() {
           hasSide ? "xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-x-10" : ""
         }`}
       >
-        <section aria-labelledby="hub-approvals-list" className="min-w-0 max-w-3xl">
+        <section aria-labelledby="hub-approvals-list" className="min-w-0 max-w-[680px]">
           <h2 id="hub-approvals-list" className="sr-only">
             {t("assistantHub.approvals.listLabel")}
           </h2>

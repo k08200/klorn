@@ -14,11 +14,7 @@ import { type SupportReplyModel, supportReplyPatch } from "./model";
 export function SupportReplyNote({ support }: { support: SupportReplyModel }) {
   const { t } = useT();
   const headingId = useId();
-  if (support.points.length === 0) {
-    return support.notice ? (
-      <p className="mt-3 text-role-body text-ink-soft [word-break:keep-all]">{support.notice}</p>
-    ) : null;
-  }
+  if (support.points.length === 0) return null;
   return (
     <section
       aria-labelledby={headingId}
@@ -106,11 +102,23 @@ export function SupportReplyEditor({ support, onSave, onClose }: SupportReplyEdi
           {t("supportReply.editFailed")}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" loading={saving} disabled={!valid}>
-          {t("chat.action.saveEdit")}
+      <div data-action-bar="" className="flex gap-2">
+        <Button
+          type="submit"
+          variant="primary"
+          loading={saving}
+          disabled={!valid}
+          className="max-sm:flex-1"
+        >
+          {t("supportReply.save")}
         </Button>
-        <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saving}
+          onClick={onClose}
+          className="max-sm:flex-1"
+        >
           {t("chat.action.cancelEdit")}
         </Button>
       </div>

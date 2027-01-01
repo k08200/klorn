@@ -1,0 +1,51 @@
+/* The buttons of a mail that waits for a yes (approval-card.tsx). On a phone they stay in
+   sight at the foot of the page while their own mail is on it, right above the tab bar:
+   Assistant is one of its tabs, so the bar itself stays. From 600px they stand below the text. */
+@media (width < 37.5rem) {
+  [data-action-bar] {
+    position: sticky;
+    /* From above the page's own room for the tab bar (its foot padding). */
+    bottom: 4px;
+    z-index: 10;
+    margin-inline: -8px;
+    padding: 8px;
+    border-radius: 28px;
+    background: var(--color-surface-panel);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  /* What is typed or reached by the keyboard comes clear of it. */
+  #main:has([data-action-bar]) {
+    scroll-padding-bottom: calc(var(--main-clear, 78px) + 108px) !important;
+  }
+  [data-liquid] [data-action-bar] {
+    background: var(--lg-clear);
+    -webkit-backdrop-filter: var(--lg-clear-blur);
+    backdrop-filter: var(--lg-clear-blur);
+    box-shadow: var(--lg-rim), var(--lg-float);
+  }
+  [data-action-bar] > p {
+    padding-inline: 12px;
+  }
+  /* No pane on a pane: only the first step has a ground of its own. */
+  [data-liquid] [data-action-bar] button {
+    padding-inline: 8px;
+    border-radius: 22px;
+  }
+  [data-liquid] [data-action-bar] button:not(:first-child) {
+    border-color: transparent;
+    color: var(--lg-clear-ink);
+    background: none;
+  }
+  [data-liquid] [data-action-bar] button:not(:first-child, :disabled):hover {
+    background: var(--lg-spot);
+  }
+  /* The tab bar's fading ground would lie over the buttons. */
+  body:has([data-action-bar]) [data-testid="bottom-tabs"]::after {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-action-bar] {
+    border: 1px solid CanvasText;
+  }
+}

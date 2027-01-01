@@ -261,6 +261,12 @@ function supportModel(action: PendingActionItem, args: Args): SupportReplyModel 
   };
 }
 
+/** The mail a prepared reply answers. */
+export function approvalMailId(action: PendingActionItem | undefined): string | null {
+  const id = action && parseArgs(action.toolArgs).get("in_reply_to_email_id");
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
 /** The PATCH body of an edited support reply: only what changed. The address is not the owner's to change. */
 export function supportReplyPatch(
   model: Pick<SupportReplyModel, "subject" | "body">,

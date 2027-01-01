@@ -13,6 +13,7 @@ import { useT } from "../../../lib/i18n";
 import { formatRelativeIntl } from "../../../lib/text";
 import type { ApprovalFact, ApprovalModel } from "./model";
 import { SupportReplyEditor, SupportReplyNote } from "./support-reply";
+import "./action-bar.css";
 
 /** A draft longer than this is clamped until the reader opens it. */
 const CLAMP_CHARS = 320;
@@ -52,6 +53,13 @@ export function ApprovalCard(props: ApprovalCardProps) {
   const action = t(model.titleKey);
   const title = model.undo ? t("assistantHub.approvals.undoOf", { action }) : action;
   const { support } = model;
+  // Its points to look at are the same sentence, said louder.
+  const why = support ? (support.points.length > 0 ? null : support.notice) : model.why;
+  // Of a mail: to whom, then about what.
+  const facts: ApprovalFact[] =
+    model.sendsMail && model.subject
+      ? [...model.facts, { labelKey: "chat.action.send.subject", text: model.subject }]
+      : model.facts;
   // What the owner is asked to look at stands above a text they see whole.
   const long = !support && isLongPreview(model.preview);
   const [editing, setEditing] = useState(false);
@@ -84,23 +92,23 @@ export function ApprovalCard(props: ApprovalCardProps) {
         </time>
       </div>
 
-      {model.subject && (
+      {model.subject && !model.sendsMail && (
         <p className="mt-2 break-words text-role-body font-medium text-ink-strong">
           {model.subject}
         </p>
       )}
-      {model.facts.length > 0 && (
-        <dl className="mt-1 flex flex-col gap-0.5">
-          {model.facts.map((fact) => (
+      {facts.length > 0 && (
+        <dl className={`${model.sendsMail ? "mt-2" : "mt-1"} flex flex-col gap-0.5`}>
+          {facts.map((fact) => (
             <Fact key={fact.labelKey ?? fact.label} fact={fact} timeZone={props.timeZone} />
           ))}
         </dl>
       )}
 
-      {model.why && (
+      {why && !model.sendsMail && (
         <p className="mt-3 text-role-body text-ink-soft [word-break:keep-all]">
           <span className="text-ink-muted">{t("assistantHub.approvals.why")} </span>
-          {model.why}
+          {why}
         </p>
       )}
 
@@ -111,8 +119,17 @@ export function ApprovalCard(props: ApprovalCardProps) {
       )}
 
       {model.preview && !editing && (
-        <div className="mt-3 rounded-control border border-line-soft bg-surface-raised px-3 py-2">
-          <p className="text-role-caption font-medium text-ink-muted">
+        <div
+          className={
+            model.sendsMail
+              ? "mt-4"
+              : "mt-3 rounded-control border border-line-soft bg-surface-raised px-3 py-2"
+          }
+        >
+          {/* A mail's text stands plain on the paper; its name is for who cannot see that. */}
+          <p
+            className={model.sendsMail ? "sr-only" : "text-role-caption font-medium text-ink-muted"}
+          >
             {t(
               model.sendsMail
                 ? "assistantHub.approvals.preview.mail"
@@ -121,9 +138,9 @@ export function ApprovalCard(props: ApprovalCardProps) {
           </p>
           <p
             id={previewId}
-            className={`mt-1 whitespace-pre-wrap break-words text-role-body text-ink ${
-              long && !expanded ? "line-clamp-6" : ""
-            }`}
+            className={`whitespace-pre-wrap break-words text-ink ${
+              model.sendsMail ? "text-[15px]/6" : "mt-1 text-role-body"
+            } ${long && !expanded ? "line-clamp-6" : ""}`}
           >
             {model.preview}
           </p>
@@ -142,8 +159,22 @@ export function ApprovalCard(props: ApprovalCardProps) {
         </div>
       )}
 
+      {why && model.sendsMail && !editing && (
+        <details className="mt-2 text-role-body text-ink-soft [word-break:keep-all]">
+          <summary className="focus-ring flex min-h-11 w-fit cursor-pointer items-center rounded-chip text-accent-deep">
+            {t("assistantHub.approvals.whyThis")}
+          </summary>
+          <p>{why}</p>
+        </details>
+      )}
+
       {/* Never beside an open edit: what is sent is what was saved and is on the card. */}
-      <div className={`mt-4 flex-wrap items-center gap-x-3 gap-y-2 ${editing ? "hidden" : "flex"}`}>
+      <div
+        data-action-bar={model.sendsMail || undefined}
+        className={`mt-4 gap-x-3 gap-y-2 ${editing ? "hidden" : "flex"} ${
+          model.sendsMail ? "flex-col-reverse" : "flex-wrap items-center"
+        }`}
+      >
         <div className="flex gap-2 max-sm:w-full">
           <Button
             variant="primary"
@@ -166,7 +197,7 @@ export function ApprovalCard(props: ApprovalCardProps) {
               onClick={() => setEditing(true)}
               className="max-sm:flex-1"
             >
-              {t("chat.action.edit")}
+              {t("supportReply.edit")}
             </Button>
           )}
           <Button
@@ -175,10 +206,14 @@ export function ApprovalCard(props: ApprovalCardProps) {
             onClick={props.onReject}
             className="max-sm:flex-1"
           >
-            {t(support ? "supportReply.dismiss" : "assistantHub.approvals.reject")}
+            {t(model.sendsMail ? "supportReply.dismiss" : "assistantHub.approvals.reject")}
           </Button>
         </div>
-        <p className="min-w-0 text-role-caption text-ink-muted [word-break:keep-all]">
+        <p
+          className={`min-w-0 [word-break:keep-all] ${
+            model.sendsMail ? "text-sm/5 text-ink" : "text-role-caption text-ink-muted"
+          }`}
+        >
           {t(
             model.sendsMail ? "assistantHub.approvals.sendsNow" : "assistantHub.approvals.runsNow",
           )}

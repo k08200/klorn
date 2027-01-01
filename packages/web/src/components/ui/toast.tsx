@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useT } from "../../lib/i18n";
 
@@ -7,10 +8,17 @@ interface Toast {
   id: string;
   message: string;
   type: "success" | "error" | "info";
+  action?: ToastAction;
+}
+
+/** One way on from the message: a page to open. */
+interface ToastAction {
+  label: string;
+  href: string;
 }
 
 interface ToastContextType {
-  toast: (message: string, type?: Toast["type"]) => void;
+  toast: (message: string, type?: Toast["type"], action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextType>({ toast: () => {} });
@@ -71,9 +79,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    (message: string, type: Toast["type"] = "info") => {
+    (message: string, type: Toast["type"] = "info", action?: ToastAction) => {
       const id = Math.random().toString(36).slice(2);
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => [...prev, { id, message, type, ...(action ? { action } : {}) }]);
       scheduleDismiss(id, type);
     },
     [scheduleDismiss],
@@ -154,6 +162,15 @@ function ToastItem({
       }`}
     >
       <span className="min-w-0 flex-1">{toast.message}</span>
+      {toast.action && (
+        <Link
+          href={toast.action.href}
+          onClick={onDismiss}
+          className="focus-ring focus-ring-on-fill -my-3 flex min-h-11 shrink-0 items-center rounded-chip px-1 font-semibold underline"
+        >
+          {toast.action.label}
+        </Link>
+      )}
       <button
         type="button"
         onClick={onDismiss}

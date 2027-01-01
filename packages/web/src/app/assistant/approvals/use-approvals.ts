@@ -31,7 +31,7 @@ import { useT } from "../../../lib/i18n";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
 import { UNDO_NOTICE_SECONDS } from "../../email/use-lane-move";
-import type { PendingActionItem } from "./model";
+import { approvalMailId, type PendingActionItem } from "./model";
 
 /** The cache entry the legacy queue reads for its "pending" filter. */
 const PENDING_KEY = [...queryKeys.inbox.pending(), "pending"] as const;
@@ -116,6 +116,17 @@ export function useApprovals() {
     return () => window.removeEventListener("conversations-updated", refresh);
   }, [invalidate]);
 
+  /** The way to the conversation that went on. */
+  const toConversation = useCallback(
+    (action: PendingActionItem | undefined) => {
+      const mail = approvalMailId(action);
+      return mail
+        ? { label: t("supportReply.lookAgain"), href: `/email/${encodeURIComponent(mail)}` }
+        : undefined;
+    },
+    [t],
+  );
+
   const approve = useCallback(
     async (id: string, sendsMail: boolean): Promise<boolean> => {
       // A ref, not the state: two calls in one tick must not both get through.
@@ -157,9 +168,12 @@ export function useApprovals() {
                 ? "supportReply.switchedOff"
                 : isSendOutcomeUnknown(err)
                   ? "chat.action.sendUnknown"
-                  : "assistantHub.approvals.approveFailed",
+                  : sendsMail
+                    ? "assistantHub.approvals.sendFailed"
+                    : "assistantHub.approvals.approveFailed",
           ),
           "error",
+          outdated ? toConversation(shown) : undefined,
         );
         // The usual cause is a card that expired or was handled elsewhere:
         // re-read the list so it leaves instead of inviting another try.
@@ -170,7 +184,7 @@ export function useApprovals() {
         setApproving(null);
       }
     },
-    [drop, invalidate, markDecided, t, toast],
+    [drop, invalidate, markDecided, t, toast, toConversation],
   );
 
   /** Save an edited support reply. The new text is on the card before this resolves. */
