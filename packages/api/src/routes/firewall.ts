@@ -80,6 +80,7 @@ import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { v3TodayFields } from "../judge/v3/read-fields.js";
 import { getInteractionGraph } from "../learning/interaction-graph.js";
 import { describePolicy } from "../learning/ontology.js";
+import { trustScoreOf } from "../learning/trust-score.js";
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { ensureRecentMailSync } from "../mail/activity-sync.js";
 import { isInternalSender } from "../mail/company-domains.js";
@@ -419,7 +420,7 @@ export async function firewallList(
     });
   }
 
-  const { trust: trustMap, replied: repliedMap, companyDomains, userLabels } = rows;
+  const { trust: trustRows, replied: repliedMap, companyDomains, userLabels } = rows;
   const accountContext = {
     primaryEmail: rows.primaryEmail,
     linked: rows.linkedAccounts,
@@ -532,7 +533,8 @@ export async function firewallList(
           const email = emailByGmailId.get(emailId);
           if (email) {
             const addr = senderEmail(email.from);
-            const trust = addr ? trustMap.get(addr) : null;
+            const trustRow = addr ? trustRows.get(addr) : undefined;
+            const trust = trustRow ? trustScoreOf(trustRow) : null;
             item.email = {
               emailDbId: email.id,
               threadId: email.threadId ?? null,
@@ -608,7 +610,8 @@ export async function firewallList(
         }
 
         const addr = senderEmail(email.from);
-        const trust = addr ? trustMap.get(addr) : null;
+        const trustRow = addr ? trustRows.get(addr) : undefined;
+        const trust = trustRow ? trustScoreOf(trustRow) : null;
         item.email = {
           emailDbId: email.id,
           threadId: email.threadId ?? null,
