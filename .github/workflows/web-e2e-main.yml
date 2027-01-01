@@ -1,0 +1,46 @@
+# The browser specs on main, and only when main has files that no pull request was green
+# with (same-tree.mjs): the rule for a merge is that nothing is checked twice. A
+# workflow of its own, so that a pull request does not show a line for it.
+name: Web E2E on main
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/web/**"
+      - "packages/contract/**"
+      - "apps/desktop-win/src-tauri/src/bridge.js"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/web-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  same:
+    name: Checked already
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.same.outputs.same }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: same
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/scripts/same-tree.mjs "$GITHUB_SHA" "Web E2E" | tee out
+          tail -1 out >> "$GITHUB_OUTPUT"
+
+  specs:
+    name: Web E2E
+    needs: same
+    if: "!cancelled() && needs.same.outputs.same != 'yes'"
+    uses: ./.github/workflows/web-e2e.yml

@@ -1,10 +1,21 @@
 # One API image: built on a machine of its own kind, started against a throwaway
 # Postgres, and pushed when asked. deploy-api-oracle.yml calls it for amd64, which both
-# of our machines are, and api-image-arm.yml for arm64.
+# of our machines are, and api-image-arm.yml for arm64. A pull request starts it by
+# itself, for amd64, and pushes nothing.
 
 name: API image
 
 on:
+  pull_request:
+    paths:
+      - Dockerfile.api
+      - packages/api/**
+      - packages/contract/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - deploy/oracle/**
+      - .github/workflows/api-image.yml
   workflow_call:
     inputs:
       arch:
@@ -21,14 +32,21 @@ on:
         type: boolean
         required: true
 
+concurrency:
+  group: api-image-${{ inputs.arch || 'amd64' }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# A pull request gives no inputs.
 env:
+  ARCH: ${{ inputs.arch || 'amd64' }}
+  BUILD_COMMIT: ${{ inputs.commit || github.sha }}
   REGISTRY: ghcr.io
   LOCAL_TAG: klorn-api:boot-test
 
 jobs:
   build:
     name: Build and boot-test
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -36,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.commit }}
+          ref: ${{ env.BUILD_COMMIT }}
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -45,13 +63,13 @@ jobs:
         with:
           context: .
           file: Dockerfile.api
-          platforms: linux/${{ inputs.arch }}
+          platforms: linux/${{ env.ARCH }}
           load: true
           build-args: |
-            GIT_COMMIT_SHA=${{ inputs.commit }}
+            GIT_COMMIT_SHA=${{ env.BUILD_COMMIT }}
           tags: ${{ env.LOCAL_TAG }}
-          cache-from: type=gha,scope=api-${{ inputs.arch }}-prod
-          cache-to: type=gha,scope=api-${{ inputs.arch }}-prod,mode=max
+          cache-from: type=gha,scope=api-${{ env.ARCH }}-prod
+          cache-to: type=gha,scope=api-${{ env.ARCH }}-prod,mode=max
 
       # What an update pulls: the layers whose digest the last image did not
       # have. For a commit in our own code that must be the last one only.
@@ -64,7 +82,7 @@ jobs:
       # architecture is picked): the same pin ci.yml uses for the CLI suite.
       - name: Boot the image against a throwaway Postgres
         env:
-          COMMIT: ${{ inputs.commit }}
+          COMMIT: ${{ env.BUILD_COMMIT }}
         run: |
           set -euo pipefail
           docker network create boot-test
@@ -152,9 +170,9 @@ jobs:
         with:
           context: .
           file: Dockerfile.api
-          platforms: linux/${{ inputs.arch }}
+          platforms: linux/${{ env.ARCH }}
           push: true
           build-args: |
-            GIT_COMMIT_SHA=${{ inputs.commit }}
-          tags: ${{ env.REGISTRY }}/${{ github.repository }}-api:prod-${{ inputs.commit }}-${{ inputs.arch }}
-          cache-from: type=gha,scope=api-${{ inputs.arch }}-prod
+            GIT_COMMIT_SHA=${{ env.BUILD_COMMIT }}
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}-api:prod-${{ env.BUILD_COMMIT }}-${{ env.ARCH }}
+          cache-from: type=gha,scope=api-${{ env.ARCH }}-prod

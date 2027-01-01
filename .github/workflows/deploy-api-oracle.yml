@@ -10,8 +10,8 @@
 # arm64 (VM.Standard.A1.Flex) follows afterwards in api-image-arm.yml and is joined into
 # the same tags. Slow or broken, it never holds back the image that goes live.
 #
-# On a pull request the same build and boot test run and nothing is pushed, so
-# an image that cannot start never reaches the VM.
+# On a pull request api-image.yml runs the same build and boot test and pushes nothing,
+# so an image that cannot start never reaches the VM.
 #
 # The VM never runs "whatever :prod is now": deploy/oracle/update.sh reads the
 # commit inside :prod, pins the immutable :prod-<sha> tag in /opt/klorn/.env
@@ -30,21 +30,10 @@ name: Deploy API image (Oracle)
 on:
   push:
     branches: [main]
-  pull_request:
-    paths:
-      - Dockerfile.api
-      - packages/api/**
-      - packages/contract/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - deploy/oracle/**
-      - .github/workflows/deploy-api-oracle.yml
-      - .github/workflows/api-image.yml
   workflow_dispatch:
 
 concurrency:
-  group: deploy-api-oracle-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: deploy-api-oracle-main
   cancel-in-progress: true
 
 jobs:
@@ -58,12 +47,11 @@ jobs:
       arch: amd64
       runner: ubuntu-24.04
       commit: ${{ github.sha }}
-      push: ${{ github.event_name != 'pull_request' }}
+      push: true
 
   publish:
     name: Publish :prod-<sha> and :prod
     needs: amd64
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
