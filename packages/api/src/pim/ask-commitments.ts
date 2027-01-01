@@ -28,10 +28,12 @@
  * Idempotent: one dedupKey per (mail, ask), checked before any write, so a row
  * the user closed is never re-created. Bounded: the last ASK_LOOKBACK_DAYS of
  * facts, at most FACTS_READ_LIMIT rows a pass, a few queries, all by userId.
+ * After the first pass only mail that changed since the last one is read; once
+ * a day all of it again.
  */
 
 import { createHash } from "node:crypto";
-import type { CommitmentKind } from "@prisma/client";
+import { type CommitmentKind, Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { toLiveTier } from "../judge/tiers.js";
 import { usableDueString } from "../judge/v3/due-source.js";
@@ -221,10 +223,17 @@ export function askCommitmentDrafts(
 const SYNC_COOLDOWN_MS = 5 * 60_000;
 const SYNC_TRACKED_USERS_MAX = 10_000;
 const lastSyncAt = new Map<string, number>();
+/** A pass over every recent mail, also those nothing changed for. */
+const FULL_PASS_MS = DAY_MS;
+/** Rows written while the last pass ran, or by a server whose clock is a little behind. */
+const PASS_OVERLAP_MS = 10 * 60_000;
+/** The last passes that succeeded, per user. In memory: a new process starts with a full one. */
+const lastPasses = new Map<string, { startedAt: number; fullAt: number }>();
 
-/** Test seam: the cooldown is module state. */
+/** Test seam: the cooldown and the last passes are module state. */
 export function resetAskSyncThrottleForTests(): void {
   lastSyncAt.clear();
+  lastPasses.clear();
 }
 
 /** syncAskCommitments at most once per user per cooldown; 0 when throttled or off. */
@@ -254,19 +263,52 @@ interface MailDrafts {
   drafts: AskDraft[];
 }
 
-/** Each recent mail with asks, and the rows its asks would make. */
-async function loadAskDrafts(userId: string, now: Date): Promise<Map<string, MailDrafts>> {
-  const refs = await prisma.attentionFacts.findMany({
+/**
+ * The facts of recent mail a pass looks at. With `since`, only mail whose facts,
+ * item (lane, status) or row was written since then: for the others the last pass
+ * has already put in the ledger what there was, and its rows are never made twice.
+ */
+async function factRefs(
+  userId: string,
+  now: Date,
+  since: Date | undefined,
+): Promise<{ sourceId: string; updatedAt: Date }[]> {
+  const extractedSince = new Date(now.getTime() - ASK_LOOKBACK_DAYS * DAY_MS);
+  if (since) {
+    return prisma.$queryRaw<{ sourceId: string; updatedAt: Date }[]>(Prisma.sql`
+      SELECT f."sourceId", f."updatedAt"
+      FROM "AttentionFacts" f
+      LEFT JOIN "AttentionItem" i
+        ON i."userId" = f."userId" AND i."source" = f."source" AND i."sourceId" = f."sourceId"
+      LEFT JOIN "EmailMessage" e ON e."id" = f."sourceId" AND e."userId" = f."userId"
+      WHERE f."userId" = ${userId}
+        AND f."source" = 'EMAIL'
+        AND f."factsSource" = 'llm'
+        AND f."extractedAt" >= ${extractedSince}
+        AND (f."updatedAt" >= ${since} OR i."updatedAt" >= ${since} OR e."updatedAt" >= ${since})
+      ORDER BY f."extractedAt" DESC
+      LIMIT ${FACTS_READ_LIMIT}`);
+  }
+  return prisma.attentionFacts.findMany({
     where: {
       userId,
       source: "EMAIL",
       factsSource: "llm",
-      extractedAt: { gte: new Date(now.getTime() - ASK_LOOKBACK_DAYS * DAY_MS) },
+      extractedAt: { gte: extractedSince },
     },
     select: { sourceId: true, updatedAt: true },
     orderBy: { extractedAt: "desc" },
     take: FACTS_READ_LIMIT,
   });
+}
+
+/** Each mail a pass looks at that has asks, and the rows its asks would make. */
+async function loadAskDrafts(
+  userId: string,
+  now: Date,
+  since: Date | undefined,
+): Promise<Map<string, MailDrafts>> {
+  const refs = await factRefs(userId, now, since);
   const facts = await mailFacts.readAt(
     userId,
     refs.map((ref) => ({ key: ref.sourceId, version: updatedAtVersion(ref) })),
@@ -401,7 +443,20 @@ async function writeMailAsks(
  */
 export async function syncAskCommitments(userId: string, now = new Date()): Promise<number> {
   if (!dueDigestOpenTo(userId)) return 0;
-  const drafts = await loadAskDrafts(userId, now);
+  const startedAt = Date.now();
+  const last = lastPasses.get(userId);
+  const full = !last || startedAt - last.fullAt >= FULL_PASS_MS;
+  const written = await writeAsks(
+    userId,
+    await loadAskDrafts(userId, now, full ? undefined : new Date(last.startedAt - PASS_OVERLAP_MS)),
+  );
+  // Only after it is written: a pass that failed is done again, from where it began.
+  if (lastPasses.size >= SYNC_TRACKED_USERS_MAX) lastPasses.clear();
+  lastPasses.set(userId, { startedAt, fullAt: full ? startedAt : last.fullAt });
+  return written;
+}
+
+async function writeAsks(userId: string, drafts: ReadonlyMap<string, MailDrafts>): Promise<number> {
   if (drafts.size === 0) return 0;
   const state = await loadLedgerState(userId, drafts);
   let written = 0;

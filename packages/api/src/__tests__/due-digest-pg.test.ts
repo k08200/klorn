@@ -191,6 +191,87 @@ describePg("DUE_DIGEST against real Postgres", () => {
     expect(mirror?.tier ?? "SILENT").toBe("SILENT");
   });
 
+  it("after the first pass only changed mail is read: a new lane, a new ask; once a day all of it", async () => {
+    const { userId } = await newUser();
+    const longAgo = new Date(Date.now() - 24 * HOUR);
+    const ask = (object: string) => ({
+      addressedTo: "me_direct",
+      asks: [
+        {
+          kind: "provide",
+          object,
+          due: new Date(Date.now() + 20 * HOUR).toISOString(),
+          evidence: `Could you ${object} by tomorrow?`,
+        },
+      ],
+    });
+    /** A mail read long ago: nothing of it was written since. */
+    const readMail = async (object: string, tier: string) => {
+      const mail = await newMail(userId);
+      const item = await prisma.attentionItem.create({
+        data: {
+          userId,
+          source: "EMAIL",
+          sourceId: mail.id,
+          type: "REPLY_NEEDED",
+          title: object,
+          tier,
+        },
+      });
+      const facts = await prisma.attentionFacts.create({
+        data: {
+          userId,
+          source: "EMAIL",
+          sourceId: mail.id,
+          factsVersion: 1,
+          factsSource: "llm",
+          extractedAt: new Date(),
+          facts: ask(object),
+          evidenceCheck: {},
+        },
+      });
+      await prisma.$executeRaw`UPDATE "EmailMessage" SET "updatedAt" = ${longAgo} WHERE "id" = ${mail.id}`;
+      await prisma.$executeRaw`UPDATE "AttentionItem" SET "updatedAt" = ${longAgo} WHERE "id" = ${item.id}`;
+      await prisma.$executeRaw`UPDATE "AttentionFacts" SET "updatedAt" = ${longAgo} WHERE "id" = ${facts.id}`;
+      return { item, facts };
+    };
+    const titles = async () =>
+      (await prisma.commitment.findMany({ where: { userId } })).map((row) => row.title).sort();
+
+    await readMail("send the plan", "QUEUE");
+    const silent = await readMail("send the price list", "SILENT");
+    expect(await syncAskCommitments(userId)).toBe(1);
+    expect(await titles()).toEqual(["send the plan"]);
+
+    // Nothing changed: no mail is read, so a row that is gone is not missed.
+    await prisma.commitment.deleteMany({ where: { userId } });
+    expect(await syncAskCommitments(userId)).toBe(0);
+
+    // The user moves the silent mail up: only its item was written.
+    await prisma.attentionItem.update({ where: { id: silent.item.id }, data: { tier: "QUEUE" } });
+    expect(await syncAskCommitments(userId)).toBe(1);
+    expect(await titles()).toEqual(["send the price list"]);
+
+    // The mail is read again and asks for something else.
+    await prisma.attentionFacts.update({
+      where: { id: silent.facts.id },
+      data: { facts: ask("send the contract") },
+    });
+    expect(await syncAskCommitments(userId)).toBe(1);
+    expect(await titles()).toEqual(["send the contract", "send the price list"]);
+
+    // A day later everything is looked at once more.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 25 * HOUR);
+    try {
+      expect(
+        await syncAskCommitments(userId, new Date(clock.getMockImplementation()?.() ?? 0)),
+      ).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await titles()).toContain("send the plan");
+  });
+
   it("Done or archive on the mail resolves its asked row, with a receipt; age-out, repair, Later and the user's own promise do not", async () => {
     const { userId } = await newUser();
     const cases = [
