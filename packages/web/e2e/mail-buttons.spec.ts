@@ -230,6 +230,39 @@ for (const [name, viewport] of SIZES) {
       await expect.poll(() => posts.includes("/api/email/send")).toBe(true);
       expect(posts.some((p) => p.endsWith("/answer-choices"))).toBe(false);
     });
+
+    test("Home, the person tapped: the draft comes, and no word of Pro", async ({ page }) => {
+      const posts = await open(page, viewport, { path: "/today" });
+      await page.getByRole("button", { name: /민아/ }).first().click();
+      await expect(draft(page)).toHaveClass(/ph-primary/);
+      await noPro(page);
+      await draft(page).click();
+      await expect(page.locator(".ph-send-box")).toHaveValue(DRAFT);
+      await noPro(page);
+      expect(posts.some((p) => p.endsWith("/answer-choices"))).toBe(false);
+    });
+
+    test("Home, no AI left: writing it oneself stands there, as large", async ({
+      page,
+      consoleGuard,
+    }) => {
+      consoleGuard.allow(/status of 429/);
+      await open(page, viewport, { full: true, path: "/today" });
+      const own = page.getByRole("button", { name: "직접 쓰기", exact: true });
+      await expect(draft(page)).toHaveClass(/ph-primary/);
+      const before = await draft(page).boundingBox();
+      await draft(page).click();
+      await inSight(page, page.getByText(/내일 다시 쓸 수 있어요/));
+      await expect(own).toHaveClass(/ph-primary/);
+      const after = await own.boundingBox();
+      expect(after?.height).toBe(before?.height);
+      if (name === "390") expect(after?.width).toBe(before?.width);
+      await inSight(page, own);
+      await shot(page, `buttons-home-used-up-${name}`);
+      await own.click();
+      await page.locator(".ph-send-box").fill("제가 직접 씁니다.");
+      await expect(page.locator(".ph-send .ph-primary")).toBeEnabled();
+    });
   });
 }
 

@@ -363,12 +363,15 @@ function AnswerSide({
   };
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
+  /** No AI left for a draft: writing it oneself takes the main button's place. */
+  const [draftsUsedUp, setDraftsUsedUp] = useState(false);
   const [event, setEvent] = useState({ open: false, opened: false });
   /** Klorn's draft opens in the card to read, change and send; one already there is kept. */
   const draftReply = async () => {
     const own: Writing = { kind: "draft" };
     const place = `${mail.emailId}:${writingKey(own)}`;
     setDraftError(null);
+    setDraftsUsedUp(false);
     if (!people.drafts.get(place)?.trim()) {
       setDrafting(true);
       try {
@@ -379,6 +382,7 @@ function AnswerSide({
         people.drafts.set(place, body);
       } catch (err) {
         const tomorrow = draftTomorrowKey(err);
+        setDraftsUsedUp(tomorrow !== null);
         if (!tomorrow && !isEntitlementRefusal(err)) {
           captureClientError(err, { scope: "peopleHome.draft" });
         }
@@ -582,6 +586,12 @@ function AnswerSide({
           </div>
         )}
         {writing === null && !warning && !answers.isFetching && needsPlan && <ProFeatureNotice />}
+        {/* Above the buttons: below them a phone's bottom bar hides it. */}
+        {writing === null && draftError && (
+          <p role="alert" className="ph-send-error">
+            {draftError}
+          </p>
+        )}
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
@@ -591,7 +601,7 @@ function AnswerSide({
                 onClick={() => void draftReply()}
                 disabled={drafting}
                 aria-busy={drafting}
-                className={`${choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
+                className={`${choices.length > 0 || answers.isFetching || draftsUsedUp ? "ph-ghost" : "ph-primary"} focus-ring`}
               >
                 {t(drafting ? "smartActions.reply.drafting" : "smartActions.draftReply")}
               </button>
@@ -647,7 +657,7 @@ function AnswerSide({
                 <button
                   type="button"
                   onClick={() => setWriting({ kind: "own" })}
-                  className={`${canDraft ? "ph-ghost" : "ph-primary"} focus-ring`}
+                  className={`${canDraft && !draftsUsedUp ? "ph-ghost" : "ph-primary"} focus-ring`}
                 >
                   {t("peopleHome.writeOwn")}
                 </button>
@@ -664,11 +674,6 @@ function AnswerSide({
             {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
           </div>
-        )}
-        {writing === null && draftError && (
-          <p role="alert" className="ph-send-error">
-            {draftError}
-          </p>
         )}
         {event.opened && calendar && (
           <div hidden={!event.open || writing !== null}>
