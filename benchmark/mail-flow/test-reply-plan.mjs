@@ -51,7 +51,7 @@ test("ask again: the owner's own words; after three mails it stays with the owne
   const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const mails = [order, asked, beside];
-  assert.match(run(plan, second, { mail, mails }).text, /what I asked on 5 March[^“]*“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*If a colleague is better placed/);
+  assert.match(run(plan, second, { mail, mails }).text, /what I asked on 5 March[^“]*“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*Could a member of your team/);
   const more = [...mails, M("m4", "2027-03-08", "out", "Warranty?"), M("m5", "2027-03-09", "out", "Still waiting.")];
   assert.deepEqual(run(plan, second, { mail, mails: more }).why, ["the owner has written three times already"]);
 });
@@ -123,7 +123,7 @@ test("the same plan speaks Korean and Chinese", () => {
   const second = { ...no, kind: "ask_again", question_answered: false };
   const at = (lang, owner) => run(plan, second, { mail, mails: [asked, beside], lang, owner }).text;
   assert.match(at("ko", "김하늘"), /3월 5일에 여쭤본 내용[\s\S]*김하늘 드림[\s\S]*AI 비서/);
-  assert.match(at("zh", "陈安"), /3月5日问的问题好像还没有得到答复[\s\S]*了解情况的同事/);
+  assert.match(at("zh", "陈安"), /3月5日问的问题好像还没有得到答复[\s\S]*了解这件事的工作人员/);
 });
 
 test("a bare time gets its day, and a Korean label is said from the owner's side", () => {
@@ -676,4 +676,15 @@ test("sets 43 and 44: thanks name every point that was settled, and the page is 
   const s = run(by, { ...by, questions: structuredClone(by.questions), site: { ...by.site } }, { mail, mails: asks });
   assert.deepEqual(s.why, []);
   assert.match(s.text, /on 5 March[\s\S]*I cannot open the customer area from Nepal[\s\S]*who pays for the rescue/);
+});
+
+test("sets 45 and 46: the entry of a list before the open question is not put again, and nothing is quoted twice", () => {
+  const mails = [M("m1", "2027-03-01", "out", "I have three questions. 1. Can the bow be added? 2. Please move the debit to the 25th. 3. In July I take the violin to a camp in Graz. Is it covered there if it is stolen?"), M("m2", "2027-03-03", "in", "The bow is added and the debit is on the 25th.")];
+  const mail = { ...base, body: "We have many kinds of cover for violins. Our offices are open until five." };
+  const qs = [{ mail: "m1", words: "I have three questions.", answer: null }, { mail: "m1", words: "Can the bow be added?", answer: { mail: "m2", words: "The bow is added" } }, { mail: "m1", words: "Is it covered there if it is stolen?", answer: null }];
+  const plan = { ...no, kind: "ask_again", questions: qs };
+  const r = run(plan, { ...plan, questions: structuredClone(qs.slice(1)) }, { mail, mails });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /“In July I take the violin to a camp in Graz\. Is it covered there if it is stolen\?”/);
+  assert.doesNotMatch(r.text, /debit|three questions/);
 });

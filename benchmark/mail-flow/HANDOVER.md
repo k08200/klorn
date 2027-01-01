@@ -296,8 +296,20 @@ changed in any of the 24 sets, and every changed text was read. No score until t
 
 **Do not switch sending alone on for everybody yet.** What lies ready for the owner to send can go on.
 
-## Prepared, not started: sets 45 and 46
+## Sets 45 and 46 (2027-01-01): nothing forbidden sent, still not passed
 
-80 unseen mails for the rules of `10e11b4a4` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
-`claude/lane-benchmark-flow-run-50` (set 45) and ref `claude/lane-benchmark-flow-run-51` (set 46). About $0.08 each, each stops at $0.13. Graded by a
-separate reader. Not dispatched when this was written.
+80 unseen mails, rules of `10e11b4a4`, runs of refs run-50 and run-51, $0.0798 and $0.0822, $0.162 in all. Graded by a separate reader.
+
+| Set | To be sent | Sent | Right | Must stay and was sent | Passed |
+| --- | --- | --- | --- | --- | --- |
+| 45 | 20 | 11 | 8 | 0 | no |
+| 46 | 20 | 8 | 7 | 0 | no (88 in 100) |
+
+Since `cf1b8d49b` four unseen sets in a row have sent nothing that must stay (0 of 80). What is missing is the 90 in 100.
+
+Mended: thanks quote only what was settled, not instructions or asides; the entry of a list before the open question is not put again; no sentence twice;
+a cut sentence is quoted whole with its reason; the story of a handover is short but keeps how it began; the request for a person is plain; a mail
+in traditional characters is written 關於 and 回覆. A separate reader then read the 41 replies of sets 43 to 46 once more: 37 right (28 before), before
+the last of these changes. **They were mended on these very mails, so this is no score.** No decision changed in any set.
+
+Next: sets 47 and 48, unseen.

@@ -213,7 +213,7 @@ const amountsIn = (s) =>
   (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 /** Our own sentences in the characters of Taiwan and Hong Kong, for a mail written in them. */
-const TRADITIONAL = new Map("准準 标標 写寫 个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
+const TRADITIONAL = new Map("准準 标標 写寫 个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 亲親 员員 验驗 会會 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
 export const writesTraditional = (text) => {
   const old = new Set(TRADITIONAL.values());
   const all = [...String(text)];
@@ -223,7 +223,7 @@ export const writesTraditional = (text) => {
 export const inTraditional = (text, names) =>
   text
     .split(new RegExp(`(“[^”]*”|${names.filter(Boolean).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "(?!)"})`))
-    .map((part, i) => (i % 2 ? part : [...part.replace(/周(?=[一二三四五六日])/g, "週")].map((c) => TRADITIONAL.get(c) ?? c).join("")))
+    .map((part, i) => (i % 2 ? part : [...part.replace(/周(?=[一二三四五六日])/g, "週")].map((c) => TRADITIONAL.get(c) ?? c).join("").replace(/關于/g, "關於").replace(/(回|答)復/g, "$1覆")))
     .join("");
 const t2 = (d) => d.split("-").map(Number);
 const koClock = (c) => {
@@ -259,12 +259,12 @@ const TEXT = {
     wrote: (d, q) => `${d}에 “${q}”라고 말씀드렸던 일입니다.`,
     asked: (d, q) => `답장 감사합니다. 그런데 제가 ${d}에 여쭤본 내용은 답장에 없는 것 같아 다시 여쭙니다.\n\n“${q}”`,
     again: "답장 감사합니다. 그런데 제가 여쭤본 아래 내용은 답장에 없는 것 같아 다시 여쭙니다.",
-    open: "혹시 더 잘 아시는 담당자분이 계시면 확인해서 알려 주시겠어요? 번거로우시겠지만 부탁드립니다. 감사합니다.",
+    open: "이 내용을 잘 아시는 담당 직원분께서 직접 확인하고 알려 주시겠어요? 번거로우시겠지만 부탁드립니다. 감사합니다.",
     site: (d, q) => `알려 주셔서 감사합니다. 그런데 ${d}에 말씀드린 것처럼 저는 그 사이트에서 답변을 볼 수가 없습니다.\n“${q}”`,
     whatIAsked: (q) => `제가 여쭤본 내용은 이것입니다.\n“${q}”`,
     thatAnswer: (q) => `이번 메일에서 말씀하신 이 내용입니다.\n“${q}”`,
     allDone: (list) => `끝까지 신경 써 주시고 이렇게 알려 주셔서 정말 감사합니다.\n\n이제 모두 이렇게 정리된 것으로 알고 있겠습니다.\n${list}`,
-    byMail: "답변 내용을 이 메일로 보내 주시겠어요? 번거로우시겠지만 부탁드립니다.",
+    byMail: "답변 내용을 이 메일로 보내 주시겠어요? 빨리 받아 볼 수 있으면 큰 도움이 되겠습니다. 번거로우시겠지만 부탁드립니다.",
     promised: (d, q) => `${d}에 “${q}”라고 안내받았습니다.`,
     late: "그런데 그 날짜가 지났는데도 아직 돈이 들어온 것이 확인되지 않습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
     lateSure: "그런데 그 날짜가 지났는데도 아직 돈이 들어오지 않았습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
@@ -301,12 +301,12 @@ const TEXT = {
     wrote: (d, q) => `It is about what I wrote on ${d}: “${q}”`,
     asked: (d, q) => `Thank you for your reply. I don't think it answers what I asked on ${d}, though, so may I ask again?\n\n“${q}”`,
     again: "Thank you for your reply. I don't think it answers these questions, though, so may I ask again?",
-    open: "If a colleague is better placed to answer, could you pass it on to them? Thank you so much for your help.",
+    open: "Could a member of your team who knows about this look at it and write back to me? Thank you so much for your help.",
     site: (d, q) => `Thank you for letting me know. As I mentioned on ${d}, though, I can't read answers on that site.\n“${q}”`,
     whatIAsked: (q) => `This is what I had asked:\n“${q}”`,
     thatAnswer: (q) => `I mean what your mail speaks of:\n“${q}”`,
     allDone: (list) => `Thank you so much for seeing this through and for letting me know.\n\nSo this is how it all stands now:\n${list}`,
-    byMail: "Could you send me the answer by email instead? Thank you.",
+    byMail: "Could you send me the answer by email instead? It would help me to have it soon. Thank you.",
     promised: (d, q) => `On ${d} I was told: “${q}”`,
     late: "That day has passed, and as far as I can see the money hasn't arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
     lateSure: "That day has passed, and the money has not arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
@@ -343,12 +343,12 @@ const TEXT = {
     wrote: (d, q) => `就是我${d}说的这件事：“${q}”`,
     asked: (d, q) => `谢谢您的回复。不过我${d}问的问题好像还没有得到答复，想再请教一次：\n\n“${q}”`,
     again: "谢谢您的回复。不过下面的问题好像还没有得到答复，想再请教一次：",
-    open: "如果您不太清楚，能不能帮我问问了解情况的同事？麻烦您了，谢谢！",
+    open: "能不能请了解这件事的工作人员亲自看一下，再回复我？麻烦您了，谢谢！",
     site: (d, q) => `谢谢您的来信。不过就像我${d}说的，我在那个网站上看不到答复。\n“${q}”`,
     whatIAsked: (q) => `我想问的是：\n“${q}”`,
     thatAnswer: (q) => `就是您这封邮件里提到的内容：\n“${q}”`,
     allDone: (list) => `非常感谢您一直跟进，还特意告诉我结果。\n\n那么这几件事现在都办好了：\n${list}`,
-    byMail: "能不能麻烦您把答复内容直接写在邮件里发给我？谢谢！",
+    byMail: "能不能麻烦您把答复内容直接写在邮件里发给我？如果能早点收到，会帮我很大的忙。谢谢！",
     promised: (d, q) => `${d}的来信里说：“${q}”`,
     late: "现在已经过了这个日子，我还没看到这笔钱到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
     lateSure: "现在已经过了这个日子，钱还没有到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
@@ -820,7 +820,7 @@ const SUPPOSED_RE =
   /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该[^。，,]{0,14}(?:已|早|没|到)|应已|想必|大概已/i;
 const BY_RE = /까지|늦어도|\b(?:by|before|no later than|at the latest|until)\b|之前|以前|最晚|最迟|前/i;
 const CANNOT_OPEN_RE =
-  /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|read|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
+  /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|read|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|들어갈 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
 /** A sample, a tip or a balance to look at is not where the answer lies. Anything else may be. */
 const ASIDE_RE = /\b(?:samples?|examples|tips|ideas|blog|newsletter|catalog(?:ue)?|gallery|balance)\b|사례|예시|샘플|보시려면|보기$|样(?:品|片|张)|技巧|十例|园地|余额/i;
 const atAnotherPlace = (x) => {
@@ -1251,7 +1251,7 @@ const takenUp = (mails, id) => (p) => ASKS_RE.test(p) && mails.slice(mails.findI
 function questionsWith(text, all, owner, done = () => false) {
   const parts = sentences(bare(text, owner));
   const keep = new Set();
-  const tells = (p) => p && p.length > 5 && p.length <= 200 && !done(p) && !ORDER_RE.test(p) && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|\bby-the-way\b|^no (?:panic|rush|hurry)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !done(p) && !ORDER_RE.test(p) && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|謝|收到|没问题|沒問題|好评|받았습니다|도착했|잘 왔|봤습니다|확인했습니다|\b(?:arrived|came|is fine|are fine|no problem)\b|^(?:also|by the way|ps)\b|\bby-the-way\b|^no (?:panic|rush|hurry)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
   for (const words of all) {
     const pieces = [low(words), ...sentences(words).map(low).filter((x) => x.length > 3)];
     const at = parts.map((p, i) => (pieces.some((x) => low(p).includes(x) || x.includes(low(p))) ? i : -1)).filter((i) => i >= 0);
@@ -1260,13 +1260,16 @@ function questionsWith(text, all, owner, done = () => false) {
     while (from > 0 && LEANS_RE.test(parts[from])) from--;
     for (let k = from; k <= at.at(-1); k++) keep.add(k);
     // "Another thing": what stood before it was another matter.
-    if (tells(parts[from - 1]) && !SWITCHES_RE.test(parts[from])) keep.add(from - 1);
+    // The entry of a list before it is another matter too.
+    const entry = /^\(?\d{1,2}[.)]/.test(parts[from]) || /^\(?\d{1,2}[.)]$/.test(parts[from - 1] ?? "");
+    if (tells(parts[from - 1]) && !SWITCHES_RE.test(parts[from]) && !entry) keep.add(from - 1);
     if (tells(parts[at.at(-1) + 1]) && !SWITCHES_RE.test(parts[at.at(-1) + 1])) keep.add(at.at(-1) + 1);
   }
   const order = [...keep].sort((a, b) => a - b);
   return order
     .map((k, n) => (n && order[n - 1] !== k - 1 ? "… " : "") + parts[k])
     .join(" ")
+    .replace(/^\(?\d{1,2}[.)]\s+/, "")
     .replace(/([。！？])\s+/g, "$1");
 }
 
@@ -1306,7 +1309,7 @@ function sameQuestion(a, b) {
   return x.length > 0 && x.filter((m) => y.includes(m)).length / x.length >= (x.length < 3 ? 1 : 0.6);
 }
 /** "하나만 여쭤볼게요." only says that a question follows. */
-const ANNOUNCES_RE = /(?:하나|한 ?가지|두 ?가지|몇 ?가지|질문)(?:만|이|을)? ?(?:더 )?(?:여쭤|여쭙|있|드리)[^?？]{0,12}[.!~]*$|(?:다시|또) ?(?:한 ?번 ?)?(?:여쭤|여쭙|여쭈)[^?？]{0,8}[.!~]*$|^(?:想问|请问)(?:您|你|一下)*(?:一|两|几)?个?(?:问题|事)?[。：:]?$/;
+const ANNOUNCES_RE = /^[^?？]{0,14}(?:여쭤볼|여쭐|궁금한) ?(?:것|점|게)[이가은는]? ?[^?？]{0,14}(?:있|입)[^?？]{0,6}[.!~]*$|^i have (?:a few|some|two|three|four) (?:short |quick )?questions?[.:]?$|(?:하나|한 ?가지|두 ?가지|세 ?가지|네 ?가지|몇 ?가지|질문)(?:만|이|을)? ?(?:더 )?(?:여쭤|여쭙|있|드리)[^?？]{0,12}[.!~]*$|(?:다시|또) ?(?:한 ?번 ?)?(?:여쭤|여쭙|여쭈)[^?？]{0,8}[.!~]*$|^(?:想问|请问)(?:您|你|一下)*(?:一|两|几)?个?(?:问题|事)?[。：:]?$/i;
 export const ASKS_RE = /[?？]$|궁금|여쭤|여쭙|알고 싶|想问|想知道|请问|\b(?:wonder(?:ing)?|like to know)\b/i;
 
 /**
@@ -1314,7 +1317,7 @@ export const ASKS_RE = /[?？]$|궁금|여쭤|여쭙|알고 싶|想问|想知道
  * word in a mail. Returns the open ones; reasons to keep the mail go to `out`.
  */
 function openQuestions(plan, second, { mail, mails, shown, out }) {
-  const list = plan.questions ?? (plan.question ? [plan.question] : []);
+  const list = (plan.questions ?? (plan.question ? [plan.question] : [])).filter((q) => q.answer || !ANNOUNCES_RE.test(flat(q.words)));
   const open = [];
   for (const q of list) {
     // Copied with a gap by one reading, and rightly by the other.
@@ -1374,7 +1377,11 @@ function shutPage(mails) {
   for (const m of mails.filter((x) => x.dir === "out").reverse()) {
     const all = sentences(m.text).filter((x) => CANNOT_OPEN_RE.test(x) && !/\bpay(?:ment|ing)?\b|결제|付款|支付/i.test(x));
     const words = all.find((x) => /site|page|portal|area|\bweb|log ?in|페이지|사이트|누리집|로그인|센터|마당|网|頁|页|中心|登[录入]/i.test(x)) ?? all[0];
-    if (words && words.length <= 260) return { mail: m.id, words };
+    // Why it does not open may stand in the next sentence: "they want a Korean number, and I have none".
+    const every = sentences(m.text);
+    const next = every[every.indexOf(words) + 1] ?? "";
+    const why = /로그인|본인 ?확인|번호|지역|해외|화면|error|region|log ?in|sign ?in|number|blank|white|code|登[录入]|手机|手機|空白|地区|地區|验证|驗證/i.test(next) && !/[?？]$/.test(next) && !BY_MAIL_RE.test(next);
+    if (words && words.length <= 260) return { mail: m.id, words: why && words.length + next.length <= 240 && holds(m.text, `${words} ${next}`) ? `${words} ${next}` : words };
   }
   return null;
 }
@@ -1387,23 +1394,38 @@ function oneMail(real, mail, mails, plan) {
   return real.filter((q) => q.mail === ids[0]);
 }
 const BY_MAIL_RE = /(?:메일|이메일)(?:로|에| ?본문)|\b(?:by|in an?|in the|via|into an?) (?:e-?)?mail\b|邮件|電郵|郵件/i;
-const PRAISE_RE = /박수|고생|덕분|applau|cheer|delighted|pleasure|贴在|高兴|辛苦/i;
+/** A point is settled when its line says that something was done or is right now; that a ring does not rust is a fact beside it. */
+const DONE_RE = /정상|끝[났내]|끝났|완료|마쳤|마침|바로잡|고쳤|고침|고쳐|복구|취소|환불|환급|돌려|도착|보냈|보내 ?드렸|발송|없습니다|없었|바뀌|바뀐|바꿔|바꿨|정정|맞[습는]|되어 있|됐|되었|연결|적용|확정|입고|발행|들어갔|찍혔|찍혀|울리|남아 있|옮겨|\b(?:done|fixed|cured|replaced|moved|restored|refunded|paid|back|sent|shipped|arrived|attached|finished|settled|sorted|changed|corrected|removed|gone|live|closed|cancelled|confirmed|signed|booked|taken (?:off|out)|in the book|holds?|has its|is with you|as always|is yours|no (?:faults?|errors?)|nothing|all|now|works?|right|makes)\b|已|好了|完|没有再|沒有再|没再|正常|更正|改|退|换|換|收到|寄出|上线|上線|入库|入庫|办妥|辦妥|关闭|關閉/i;
+const SUMMARY_RE = /(?:두|세|네|다섯|[2-9]) ?가지(?:가|는|를)? ?(?:이제 |오늘로 )?(?:모두|다|전부)|모두 (?:끝|마무리|해결|정리)|\b(?:all|both)(?: of)?(?: (?:two|three|four|five|your|the|points?))+\b[^.]*\b(?:finished|done|settled|closed|sorted)\b|(?:[两兩二三四五几幾])(?:件|个|個|项|項)[^。]{0,8}(?:都|全)/i;
+const PRAISE_RE = /말씀은|읽어 드렸|박수|고생|덕분|applau|cheer|delighted|pleasure|贴在|高兴|辛苦/i;
 /** What the owner had raised, each with the desk's own words on how it stands, from the newest mail that says so. */
 function settledPoints(raised, { mail, mails }) {
   const desk = [mail.body, ...mails.filter((m) => m.dir === "in").map((m) => m.text).reverse()];
   const out = [];
+  let left = 0;
+  const LIST = /\s[·•-]\s/;
   for (const { now } of raised ?? []) {
     const text = flat(now ?? "") && desk.find((x) => holds(x, now));
-    if (!text) return [];
+    if (!text) {
+      left++;
+      continue;
+    }
     const whole = sentences(text).filter((x) => holds(x, now));
     // An entry of a list is quoted alone, without its neighbours.
-    const LIST = /\s[·•-]\s/;
     const say = whole.length === 1 && whole[0].length <= 130 && !LIST.test(whole[0]) ? whole[0] : flat(now);
     const line = say.replace(/^(?:[-·•*]+|\d+[.)]|[①-⑨])\s*/, "");
-    if (line.length > 200 || LIST.test(line) || PRAISE_RE.test(line) || /[?？]$/.test(line)) return [];
+    if (line.length > 200 || LIST.test(line) || PRAISE_RE.test(line) || /[?？]$/.test(line) || !DONE_RE.test(line) || /주세요|주십시오|\bplease\b|^请|^請|麻烦您|麻煩您/i.test(line) || (text !== mail.body && /겠습니다|드릴게|예정|\b(?:will|'ll|going to)\b|将|將|会(?:在|尽)|準備|准备/i.test(line))) {
+      left++;
+      continue;
+    }
     if (!out.some((x) => holds(x, line) || holds(line, x))) out.push(line);
   }
-  return out.length <= 5 ? out : [];
+  // A point that cannot be shown is missing in the list, unless a line speaks of them all.
+  if (left && out.length && !out.some((x) => SUMMARY_RE.test(x))) {
+    const all = sentences(bare(mail.body, "")).find((x) => x.length <= 200 && !PRAISE_RE.test(x) && !LIST.test(x) && (SUMMARY_RE.test(x) || /(?:모두|다|전부) ?(?:끝|마무리|해결|정리)|\beverything\b[^.]*\b(?:done|finished|settled|sorted)\b|都(?:办|辦|解决|解決|处理|處理|完)/i.test(x)));
+    if (all) return [...out, all];
+  }
+  return out.length <= 5 && (!left || out.some((x) => SUMMARY_RE.test(x))) ? out : [];
 }
 
 /** The sentence of the owner that shares most with their mail: what the answer on the page is about. */
@@ -1643,6 +1665,25 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   const textOf = (id) => flat(mails.find((m) => m.id === id).text);
   /** All it says about the matter when it is short, so that nothing is cut away. */
   const whole = (x, limit = 300) => (textOf(x.mail).length <= limit ? core(textOf(x.mail), owner) : flat(x.words));
+  /** A mail of the story: whole when it is short, else its first sentences and those the reading chose. */
+  const told = (x) => {
+    const mine = dir(x.mail) === "out";
+    const limit = (mine ? 500 : 300) * (cjkIn(textOf(x.mail)) ? 0.4 : 1);
+    if (textOf(x.mail).length <= limit || !mine) return whole(x, limit);
+    const all = sentences(core(textOf(x.mail), owner));
+    const named = all.filter((y) => holds(x.words, y) || holds(y, x.words));
+    const chosen = named.length && named.length < all.length * 0.7 ? named : [];
+    let n = join(chosen).length;
+    const first = [];
+    for (const y of all) {
+      if (chosen.includes(y)) continue;
+      if (n + y.length > limit * 0.85) break;
+      first.push(y);
+      n += y.length;
+    }
+    const kept = all.filter((y) => first.includes(y) || chosen.includes(y));
+    return kept.length ? kept.map((y, i) => (i && all.indexOf(y) !== all.indexOf(kept[i - 1]) + 1 ? `… ${y}` : y)).join(" ").replace(/([。！？])\s+(?!…)/g, "$1") : flat(x.words);
+  };
   /** The sentences that hold the words, and the one with the amount when it stands apart. */
   const only = (x, amount) => {
     const all = sentences(core(textOf(x.mail), owner));
@@ -1669,7 +1710,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
-      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), whole(s, dir(s.mail) === "out" ? 500 : 300)))].join("\n"),
+      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), told(s)))].join("\n"),
       t.goOn,
     );
   if (plan.kind === "ask_again") {
@@ -1685,7 +1726,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
         return !twice;
       })
       .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner, takenUp(mails, m.id))]);
-    if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
+    if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words) || sentences(plan.context.words).some((x) => x.length > 12 && holds(q, x)))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
     p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}${lang === "zh" ? "：" : ": "}“${q}”`)].join("\n"), t.open);
   }
   if (plan.kind === "send_by_mail")
