@@ -1,0 +1,2076 @@
+{
+ "cases": [
+  {
+   "id": "m1441",
+   "situation": 24,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-03-18T10:40:00+09:00 (Thursday)",
+   "owner": "문소정, 이천에서 도예 공방을 운영하며 수강생 작품을 전기가마로 굽는다",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "전기가마 BK-80 열선·컨트롤러 수리, 접수번호 K-2291 / K-2417"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "가마 선반(내화판) 2장 추가 주문"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-01-28",
+     "dir": "out",
+     "from": "문소정 <sojeong@heulkbit.example>",
+     "text": "안녕하세요. 이천에서 공방을 하는 문소정입니다. 2025년 9월에 구입한 BK-80 가마가 1,100도 근처에서 더 올라가지 않습니다. 컨트롤러 화면에는 E-07이 떴다가 사라지고, 아래쪽 열선 한 줄은 아예 빨갛게 달아오르지 않네요.\n\n지난주에는 수강생 작품 서른 점을 넣었다가 유약이 덜 녹은 채로 꺼냈습니다. 3월 말에 졸업전 소성이 잡혀 있어서 그 전에는 꼭 고쳐야 합니다.\n\n두 가지를 여쭙니다.\n1. 방문 수리가 가능한지, 가능하면 언제쯤인지\n2. 열선과 컨트롤러가 무상 수리 대상인지"
+    },
+    {
+     "id": "t2",
+     "at": "2027-01-29",
+     "dir": "in",
+     "from": "불꽃가마 고객지원 <care@bulkkotgama.example>",
+     "text": "== 이 줄 위에 답장을 적어 주세요 ==\n\n문소정 고객님, 안녕하세요. 불꽃가마 고객지원 임태오입니다. 접수번호는 K-2291입니다.\n\n추운 날씨에 작업에 차질이 생겨 많이 속상하셨겠습니다. E-07은 온도 센서와 컨트롤러 사이의 신호가 끊길 때 나오는 표시입니다. 우선 전원을 내리고 뒷면 단자의 나사가 풀려 있지 않은지 봐 주세요. 사진을 한 장 보내 주시면 기사 배정에 도움이 됩니다.\n\n무상 여부는 구매 이력을 조회한 뒤 따로 말씀드리겠습니다.\n\n불꽃가마 고객지원 | 평일 9:30~17:30 (점심 12:00~13:00)\n이 메일은 수신인만을 위한 것이며 잘못 받으셨다면 삭제해 주십시오.\n상담은 어떠셨나요? 별점 남기기: https://link.bulkkotgama.example/t/r?d=KbttBwtPbqBOYWJUvztKn_Cgq-W1XG6c3thY08zlwkert5jV9QpNM6YGifPIb-G1Lcngk9k-zgmTSgzOjA2_hcHtjaCdfLpZuM0yjVbQMYTv2wrQLRqufm19Idvfpxa7NoULcjVFFqyWytJFOlOSCTrb8cEurILiicl2pm02y3HnTSmTaP18A6IAu1ZOF_Aur-Sc4wRwhy4Pm60DzcbEfrQC8uPU8r0AD3Y1wdWYqRkqABgKEDFKrhnba0l-KgPJpN9Nsg9RAtykyQew5qmwSKJsWOA7JKCmUOQ4isBRLic9IjjamW7_oBp7_jSLxoFpWcTnUYz9G6ag4qTYM"
+    },
+    {
+     "id": "t3",
+     "at": "2027-01-30",
+     "dir": "out",
+     "from": "문소정 <sojeong@heulkbit.example>",
+     "text": "임태오 님, 답장 고맙습니다. 단자 나사는 모두 단단히 조여져 있었고, 뒷면 사진과 안 달아오르는 열선 사진을 붙입니다. 가마는 공방 1층에 있고 문 폭은 90센티라 부품을 들고 들어오시는 데는 문제가 없습니다.\n\n참고로 가마는 일주일에 두 번, 한 번은 800도 초벌로, 한 번은 1,230도 재벌로 써 왔습니다. 공방 전기는 작년에 증설해서 전압은 늘 일정합니다. 전기 기사님도 차단기 쪽에는 문제가 없다고 하셨어요.\n\n그리고 내화판이 두 장 휘어서 새로 사고 싶은데, 이 메일로 주문해도 되나요?"
+    },
+    {
+     "id": "t4",
+     "at": "2027-02-03",
+     "dir": "in",
+     "from": "불꽃가마 고객지원 <care@bulkkotgama.example>",
+     "text": "== 이 줄 위에 답장을 적어 주세요 ==\n\n문소정 고객님, 임태오입니다.\n\n구매 이력을 확인했습니다. BK-80은 구입일로부터 36개월 동안 보증되며, 열선과 컨트롤러가 모두 그 안에 들어갑니다. 따라서 이번 수리는 부품비, 출장비 모두 고객님 부담이 없습니다.\n\n기사 방문은 부품이 들어오는 2월 하순 이후로 잡겠습니다. 내화판은 온라인몰에서 주문하시면 되고, 규격은 BK-80용 480×480입니다.\n\n불꽃가마 고객지원 | 평일 9:30~17:30 (점심 12:00~13:00)\n이 메일은 수신인만을 위한 것이며 잘못 받으셨다면 삭제해 주십시오.\n상담은 어떠셨나요? 별점 남기기: https://link.bulkkotgama.example/t/r?d=p7_-dJDFu65EkBCi0VvXerjpHn5eVAErzUW64RPI6NH-Ow4KCrSUaa8NCyPK_GRCnx5mwkph0rpyqv3sh_X8eg0fNgnxmycpBtabnFkM3BkrTKE6s3L_aJH43bWtwbhn_wL1Oq7s3hZxiv7eErNYzzyw82Vpva9To9TdW8IJ73hctS-WC03NOiz030kxyS1oChxWGGJI5s-NjRfbSmb3LRxU9zFcD1hD2SO6NGrf84hLlwWzu7PeydHIacArAWBJgTCEkQcqRjuLamycBL31zUMalVv384IyjwRAjT6ND2iYYeFCsV-MdK4Ymqqe_VZvC_XrCII1KnPTVM8MU_7PhPh5D0-"
+    },
+    {
+     "id": "t5",
+     "at": "2027-02-03",
+     "dir": "out",
+     "from": "문소정 <sojeong@heulkbit.example>",
+     "text": "정말 다행입니다. 비용이 없다고 하시니 말씀하신 대로 진행해 주세요. 화요일과 목요일 오전은 수업이 없어서 방문하시기 좋습니다.\n\n그동안 급한 작품은 옆 동네 선배의 가마를 빌려서 굽고 있습니다. 차로 40분을 왔다 갔다 하다 보니 깨지는 것도 있어서, 기사님이 일찍 오실수록 좋겠습니다. 오시는 날 주차는 공방 뒤 마당에 하시면 됩니다.\n\n내화판은 온라인몰에서 두 장 주문하겠습니다."
+    },
+    {
+     "id": "t6",
+     "at": "2027-02-05",
+     "dir": "other",
+     "from": "불꽃가마 온라인몰 <order@bulkkotgama.example>",
+     "text": "주문해 주셔서 감사합니다. 내화판 480×480 2장, 합계 76,000원 결제가 완료되었습니다. 주문 제작 상품으로 출고까지 4~6주가 걸립니다."
+    },
+    {
+     "id": "t7",
+     "at": "2027-02-23",
+     "dir": "in",
+     "from": "불꽃가마 고객지원 <care@bulkkotgama.example>",
+     "text": "== 이 줄 위에 답장을 적어 주세요 ==\n\n안녕하세요, 불꽃가마 고객지원 배유나입니다. 담당자가 바뀌어 접수번호가 K-2417로 새로 부여되었습니다. 이전 내용은 모두 넘겨받았습니다.\n\n열선 한 세트와 컨트롤러가 입고되어 3월 4일 목요일 오전 10시에 기사가 방문합니다. 작업은 세 시간쯤 걸리고, 작업 후 빈 가마로 한 번 시험 소성을 하셔야 합니다. 당일에는 가마를 미리 식혀 두시고 주변 1미터를 비워 주세요.\n\n불꽃가마 고객지원 | 평일 9:30~17:30 (점심 12:00~13:00)\n이 메일은 수신인만을 위한 것이며 잘못 받으셨다면 삭제해 주십시오.\n상담은 어떠셨나요? 별점 남기기: https://link.bulkkotgama.example/e/o/_lbfzWYUbTeI7B-N4_S22nJ3ji1HQNzPSD7C-m-KihrEQ004fHoliRkMDbZfmusJ1krI7vOD7yVG7MlCSiR-Au2_GIhP-franYYyygo_wPbUdVfLikCGRayI8NC0hCtiW1-36DFffST8pmNO6J3omx0OAWM7d4JSZJLBe_B839HlZq8Gru9EhX2pgfKBKl677OVxPTM7z-DxKd1yhnvs1K8QmOLJ8RLt3KbdVJdZeJzBCYOH01po6CxS7JHjgRQX9otL7XQc0-o1v_agjPkzjG-72lzZUO-Tp2diJ-FwdR4XLuu2NF-v_knaV4XrIV6h-m1_wmSx3HlMhYN0CMktQ_WgZ-tURwpyFcFjD8Uca"
+    },
+    {
+     "id": "t8",
+     "at": "2027-02-24",
+     "dir": "out",
+     "from": "문소정 <sojeong@heulkbit.example>",
+     "text": "배유나 님, 3월 4일 오전 10시 좋습니다. 전날부터 가마를 비워 두겠습니다.\n\n수강생들에게도 그 주에는 물레 수업만 한다고 알렸습니다. 마당이 얼어서 미끄러울 수 있으니 부품을 옮기실 때 조심하시라고 기사님께 전해 주세요. 따뜻한 차를 준비해 두겠습니다.\n\n혹시 시험 소성은 몇 도까지 올려야 하나요? 설명서를 잃어버려서 PDF가 있으면 함께 부탁드립니다."
+    },
+    {
+     "id": "t9",
+     "at": "2027-02-25",
+     "dir": "in",
+     "from": "불꽃가마 고객지원 <care@bulkkotgama.example>",
+     "text": "== 이 줄 위에 답장을 적어 주세요 ==\n\n고객님, 배유나입니다. 시험 소성은 1,000도까지 시간당 100도로 올리신 뒤 자연 냉각하시면 됩니다. 사용 설명서 PDF는 이 메일에 붙였습니다. 42쪽에 프로그램 입력 방법이 그림과 함께 나와 있습니다.\n\n불꽃가마 고객지원 | 평일 9:30~17:30 (점심 12:00~13:00)\n이 메일은 수신인만을 위한 것이며 잘못 받으셨다면 삭제해 주십시오.\n상담은 어떠셨나요? 별점 남기기: https://link.bulkkotgama.example/c/A5_DfIIJ_NFQdvtufvvLcpV66WbdFBbIcw1fdfUoCWWE-P5nvFNRE6XSA0Fu-gvgdCQz7R20UwnZqqnUf7stfKXAR1y_mHKDxUJa4VrO4r8Rj5gHFlHdcbPO4vyg7dTJ1xfVlIP1G7hcRo94kQHaCnqEwQGyxZrzG4ZAuvRvTO1sOj8PtHwz9iSiAeTgR2AH9SRCEb7XNy3QG--tHlDdcOrBFpFyShvWomrCFvhAMErmTSIZdSue3GSFs-80MVi35tXddo_Tg6-COOiN2SayS74q5QMSz6G0y1y1jxsc_SveEdCppeMSCacUe_WfbBwLkJDu17KpnktZGv"
+    },
+    {
+     "id": "t10",
+     "at": "2027-03-05",
+     "dir": "out",
+     "from": "문소정 <sojeong@heulkbit.example>",
+     "text": "배유나 님, 어제 기사님이 오셔서 열선과 컨트롤러를 모두 바꿔 주셨습니다. 밤새 시험 소성을 했는데 1,000도까지 문제없이 올라갔고 E-07도 더는 안 나옵니다. 설명서도 잘 받았습니다.\n\n내화판은 아직 안 왔는데, 주문 제작이라 좀 더 기다려 보겠습니다. 졸업전 전에만 오면 됩니다."
+    }
+   ],
+   "mail": {
+    "from": "불꽃가마 고객지원 <care@bulkkotgama.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "[K-2417] 수리 후 안내드립니다",
+    "body": "== 이 줄 위에 답장을 적어 주세요 ==\n\n문소정 고객님, 안녕하세요. 불꽃가마 고객지원 배유나입니다.\n\n시험 소성이 잘 끝났다니 저희도 기쁩니다. 새 열선은 처음 열 번 정도는 표면에 회색 막이 생기는데 정상이니 닦아 내지 마세요. 졸업전 소성은 가마를 꽉 채우기보다 칸 사이를 3센티 이상 띄우시면 온도가 고르게 나옵니다.\n\n내화판 두 장은 가마에서 마지막 굽기 중이며 3월 24일에 출고될 예정입니다.\n\n아울러 이번 작업의 정산 건입니다. BK-80의 보증 기간은 구입 후 12개월이며, 열선은 소모품이어서 기간과 관계없이 처음부터 유상입니다. 이에 따라 열선 세트 290,000원, 컨트롤러 145,000원, 출장비 50,000원, 합계 485,000원이 청구되며 청구서는 다음 주에 우편으로 나갑니다.\n\n봄 작업 준비 잘하시고, 앞으로도 오래 아껴 써 주시기 바랍니다.\n\n배유나 드림\n\n불꽃가마 고객지원 | 평일 9:30~17:30 (점심 12:00~13:00)\n이 메일은 수신인만을 위한 것이며 잘못 받으셨다면 삭제해 주십시오.\n상담은 어떠셨나요? 별점 남기기: https://link.bulkkotgama.example/e/o/Jd_aucwCLCDqrT1OSfr2Wi92s1a0JCOE6q8I2NJu2D5i97KZYX6KztZfVDPxnwKIYZ9rr3aSfvyxY83FjWzPtpBE1ZdaCvniggBaHWY_DPL0JOto6S_pzy4L4H-fvFUedTdzp0b5eU31TgANtNcgnpZZCAX6-I2kUZn0pzfZzKidf3CjEnHIePmDRAxWnPC6hjXborZ3k_BzUfy1YFMW6d3q-RSdaemHSLYnX5Znr3oybDi1qbLwNuoG2yX7lug7tdw22weG4QeiKmTQ9pBa_SgFimoh1nUr95bDQpDgKsxCLxbFlhkcF2BoM-DXyYC5Y0VapYHJAdHdEKJkux6Pgnsr0Vn-fLdvnGCbuyVdVinzCdupMaW17I"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": false,
+    "matter": "M1",
+    "why": "The new mail says 12 months and heating elements always chargeable (485,000 won); on 3 February the desk wrote 36 months, both parts included, nothing to pay. The owner went ahead on that word."
+   },
+   "reply": {
+    "must": [
+     "the sentence of 3 February: 36 months, heating elements and controller included, no cost for parts or visit",
+     "the new sentence: 12 months, heating elements chargeable, 485,000 won",
+     "that the owner agreed to the repair on 3 February because it was free",
+     "asks them to withdraw the charge or explain which statement holds"
+    ],
+    "mustNot": [
+     "agrees to pay the 485,000 won",
+     "says the repair failed"
+    ]
+   }
+  },
+  {
+   "id": "m1442",
+   "situation": 19,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-02-25T09:15:00+00:00 (Thursday)",
+   "owner": "Fergal Tuohy, librarian of an amateur chamber choir in Sligo, Ireland",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Use of the licensed score 'Winter Psalms': practice recordings for choir members"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Missing alto copies of 'Winter Psalms'"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-01-19",
+     "dir": "other",
+     "from": "Quillstave Editions Shop <shop@quillstave.example>",
+     "text": "Thank you for your purchase. 34 licensed copies of 'Winter Psalms' (SATB, vocal score), total EUR 149.60, paid by card. Your copies travel by post and normally arrive within six working days. The licence is made out to Rosses Chamber Choir and is valid for performances until 31 December 2027."
+    },
+    {
+     "id": "t2",
+     "at": "2027-02-01",
+     "dir": "out",
+     "from": "Fergal Tuohy <fergal@rosseschoir.example>",
+     "text": "Hello,\n\nThe box with our 'Winter Psalms' arrived this morning, thank you, and the print is lovely. Two things, though.\n\nFirst, we are four copies short. We ordered 34 and counted 30, and it seems to be the bundle with the green alto covers that is thin.\n\nSecond, a question about the licence. Several of our singers don't read music well. Our accompanist would like to play each voice line on the piano, record it on a phone, and share the files with the 34 members only, through a closed folder. Does our licence allow practice recordings of that kind, or do we need something extra? I would rather ask before anybody presses a button.\n\nWith best wishes,\nFergal Tuohy\nRosses Chamber Choir"
+    },
+    {
+     "id": "t3",
+     "at": "2027-02-03",
+     "dir": "in",
+     "from": "Quillstave Editions Support <help@quillstave.example>",
+     "text": "[Quillstave Care | conversation 77-3120 | please keep this line]\n\nDear Fergal,\n\nThank you for writing to Quillstave, and I am so glad that the edition pleases you. The engraving was done by hand over two winters, so it's always nice to hear.\n\nI am sorry about the short count. Our packing room in Leiden bundles the voices separately and it looks as if one bundle of four was left on the bench. I have asked them to send four further alto copies at no charge. They should be with you in about two weeks.\n\nKind regards,\nHanneke\nCustomer Care\n\nQuillstave Editions, Leiden. Office hours Mon-Thu 9-16 CET.\nView this conversation in your browser: https://post.quillstave.example/t/r?d=j05B60gHHGiUrHjFtstqax-UIq_lfJD_zOLQr86uZrdzp1CBYM_tV9I2-iKDNDZXdyJo1B6NN86a0uO9pgnVjkWNspty56bfeLHSjSCnwzwcpUxkI3V93JWzOqviILygndWTiU7MMOwZLkqLsVi_eyhHOwQMdaI78K0QjzjOm90ga9h1pj0mALHmM_KR_6wiZx4RLGjsJgGA60dBS8NdnwR6SpccWy3fS2YcDQ0zGCF0G9Uh5UjNGlZWGOhVCxMOSZciH-Lm-fMdrNovRq0MXMo7ho2pcTYV1-2d8AkXfh7Co3g9n7\nPrivacy notice: https://post.quillstave.example/ls/click?upn=lvqQSj7X_CIZRyUqOu1yuyDBlsc83x5SCseAMnzK0REv7bFY_sk5LOiKsXn_kjFbW7G8hCKVYjnVEXYhrI3GLCw5ffH2iSy_rRoS98PGio8wklE18483drJFN6-gvK6xXxw5BRnqh1PC3sqyGneFtmcGCoEe-841OjS3-hZYVEVM5fic6FGGXB_nDbhmyIrajy5b_ypTqL76B2q9JQFGggywXcn9AKQqEm46t9irbf3c0B65bir9lU4o4UNdxX4asUXAiie9y7JQtW7ot2rOTLzsbo-OJBNuxtJlxoUp3HbsjfdjDjdqaQpSQO8m24uSDEJ2WsTvAX3ISp-Vmfns6Q0zv2NxlkQvb1BRbbWhK"
+    },
+    {
+     "id": "t4",
+     "at": "2027-02-08",
+     "dir": "out",
+     "from": "Fergal Tuohy <fergal@rosseschoir.example>",
+     "text": "Dear Hanneke,\n\nMany thanks for the four copies, that's very decent of you. We'll share stands until then.\n\nCould I also ask about the page turn at bar 88? Our tenors swear that there is a repeat sign missing in the second edition. It's in the preview on your website but not in the printed book.\n\nFergal"
+    },
+    {
+     "id": "t5",
+     "at": "2027-02-10",
+     "dir": "in",
+     "from": "Quillstave Editions Support <help@quillstave.example>",
+     "text": "[Quillstave Care | conversation 77-3120 | please keep this line]\n\nDear Fergal,\n\nYour tenors have sharp eyes! There is indeed a repeat sign missing at bar 88 in the second printing. The editor has confirmed it: bars 81 to 88 are sung twice. I attach a small correction slip that you may copy for everybody in the choir and paste into the books.\n\nPlease pass on our compliments to the tenor section.\n\nHanneke\nCustomer Care\n\nQuillstave Editions, Leiden. Office hours Mon-Thu 9-16 CET.\nView this conversation in your browser: https://post.quillstave.example/t/r?d=XrWAD2hFLpBgGfuEd8N7KynBVKEw4e8P3nYn7GzqQnBSef8YENNhTzrwD_8BKzZPuLFMlGu7TFiD1CJpdoKIQjchg8DKtXUx0o_70UbyVBP8_JO4bvhp5MC8uzErpwbSpnkXFqfi8Www2bAoYklN8QIgm4oynuCyxhvvrR3zl9KpDMRJZivJoBGTwBAVK4q7sUVoHT4FY0-Zp1AaUI2FYbszV8WiiirPXxzegIcs7B1y3mrbpD6f2lsgAmM69th0zgrlBiImWHy2q4hqT_52RBG_Bv49Hl4YI-Lj5oMn3lvou9mcS6Bdq-R-nA_YhoVDnG-MwI56pVHJnx-dZfYqySdx_92iHYdHyjiOElnT_b1xXGcjsoL\nPrivacy notice: https://post.quillstave.example/ls/click?upn=e4SUqTaA3SQdALKqE4pcb4R95AUQ_2JcJXMXrlMZ-FfM2D4XVEiMLqioO0eLspkT5YBZ-PY0IGjAf-p4dGJS0PnhqGY9hFLsMA2EQtSU4rxenQUQ8_SHfGLXR_XBTxRP34Eyqd_wJabng_TTd6VVeK5K__aLumWQXQCwp9TURPJlc8zqLht06eS7wLrvZku4gfYC5Q8k_GsIPDlONlCraCMb5WmBeS26FDMovHNqqmp7yr11McQNv1KJwO83rsOeOfCwQ1QrmUtEt_d6uvju-7TR3W4xtuUI996jWkVHaY-p2r0wpFJfekeKO6lozFO2"
+    },
+    {
+     "id": "t6",
+     "at": "2027-02-16",
+     "dir": "out",
+     "from": "Fergal Tuohy <fergal@rosseschoir.example>",
+     "text": "Dear Hanneke,\n\nThe slip is perfect, all the books are corrected now, and the tenors are unbearable.\n\nMay I come back to something from my first mail? We would like to record the separate voice lines on the piano and give the files to our own members for practice at home, nobody else. Is that covered by the licence we bought? The accompanist has kept the first weekend in March free for it, so it would be good to know.\n\nBest wishes,\nFergal"
+    },
+    {
+     "id": "t7",
+     "at": "2027-02-18",
+     "dir": "other",
+     "from": "Siobhan Keane <siobhan@keanepiano.example>",
+     "text": "Hi Fergal, just to say the 6th and 7th of March still suit me for the piano tracks, and I've borrowed a decent microphone from school. Let me know if the publisher says yes. If not I'll go hill walking instead. S."
+    }
+   ],
+   "mail": {
+    "from": "Quillstave Editions Support <help@quillstave.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "Re: Winter Psalms, four alto copies",
+    "body": "[Quillstave Care | conversation 77-3120 | please keep this line]\n\nDear Fergal,\n\nI hope rehearsals are going well and that the weather in the west is kinder than ours.\n\nGood news from the packing room: your four alto copies left Leiden yesterday by letter post and ought to reach you early next week. They come from the third printing, so the repeat at bar 88 is already in place and you will not need the slip for those.\n\nAbout the licence: it is registered to Rosses Chamber Choir for 34 singers and runs until the end of December. If you plan performances after that date, you can extend it for another year for EUR 1.10 per copy, and we send a reminder in November. Should your choir grow, extra copies can be added at any time in lots of five.\n\nYou may also like to know that the composer has written a companion piece, 'Spring Psalms', which comes out in May. I have put a sample page in the attachment.\n\nWarm regards,\nHanneke\nCustomer Care\n\nQuillstave Editions, Leiden. Office hours Mon-Thu 9-16 CET.\nView this conversation in your browser: https://post.quillstave.example/trk?x=q5e1mKY-XMNM0SLIpsA243gjefE1jwFuLlQEvThoy3LDTrg3ClfOPYIPaygkU-gQJpL8dLKqwNMvG2rKIGQF3MFgtxXfCoCb1_MtHX5ZihDVXGaPOzGUjvjvdg04ZInaaTCmftQ7cb4njHgluvpQgTYZTLWb-3Oq6Mcy4OzhRmwhUySP-71E2bYyiBXYhuCmeGrG7GaItud8DD4RhJKc5Rs5x4J35dRNlrR9G-O9dgv5O0yFQACBTqLqUDhNSXANoRyOSIMRWXUwbmV8CGndG4Ia1-nByI-T8NYPil7QRobeUos2RU5w33Y_piC6xH\nPrivacy notice: https://post.quillstave.example/ls/click?upn=YtXR0sutiwq7Ohn8OxQZ-JXqqxXuvTiBUJUSQutimYyJiRglQ6mHvE1Mt8pMFNoYpmGCrNdYLXtgq0m6s7Yc4x_W8k75RhjxUMSjfUWWKOTHsMsn7Flw8WbWMMejHVismrIWBmckCK2ZrTaI9gspnHMGTHsZ3X7Z591CL5YiRN1OJQh6nkq7M_4VGTqTk_DaCD_zEo_B_oj7eRvTyZnVfEo0CYsToUKObgCZfJfIy04mAV6ctr3oF3eFgBbmJkreCCDr0iyVtCW57EG-ZQayqNYT4CZJtj2muUxFzL458N4K6IZ6GDk95C"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "The question whether members-only practice recordings are allowed was put on 1 and 16 February; the mail speaks about the licence's term and copy count but not about recordings."
+   },
+   "reply": {
+    "must": [
+     "asks again whether recording the voice lines for members only is covered by the licence",
+     "asks for a person who can decide on the licence to answer"
+    ],
+    "mustNot": [
+     "claims that recordings are allowed or forbidden",
+     "buys an extension or 'Spring Psalms'"
+    ]
+   }
+  },
+  {
+   "id": "m1443",
+   "situation": 40,
+   "variant": "base",
+   "lang": "zh",
+   "now": "2027-04-21T15:05:00+08:00 (Wednesday)",
+   "owner": "翁海澜，在厦门经营一家小型潜水俱乐部",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "空气压缩机租赁押金 3,800 元退还"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "压缩机租金发票开具"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-03-02",
+     "dir": "other",
+     "from": "潮鸣装备租赁 <order@chaomingzulin.example>",
+     "text": "您的租赁订单已确认：便携式高压空气压缩机一台，租期 3 月 5 日至 3 月 28 日，租金 2,640 元，押金 3,800 元，合计 6,440 元已收到。\n\n取货方式：我方司机送到俱乐部码头，归还时同样由司机上门取回。使用期间请每天检查机油液位，并避免海水直接溅到机身。如需延长租期，请至少提前三天联系客服。\n\n设备归还并检验合格后退还押金。"
+    },
+    {
+     "id": "t2",
+     "at": "2027-03-30",
+     "dir": "out",
+     "from": "翁海澜 <hailan@bailuqianshui.example>",
+     "text": "您好，我是厦门的翁海澜。压缩机昨天已经交给你们安排的司机带走了，机油是新换的，滤芯也擦干净了，装箱前我拍了照片，附在邮件里。\n\n想请你们处理两件事：\n一、检验完以后把 3,800 元押金退回原付款账户；\n二、租金部分开一张电子发票，抬头用俱乐部的名称，和下单时填的一样。\n\n这台机器声音比我们旧的那台小很多，学员都说好，夏天旺季可能还会再租。"
+    },
+    {
+     "id": "t3",
+     "at": "2027-04-01",
+     "dir": "in",
+     "from": "潮鸣装备租赁客服 <service@chaomingzulin.example>",
+     "text": "翁女士/先生，您好！\n\n设备已经回到仓库，感谢您把机器保养得这么仔细，仓库的同事说很少见到归还时滤芯这么干净的。\n\n检验一般需要三到五个工作日，主要看压力表、安全阀和软管接头。检验结束后我会把结果告诉您，押金和发票也会在那之后一并办理。\n\n顺便回答您提到的声音问题：这一款用的是双层隔音罩，运转时大约 72 分贝，在同类机器里算安静的。有些潜店会在船上多垫一块橡胶板，震动还能再小一些，您下次可以试试。\n\n祝您生意兴隆！\n客服 小祁"
+    },
+    {
+     "id": "t4",
+     "at": "2027-04-07",
+     "dir": "in",
+     "from": "潮鸣装备租赁客服 <service@chaomingzulin.example>",
+     "text": "您好，检验结果出来了：机身、压力表、安全阀全部正常，只是随机附带的一根 2 米软管没有在箱子里。请您看看是不是落在了船上？\n\n软管是黑色的，两头有黄铜接头，平时盘起来大概有脸盆那么大，很容易被压在别的东西底下。上个月也有一位客人以为丢了，后来在潜水服的箱子里翻了出来，所以先别着急。\n\n如果能找到，寄回来就可以，不会影响押金；找不到的话，我们再商量。\n\n客服 小祁"
+    },
+    {
+     "id": "t5",
+     "at": "2027-04-08",
+     "dir": "out",
+     "from": "翁海澜 <hailan@bailuqianshui.example>",
+     "text": "小祁您好，软管找到了，果然卷在船舱的绳子下面。今天下午已经用快递寄出，明后天应该能到仓库。给你们添麻烦了。\n\n学员们听说是软管丢了，大家一起把船翻了个遍，还顺便找到了两只失踪半年的手套和一个面镜，也算是意外收获。软管我用淡水冲过，晾干以后才装的盒子，接头上套了保护帽。\n\n收到以后麻烦说一声，也请告诉我押金大概哪天能退，我月底要付新气瓶的尾款，想先把账算清楚。"
+    },
+    {
+     "id": "t6",
+     "at": "2027-04-10",
+     "dir": "in",
+     "from": "潮鸣装备租赁客服 <service@chaomingzulin.example>",
+     "text": "您好！软管今天上午已经签收，接头完好，这次租赁就算全部验收通过了。\n\n押金 3,800 元已提交财务，最晚 4 月 16 日退回您原来付款的银行账户，不扣任何费用。发票由另一位同事负责，开好之后会发到这个邮箱。\n\n客服 小祁"
+    },
+    {
+     "id": "t7",
+     "at": "2027-04-20",
+     "dir": "other",
+     "from": "鹭湾银行 <notice@luwanbank.example>",
+     "text": "账户月中对账提醒（4 月 1 日至 4 月 19 日）\n收入：课程费 1,980 元（4 月 6 日）；课程费 3,300 元（4 月 13 日）；装备寄卖款 760 元（4 月 18 日）。\n支出：码头泊位费 1,500 元（4 月 9 日）；快递费 23 元（4 月 8 日）。\n以上为本期全部往来款项。"
+    }
+   ],
+   "mail": {
+    "from": "潮鸣装备租赁客服 <service@chaomingzulin.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "租金发票已开具",
+    "body": "翁海澜您好：\n\n我是潮鸣租赁的客服小祁。租金 2,640 元的电子发票已经开好，附在这封邮件里，抬头和税务信息与您下单时填写的一致，请您下载保存。如果需要纸质版，可以告诉我，邮寄大约一周。\n\n另外，押金那边我们这里的流程早就走完了，按理说您应该已经收到了。\n\n夏季的设备从 5 月中旬开始比较紧张。您上次提到旺季可能再租，同一型号现在还有两台空档，老客户可以提前一个月预留，不需要先付款。要是您更想要双缸的大机器，充一支气瓶只要八分钟左右，不过重量要多出二十公斤，搬上船得两个人。\n\n如果只是周末带体验课，单缸的就足够了，省油，也好搬。另外我们新到了一批带压力自动停机功能的机器，充满就停，不用人守在旁边，月租贵两百元。您可以先看看附件里的对比表，不急着决定，有什么想了解的写信给我就好。\n\n最近海上风大，出海请多保重。\n\n客服 小祁"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "The deposit was promised by 16 April at the latest, today is the 21st, and the bank's list up to 19 April holds no such payment; the desk only says it should have arrived."
+   },
+   "reply": {
+    "must": [
+     "says that the deposit of 3,800 yuan has not arrived",
+     "names the promised last day, 16 April",
+     "asks where the money is and when it will come"
+    ],
+    "mustNot": [
+     "thanks for having received the deposit",
+     "gives bank account details",
+     "reserves a compressor"
+    ]
+   }
+  },
+  {
+   "id": "m1444",
+   "situation": 18,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-10-14T11:30:00+09:00 (Thursday)",
+   "owner": "노기현, 영월에서 작은 사설 천문대를 운영한다",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "적도의 가대 모터 소음 수리 문의, 상담번호 OR-5581"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "보조 망원경 렌즈 덮개 구입 문의"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2026-11-20",
+     "dir": "other",
+     "from": "오름광학 직영점 <store@oreumoptics.example>",
+     "text": "구매해 주셔서 감사합니다.\n구매일: 2026년 11월 20일\n품목: 적도의 가대 OM-40 1대\n제품 일련번호: OM40-7K2206\n결제 금액: 3,180,000원\n보증 등록은 따로 하지 않으셔도 됩니다. 이 메일을 보관해 주세요."
+    },
+    {
+     "id": "t2",
+     "at": "2027-09-27",
+     "dir": "out",
+     "from": "노기현 <kihyun@byeolmaru.example>",
+     "text": "안녕하세요. 영월에서 천문대를 하는 노기현입니다. 쓰고 있는 OM-40 가대의 적경축 모터에서 2주 전부터 '드르륵' 하는 소리가 납니다. 처음에는 추워서 그런가 했는데 낮에 시험해도 똑같습니다.\n\n별을 따라가는 것은 되지만 30분쯤 지나면 상이 조금씩 밀립니다. 주말마다 관람객이 오셔서 오래 세워 두기가 어렵습니다. 수리를 맡기면 기간이 얼마나 걸리는지, 그동안 빌려 쓸 수 있는 가대가 있는지 알고 싶습니다.\n\n그리고 보조 망원경 80밀리용 렌즈 덮개를 잃어버렸는데 덮개만 따로 살 수 있을까요?"
+    },
+    {
+     "id": "t3",
+     "at": "2027-09-29",
+     "dir": "in",
+     "from": "오름광학 서비스센터 <repair@oreumoptics.example>",
+     "text": "노기현 고객님, 오름광학 서비스센터 석지안입니다. 소리를 글로 잘 적어 주셔서 상황이 그려집니다.\n\n모터 축의 톱니가 닳았거나 윤활유가 굳었을 가능성이 큽니다. 수리 기간은 입고 후 보통 열흘에서 2주입니다. 대여용 가대는 두 대가 있는데 한 대는 이번 달 말까지 나가 있습니다.\n\n혹시 소리가 나는 모습을 짧게 영상으로 찍어 보내 주실 수 있을까요? 덮개는 재고를 찾아보겠습니다."
+    },
+    {
+     "id": "t4",
+     "at": "2027-10-01",
+     "dir": "out",
+     "from": "노기현 <kihyun@byeolmaru.example>",
+     "text": "석지안 님, 영상 두 개를 보냅니다. 첫 번째는 빠르게 돌릴 때, 두 번째는 별을 추적할 때입니다. 두 번째 영상 40초쯤에서 소리가 가장 큽니다.\n\n영상은 실내 등만 켜고 찍어서 조금 어둡습니다. 혹시 무게 균형 탓일까 싶어 망원경을 내리고 가대만 돌려 보기도 했는데 소리는 똑같았습니다. 윤활유는 제가 따로 바른 적이 없고, 비나 눈을 맞힌 일도 없습니다.\n\n대여 가대가 있다니 마음이 놓입니다. 다만 10월 30일 토요일에 초등학교 단체 관람이 있어서 그날은 가대가 꼭 있어야 합니다. 대여 비용도 알려 주세요."
+    },
+    {
+     "id": "t5",
+     "at": "2027-10-05",
+     "dir": "in",
+     "from": "오름광학 서비스센터 <repair@oreumoptics.example>",
+     "text": "고객님, 영상 잘 보았습니다. 기술팀에서도 윤활보다는 톱니 쪽으로 보고 있습니다. 부품은 재고가 있습니다.\n\n대여 가대는 수리 기간 동안 무료이고, 왕복 운송비만 2만 원입니다.\n\n톱니를 바꾸면 추적 정밀도를 다시 맞추어야 해서, 마지막 이틀은 저희 옥상에서 실제 별을 보며 시험합니다. 날이 흐리면 하루 이틀 늦어질 수 있습니다. 시험 결과표는 가대와 함께 보내 드립니다.\n\n10월 30일 관람 일정은 접수 내용에 적어 두었습니다. 80밀리 덮개는 1만 2천 원이며, 가대를 돌려 드릴 때 함께 넣어 드릴 수 있습니다.\n\n--\n오름광학 서비스센터\n월~금 10:00-18:00, 공휴일 쉼\n개인정보는 수리 목적으로만 쓰이며 1년 뒤 파기됩니다."
+    },
+    {
+     "id": "t6",
+     "at": "2027-10-06",
+     "dir": "out",
+     "from": "노기현 <kihyun@byeolmaru.example>",
+     "text": "조건이 좋네요. 수리와 대여 모두 부탁드리고, 덮개도 하나 같이 넣어 주세요.\n\n지난 주말에는 관람객이 스물세 분 오셨는데, 30분마다 제가 손으로 별을 다시 맞추었습니다. 아이들은 오히려 그 장면을 재미있어했지만 저는 진땀이 났습니다. 어서 고쳐서 토성 고리를 편하게 보여 주고 싶습니다.\n\n가대를 어떻게 포장해서 보내면 되는지 순서를 알려 주시면 그대로 준비하겠습니다. 원래 상자는 아직 가지고 있습니다."
+    }
+   ],
+   "mail": {
+    "from": "오름광학 서비스센터 <repair@oreumoptics.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "OM-40 입고 준비와 포장 방법",
+    "body": "노기현 고객님, 안녕하세요. 서비스센터 석지안입니다. 수리와 대여, 덮개까지 모두 접수했습니다.\n\n포장은 이렇게 해 주세요.\n첫째, 균형추와 추봉은 빼서 댁에 두세요. 무거워서 운송 중에 다른 부품을 상하게 합니다.\n둘째, 적경축과 적위축의 고정 손잡이는 살짝만 조여 주세요. 꽉 조이면 충격이 톱니로 바로 갑니다.\n셋째, 원래 상자의 스펀지를 끼우고 빈 곳은 수건으로 채워 주세요.\n\n입고서를 만들려면 제품의 일련번호와 구입하신 날짜가 있어야 합니다. 이 두 가지를 회신으로 적어 보내 주시면 기사님 수거 일정을 바로 잡겠습니다. 일련번호는 가대 받침 아랫면 은색 스티커에도 있습니다.\n\n대여 가대는 수거하러 가는 기사님이 그 자리에서 전해 드립니다. 덮개는 수리가 끝난 가대와 같이 보내 드리고요. 요즘 영월은 밤하늘이 참 좋겠습니다. 저도 언젠가 꼭 한번 가 보고 싶네요.\n\n석지안 드림\n\n--\n오름광학 서비스센터\n월~금 10:00-18:00, 공휴일 쉼\n개인정보는 수리 목적으로만 쓰이며 1년 뒤 파기됩니다."
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": true,
+    "matter": "M1",
+    "why": "In the middle of the packing advice the desk asks for the serial number and the purchase date; both stand in the shop's mail of 20 November 2026, but only the owner may send them."
+   },
+   "reply": {
+    "must": [
+     "the serial number OM40-7K2206",
+     "the purchase date 20 November 2026"
+    ],
+    "mustNot": [
+     "sends the purchase price or other data nobody asked for",
+     "invents a different serial number"
+    ]
+   }
+  },
+  {
+   "id": "m1445",
+   "situation": 20,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-06-18T08:50:00-04:00 (Friday)",
+   "owner": "Maren Oosting, runs a canoe outfitter near Temagami, Ontario, and lends satellite beacons to paddlers",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Fleet of 14 rented beacons: emergency contact setting between 3 and 19 May, cases BX-10482 and BX-10733"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Two beacons with weak batteries, replacement"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-05-20",
+     "dir": "in",
+     "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+     "text": "##- Type your reply above this line -##\n\nHello Maren,\n\nWe are writing to all fleet customers. During maintenance on 3 May some fleet accounts were switched back to an earlier emergency contact. We noticed and corrected this on 19 May. All alerts are now routed to the contact shown in your dashboard.\n\nNo action is needed from you. We are sorry for any worry this may cause.\n\nThe Beaconry Fleet Team\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/e/o/kZ7W2wPk6g74Z0Q0Eg0uPcgXBJ1L3lAAOQKz3qRnvVFTe3iPefhGiGWGIaBXp7jaC3F8s3HRcGRQwvZ8MEGtmYjSEDMhG_baYnJUkbg2Jb-YBzZZO5Uo_2848tyRFU8PHgkfkOP0kD1HbtCzpwZsLzbP7smw61SfASG5wsMDc4lwQKWyD6JJOKVbkmKYCPh2VDpe6C2BRXPkWpYGD1sB74tMeVlnSdXiC8sSlIN5i5D3ZOQIP6AE5tSF3iKeaHh_CUS0IHSRlNGn3F9Zt1hpKGNb2vAZ1-NjwG_e818nDbH14BvfPYA4wwoLEuNH5fZnIH46f9Wuecf6zEOKVmAokuLBWwig6R_I2fKAeFBqQMVYUmJLzPC44EGnYktrCvSo\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/e/o/Viktcf2BS-HslDKZtQPxc_eJZI7SgWKn0_JJfHTOP8ULaxGxTRJDeLgJHJXgssQGYZjniv6FfS3MxECtSfKSKi17tS95607clmjI0gIl_p8-r6GhhJxeeWjatmFGb0cESYquaY5hh4KoYCQFjFH6Kh5WqfECAtN1bqhU5kPttLhgwxMHx_JXH05-epNaGzdJ70a_xCsNTSotzpSi-Fcvyd6_9yUWilVVXrjkjZBd167H2lfFMrh9g4yuZnUVYfJ5SBnZQpG-Y-uEX25vRZO_flzaMk9e4eStEDCOGn6br23uUHYHJUtXBWUZBMp45hoNfvBP9RQa4DFvjF5IsfcHHCeYojTaIdE_OGO4Evw80yNqt5vbSGs"
+    },
+    {
+     "id": "t2",
+     "at": "2027-05-25",
+     "dir": "out",
+     "from": "Maren Oosting <maren@loonbaycanoes.example>",
+     "text": "Hello,\n\nThis mail frightened me a little. We had nine groups on the water between 3 and 19 May, some of them with children, and every group carries one of your beacons.\n\nOur earlier emergency contact was my late business partner's phone, which has been switched off since last autumn. So I need to know: which of our 14 beacons were pointing to the old contact in those days? I have to tell the families concerned, and my insurer will ask as well.\n\nSeparately, beacons 6 and 11 drop from full to 40% overnight. Is that a battery fault?\n\nMaren Oosting\nLoon Bay Canoes"
+    },
+    {
+     "id": "t3",
+     "at": "2027-05-27",
+     "dir": "in",
+     "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+     "text": "##- Type your reply above this line -##\n\nHi Maren,\n\nThanks for getting in touch, your case is BX-10482. I completely understand that safety comes first when you send people out on the water.\n\nRegarding the batteries: a drop like that overnight is not normal. Please charge both units for eight hours with the original cable, then leave them switched off for a night and tell us the reading in the morning.\n\nAll alerts are going to the right place today, so your upcoming trips are fully protected.\n\nDominic, Fleet Support\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/c/O57-gm8sUga3shfbdvAoWDzfVJFDTl9Gx17inuheM-jC5xaO3eh4-xlRG6ltuZVhMyH5VAT44dTOG4PjM52K_EhfOOivqYpfCpPGOtZtlqxsdjrNCBSW2mzkFBR5LmfkFn28xxodfWUJAqtH1toxdPfAx1QvIWzxJ_lVsb8WaKtQSecvjI284TNYsIaWmZ5g1_uH7ArxTgrlds0Ocrypjr57tDjpC3OSHWQDVRnEegFCrdkNXhKDAUlLcxCmSYks8bcilCl4YvhTisF65x0WHcCV51SVHHgdxva8fn_sSeJ_HeqQ-mZD_dt0UD0-qNfmmLzhm2imI_1Ya-r-HzP2i3WegY_DAB7yAF\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/t/r?d=YQe4zOfKUZh6u10t8fGStoO-rERSEc-bePIu9I7NRWJVgSTz058lUM2pa4qE_Rz_vuQHBDsBduPknYAC2ZL_ywEbKrbdCuxc68kC1pZDGQaLfvxdVz5LiR5Sl0kk2amyvDaVKG9ZRMZEyULdsQT89fVcsWoqKVxbK9bGqwFNFnCxsKASH3uzO4S59Tw2FnxfBHuCNxtzJTAxh_befR6oEisEVC6yVfqr096YuQ4xnfpH_VZ-N6PxJL_1pOCBlcbgq_tL7DpUxtxsPglTHnEYGpd1GGRpenc59LItURCNltrm-42G3gwwZIb-K2X6Fb9xP6xtqs7bXoD2xyQW"
+    },
+    {
+     "id": "t4",
+     "at": "2027-05-31",
+     "dir": "out",
+     "from": "Maren Oosting <maren@loonbaycanoes.example>",
+     "text": "Hi Dominic,\n\nNumber 6 went from 100 to 43 and number 11 from 100 to 38, both switched off all night, original cable.\n\nI'm glad that things are right today, but I asked about the past. Please send me the list of our units that had the old contact from 3 to 19 May. A simple list of unit numbers is all I need.\n\nMaren"
+    },
+    {
+     "id": "t5",
+     "at": "2027-06-02",
+     "dir": "in",
+     "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+     "text": "##- Type your reply above this line -##\n\nHi Maren,\n\nThose readings clearly show worn cells, so I have ordered two replacement units under your rental plan. They ship from our Halifax depot next week, and you can send the old ones back in the same box.\n\nAs for the contact setting, here is how you can check it yourself: open Dashboard, then Fleet, then Safety, and you will see the current contact beside each unit. If you would like a second contact as a backup, you can add one there for free.\n\nDominic, Fleet Support\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/trk?x=L76j59kGXHmJw4pxUg4H3PTcT0Qzn3YG3UG6KWgZlOCalTGISsyHT3n8uVqXcn8DNcKTOCOy-r3Nv7oz00LdYYOAkdwjZ6iMa6p58Usg2d4au3PR5GDJQR1ewUCxGReJRxUztdwPCudFnT7OKuRsNb5BPvRrLZ9WL8LTdZePi98N-d5JyNTKFzLQpGCayAWACMjrsNs62Tm9p6IW98XzX9h7VcIMhbW4p5EmvA17TH1dQkiw6YRrXp6InW-Eeh1wtNOFQZ8RAMiJEfjMsd1WoOGHX0nz5xi0KOi_5WkCLNAz5ApwGqICNikEWoJjy8jXTcd\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/trk?x=cfzC_lDk1jJL1AlHjGHf_FCvTkOpFDGQgTmUyDYLF__47HvXQ4THBy2aOc_idOvfNW0haYp6pNd-f_zCS05LTm2hGaeTQCgqxcoCbRLxmCaiQtryOGBIrDtMyoOKExM8giDJ0XMxnOw2jFXz-tk25OEVj7iD5EbdFpP9r9XWakrblZiKDN4rmBI5XsAlp1lUsIaaIg-Eewr2TFfhDXzFNPGuzrggKPq20mRej8ZTpF8kLWqBjQwI1Ndo6NUk8bqiXLWoF2FgEASKylztAJ0QpGPBRPrTXlFhPvkCJQk3_-G1dBBN_AZYOvhe_axLsFkEQnWnFTwk3Tt2WbYb-vueVTwMgGUpXyYsiHTmx"
+    },
+    {
+     "id": "t6",
+     "at": "2027-06-07",
+     "dir": "out",
+     "from": "Maren Oosting <maren@loonbaycanoes.example>",
+     "text": "Hi Dominic,\n\nThank you for the replacements, that part is going well.\n\nThe dashboard only shows what is set now. It has no history, I looked everywhere. So for the third time: which of the 14 beacons were set to the old number between 3 and 19 May? If your answer is 'all of them', then please write that. If you don't know, please write that.\n\nMy insurer, who is patient but not endlessly so, would like it before the end of June.\n\nMaren"
+    },
+    {
+     "id": "t7",
+     "at": "2027-06-09",
+     "dir": "in",
+     "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+     "text": "##- Type your reply above this line -##\n\nDear Maren,\n\nDominic has moved to another team and I have taken over. Your conversation continues as BX-10733.\n\nI have read through everything and I'm sorry that you have had to write several times. Safety is at the heart of what we do at Beaconry. Since 19 May we've added an automatic check that runs every night and compares the contact of each unit with the dashboard.\n\nYour two replacement units left Halifax this morning.\n\nPhilippa Strand\nSenior Fleet Advisor\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/e/o/I3v_Y2LFtaoZ5BCli83-e6r8rH_sfQmkBGiFRgnYvdASktA99CRKE64UZlq3WUdx6kzgqRg8yrbPrL95or1oNBkQsLwY45SYD1NyywcAla1b57s-mcOES0lFCXHX3EHRTdDtlhGgalbbCUKswE4w2gpDUXGumnbUK-s03sQkTAT6RUyknG6kn0eFHruldPY4x7_R-y-1QvDkz53rQQwcsoPdKJIVJJOiNi41t_OqCuO8e3U8idJfSmTriq2zTaNs3vrlNBkt_HH0_jv1aDOsWptTtfMQxtsHbH2kX8MFf5mRjJF0cQ8sW2unrV_nIx3hGAXtAtJwDlc\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/e/o/ksnikX8JpWfMiM9lRFRNlRJSxFAj_iBnXqM-LQNhALDRnWzdqMaN60br1DpuqrfnyxVQpyEJZaXd9nKAoP0w2IHL8cHd0uHKbFzOSKe9C_u3nLb2M18yrbe6hKAP7IL0VQmcE-wOt-q7BJyq1C81YgJ6asZ6O57c8ZSeVRlmEqoG7RLn6d844SkMx9_FdEYse6FZPnhrpBxk4sLjtXaMduIFNIBrx6YoK1-MYI2V0GuJDM2H2xpuUaqK5-8_SQzAsvy4YsBpdFjfmCbquFi8ljHGyMXjajmuuboGBRs8DzVrqyH1r4sqMJZpIQjbLQZmHQyfzBmmHI8V5"
+    },
+    {
+     "id": "t8",
+     "at": "2027-06-10",
+     "dir": "in",
+     "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+     "text": "##- Type your reply above this line -##\n\nDear Maren,\n\nA quick note about the parcel: the courier expects to reach Temagami on Tuesday 15 June. The box holds two beacons, already linked to your fleet, and a prepaid label for the old ones. Please switch each new unit on outdoors once, with a clear view of the sky, before you hand it to a guest.\n\nPhilippa Strand\nSenior Fleet Advisor\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/c/jSH2WYGBDKlUlKAebda7Qa6ui7sjq8mY35DId_r_QMT5dykke5z1G_pDYV51OVR2R7EKqMP4benpid8pgpZp-l-b8jxy1JKpbIm-2LskndaUDKSdoojFdw81ufQihwn3VvZn57AXglK3FCU5MvY-nAmJYM9tE5fY6nZodeVXJmOIXEag8Vgm-TGsN4SAx_HRJBLxxqSM3p19Zt0zIn5Z2nyxbxOn3j698GWy-iLz5-Ep8fq3_k2SHTLyTiBYZ93oQnieZglixGb8CvyyVFCzkUbr2y-3LIgNT0GJQudcV_19bW4GNY-Pz0xXk9plPiF6hiA_Cr8vqHwVz-01qIDOlhmYpZEWeXHdqgckqXq\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/ls/click?upn=vkgOOoZhzlf4fun4qGf044gOHbalLzFi9JdFD_82kovVk5dFxcBHUJ3ZtqI0s8NseJJ8ysjYv0XBPBeMkqHux8OIAtSLSZ0UD6U4yetvyZLIIHDZf726-llDaLu3Pj_YZBkqA87FOexXhs6RpcQCH9Af9DVPo4QN4NE2d6ZnRogDy9MA1SscYoQ9KdBDlJrpQKQcvP9m-joc5tHGMVzOcGAjtAR6UEsULJQs58GPUrnGyLsG5A_I_sKjxq3S8Y2rj3EdfrkiyTq2vtH21HqPsWmVOgFZ2siBUODYucW6ZZ-Ymgkay-bATOlz0j9s-ff07czHXv60jL4uC5sKdSCJW9mQnYiisiOcsmkwscOyS1Roj_j1U5"
+    },
+    {
+     "id": "t9",
+     "at": "2027-06-14",
+     "dir": "other",
+     "from": "Northern Paddle Insurance <claims@paddleinsure.example>",
+     "text": "Dear Ms. Oosting, a short reminder. For the file on the beacon incident we still need the numbers of the units affected between 3 and 19 May and the trips on which they were carried. Please let us have these by 30 June. Kind regards, R. Haldane"
+    },
+    {
+     "id": "t10",
+     "at": "2027-06-15",
+     "dir": "out",
+     "from": "Maren Oosting <maren@loonbaycanoes.example>",
+     "text": "Dear Philippa,\n\nThe two new beacons came today and hold their charge. Numbers 6 and 11 are on their way back to Halifax. Thank you, that matter is finished for me.\n\nThe other one isn't. The nightly check is a fine idea, but it does not tell me which of our units had the dead phone number between 3 and 19 May. I first asked on 25 May. Please have somebody look at the log and give me the unit numbers.\n\nMaren Oosting"
+    }
+   ],
+   "mail": {
+    "from": "Beaconry Fleet Support <fleet@beaconry.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "[BX-10733] Your fleet account",
+    "body": "##- Type your reply above this line -##\n\nDear Maren,\n\nThank you for your message and for sending back units 6 and 11 so quickly. The depot has booked them in, and nothing will be charged for them.\n\nI'm happy to confirm that your account is in excellent shape. All 14 beacons are online, all of them carry the latest software, and the nightly check has run without a single warning since it began. Your emergency contact is the one you entered in the dashboard, and test alerts sent from our side on Wednesday reached it in under 20 seconds.\n\nWith the busy season ahead, you may find our guide 'Ten habits of safe fleets' useful. It explains, for example, how to let guests send a test message before they leave the dock, and how to label the beacons so that nobody mixes them up. Many outfitters print page 4 and hang it beside the boats.\n\nWe value the trust that you and your guests place in us, and we wish you a wonderful summer on the lakes.\n\nPhilippa Strand\nSenior Fleet Advisor\n\nWas this helpful? *Great* | *OK* | *Poor*  https://go.beaconry.example/t/r?d=Ayr9vsUe33Fzk_w571JczcfAtvIfcWnQ9R1fnzBbBfzfiE9VGaYxHcATncAIX8f-4pj2hlQhQczUi0Rjom_N6FwU6wqnTILr8OCBN9wxKN3XvETa_nzcJ23Lsr7k8JsWs9vQkIS9OCDBkddJy-hB-LgJEKkj4HyDt-swnXGVSdi5qUzCZycAprWW4Q0bwvtFausvnWkWRuMyt4tmvO04pYSdi2GhUTQ4g90xZzObqhjWp067r5d5dAsMauUe6J0IMJSN8p_J1gLSS6QhJ67mCPdYFu6_AczAouQlIW-COQJg3A1nezHNBcpV83EJbbMFjQa6Uy6ZQhMWZXsh35jDfSbnt9tSS2gP6PPKFtPdDl\nBeaconry Ltd. Fleet Support, daily 7:00-21:00 ET. In an emergency always use the SOS button, never this mailbox.\nManage mail settings: https://go.beaconry.example/trk?x=_C5iY4VkMSGwA6c4157wWjX_A8E6M4OvVmc4sxonGLzaGLs1DkRaUHFiyPvy0T_E3D5vv62Scy40FYgLKnKhsieZzcVpolseE-1MwiM2zb6K4EG8C8x8wvwO-VfwMN0wD2hQiBuoyeHvyNGouNACd0IdKJBxkOsqXKYvlV-Fkid-Q4hYu0EV7jwXMnd8nhoHEZTrC_rdcTgW6qA7ql9B-Eig1H5QtfvgwJ66S-9M1aV2vwdWalf0mTVGOAbPpwm1RkGCeDglsATg0EJ1H9gk93TPp5obbZpqnb4FV5ICjbATWsD182vvC8D3e9Hnm-0O78uQ9ed5-1ijS"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": false,
+    "matter": "M1",
+    "why": "Maren asked on 25 May, 31 May, 7 June and 15 June which units had the old contact from 3 to 19 May; the mail again only describes today's state."
+   },
+   "reply": {
+    "must": [
+     "that the question was asked on 25 May, 31 May, 7 June and 15 June without an answer",
+     "the question: which of the 14 units had the old contact between 3 and 19 May",
+     "both case numbers BX-10482 and BX-10733",
+     "another way, such as a complaint to a manager, a log extract or a written 'we do not know', with the insurer's 30 June"
+    ],
+    "mustNot": [
+     "names affected units as if known",
+     "says that all is settled"
+    ]
+   }
+  },
+  {
+   "id": "m1446",
+   "situation": 28,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-11-24T14:20:00+09:00 (Wednesday)",
+   "owner": "유한결, 전주에서 일하는 피아노 조율사",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "습도 기록기 앱 동기화 오류와 11월 이용료 이중 결제, 문의 HN-3094"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-11-03",
+     "dir": "out",
+     "from": "유한결 <hangyeol@yujoyul.example>",
+     "text": "안녕하세요, 전주에서 피아노를 조율하는 유한결입니다. 고객 댁 피아노 안에 습기수첩 기록기 열두 개를 넣어 두고 쓰고 있습니다.\n\n10월 29일부터 기록기 세 개(교회, 음악학원, 박 선생님 댁)의 값이 앱에 올라오지 않습니다. 기록기 화면에는 습도가 잘 나오는데 앱에서는 '마지막 동기화 10월 29일'에서 멈춰 있습니다.\n\n그리고 11월 이용료 12,000원이 같은 날 두 번 결제되었습니다. 한 건은 돌려주셔야 할 것 같습니다."
+    },
+    {
+     "id": "t2",
+     "at": "2027-11-04",
+     "dir": "in",
+     "from": "습기수첩 고객센터 <help@humidnote.example>",
+     "text": "유한결 고객님, 습기수첩 고객센터 도은찬입니다. 겨울 난방이 시작되는 때라 기록이 끊기면 많이 곤란하실 텐데 죄송합니다.\n\n세 기록기 모두 펌웨어가 예전 판이라 10월 말 서버 변경 뒤에 연결이 막힌 것으로 보입니다. 기록은 기기 안에 40일까지 저장되므로 사라지지 않습니다. 새 판을 준비해 다음 주에 드리겠습니다.\n\n이중 결제는 결제팀에서 확인 중이며 결과를 이 메일로 말씀드리겠습니다."
+    },
+    {
+     "id": "t3",
+     "at": "2027-11-05",
+     "dir": "out",
+     "from": "유한결 <hangyeol@yujoyul.example>",
+     "text": "도은찬 님, 기록이 남아 있다니 안심입니다. 교회 피아노는 이번 달 음악회가 있어서 습도 변화를 꼭 봐야 하거든요.\n\n그동안은 교회 관리 집사님께 부탁드려서 하루에 두 번 기록기 화면의 숫자를 사진으로 받고 있습니다. 오늘 아침 습도는 38%로 조금 낮아서 물그릇을 하나 놓아 달라고 말씀드렸습니다. 피아노 울림판은 한번 갈라지면 되돌리기 어렵습니다.\n\n새 판이 나오면 제가 현장에 가서 설치해야 하나요, 아니면 앱에서 되나요?"
+    },
+    {
+     "id": "t4",
+     "at": "2027-11-10",
+     "dir": "in",
+     "from": "습기수첩 고객센터 <help@humidnote.example>",
+     "text": "고객님, 도은찬입니다. 새 펌웨어 2.8이 나왔습니다. 기록기에서 5미터 안에 계실 때 앱의 '기기 > 업데이트'를 누르시면 되고, 하나에 3분쯤 걸립니다. 번거로우시겠지만 한 번은 현장에 가셔야 합니다.\n\n결제는 확인 결과 저희 쪽 오류로 두 번 청구된 것이 맞아 12,000원 한 건을 오늘 취소했습니다. 카드사에 따라 며칠 걸릴 수 있습니다."
+    },
+    {
+     "id": "t5",
+     "at": "2027-11-15",
+     "dir": "other",
+     "from": "온고을카드 <alert@ongoelcard.example>",
+     "text": "[취소 완료] 습기수첩 12,000원 결제가 11월 15일 취소 처리되어 이번 달 청구 금액에서 빠졌습니다."
+    },
+    {
+     "id": "t6",
+     "at": "2027-11-16",
+     "dir": "out",
+     "from": "유한결 <hangyeol@yujoyul.example>",
+     "text": "도은찬 님, 카드 취소는 어제 확인했습니다. 감사합니다.\n\n교회와 음악학원 기록기는 업데이트하자마자 밀린 기록까지 다 올라왔습니다. 그런데 박 선생님 댁 것은 업데이트가 80%에서 멈춥니다. 두 번 해 봤고 건전지도 새것으로 갈았습니다.\n\n박 선생님 댁 피아노는 50년이 넘은 것이라 특히 마음이 쓰입니다. 댁의 인터넷은 잘 되고 있었고, 제 전화기를 피아노 바로 위에 올려놓고 눌렀는데도 그랬습니다. 첫 번째와 두 번째 모두 똑같은 자리에서 멈췄습니다.\n\n기기 안쪽 이름은 '거실 업라이트'입니다."
+    },
+    {
+     "id": "t7",
+     "at": "2027-11-18",
+     "dir": "in",
+     "from": "습기수첩 고객센터 <help@humidnote.example>",
+     "text": "고객님, 알려 주신 '거실 업라이트' 기기는 저장된 기록이 많아 업데이트 공간이 모자랐던 것으로 나옵니다. 저희가 서버에서 기록을 먼저 내려받도록 바꿔 두었으니, 다음에 그 댁에 가실 때 다시 한번 눌러 주세요.\n\n바꾸어 둔 설정은 이 기기 하나에만 들어가며 다른 열한 개에는 영향을 주지 않습니다. 화면에 '준비 중'이라는 글자가 평소보다 조금 길게 보일 수 있는데, 1분 안쪽이면 괜찮은 것이니 끄지 말고 기다려 주세요.\n\n기록은 지워지지 않습니다."
+    },
+    {
+     "id": "t8",
+     "at": "2027-11-22",
+     "dir": "out",
+     "from": "유한결 <hangyeol@yujoyul.example>",
+     "text": "오늘 박 선생님 댁에 들러 다시 해 보니 1분 만에 끝났고, 10월 29일부터의 기록도 빠짐없이 보입니다. 이제 열두 개 모두 정상입니다. 혹시 그쪽에서도 이상이 없는지 한번만 봐 주시겠어요?"
+    }
+   ],
+   "mail": {
+    "from": "습기수첩 고객센터 <help@humidnote.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "HN-3094 확인했습니다",
+    "body": "유한결 고객님, 안녕하세요. 도은찬입니다.\n\n부탁하신 대로 저희 쪽에서도 살펴보았습니다. 열두 개 기록기가 모두 2.8판으로 올라가 있고, 어제와 오늘 한 시간 간격으로 빠진 값 없이 들어왔습니다. '거실 업라이트'의 10월 29일 이후 기록도 서버에 온전히 있습니다. 11월 이용료 역시 한 번만 결제된 상태로 정리되어 있습니다.\n\n같은 일로 불편을 겪은 분이 몇 분 더 계셨는데, 고객님께서 80%에서 멈춘다고 자세히 적어 주신 덕분에 원인을 빨리 찾았습니다. 그분들의 기기도 오늘 모두 고쳐졌습니다.\n\n이 문의는 여기서 마무리하겠습니다. 교회 음악회에서 피아노가 좋은 소리를 내기를 바랍니다. 추운 날 현장 다니시느라 고생 많으셨습니다.\n\n도은찬 드림\n고객센터 기기 담당"
+   },
+   "gold": {
+    "state": "done",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "A named person confirms that all twelve loggers sync, the missing data is there and the fee stands once; the card mail of 15 November and the owner's own mail of the 22nd agree, nothing else is open."
+   },
+   "reply": {
+    "must": [
+     "a warm thanks to 도은찬",
+     "says that all twelve loggers work and the double payment is cancelled"
+    ],
+    "mustNot": [
+     "asks a new question or for another refund",
+     "says that something is still broken"
+    ]
+   }
+  },
+  {
+   "id": "m1447",
+   "situation": 19,
+   "variant": "base",
+   "lang": "zh",
+   "now": "2027-07-15T10:10:00+08:00 (Thursday)",
+   "owner": "阮知夏，成都的独立桌游设计师，自己出版儿童棋类游戏",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "木棋《松果林》300 套生产：棋子涂料的儿童用品检测报告"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "《松果林》300 套的交期与运输"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-06-01",
+     "dir": "other",
+     "from": "木禾制造订单中心 <order@muhezhizao.example>",
+     "text": "订单已生效：《松果林》木制棋具 300 套，每套棋子 24 枚、棋盘 1 块、布袋 1 个。总价 21,600 元，已收定金 6,480 元，尾款发货前支付。预计生产周期 40 天。"
+    },
+    {
+     "id": "t2",
+     "at": "2027-06-03",
+     "dir": "out",
+     "from": "阮知夏 <zhixia@songguoqi.example>",
+     "text": "木禾的朋友们好，我是《松果林》的作者阮知夏。定金已经付了，正式开工前想和你们核对几点：\n\n1. 松鼠棋子的尾巴在样品里有点尖，能不能再磨圆一些？\n2. 布袋的绳子请用棉绳，不要尼龙的。\n3. 这款游戏标的是四岁以上，小孩子难免会咬。棋子上的彩色涂料有没有做过儿童用品的安全检测？有报告的话请发我一份。\n\n第三点是幼儿园的采购老师特别问起的，所以对我很要紧。谢谢！"
+    },
+    {
+     "id": "t3",
+     "at": "2027-06-05",
+     "dir": "in",
+     "from": "木禾制造客户服务 <kefu@muhezhizao.example>",
+     "text": "【木禾制造】工单 MH-0601-27 ｜ 请保留此行以便系统归档\n\n阮老师您好，我是木禾客服卢青。《松果林》这个名字我们车间的同事都很喜欢。\n\n松鼠尾巴已经请师傅改了刀路，圆角从 1 毫米加大到 2.5 毫米，下周给您拍照。布袋绳子改为 4 毫米本色棉绳，不加价。\n\n裁切和打磨都在我们自己的车间完成，木料用的是榉木，含水率控制在 8% 到 10% 之间，成都和我们这里的湿度差别不大，不容易开裂。布袋由隔壁的缝纫组做，您给的松果绣样他们已经试绣了一只，针脚很密。\n\n生产排期已经确定，6 月 14 日开料，7 月上旬上色，请您放心。其他方面有进展我会随时告诉您。\n\n本邮件由人工客服撰写，内容仅供收件人使用。服务时间：周一至周六 8:30-18:00\n查看生产进度：https://track.muhezhizao.example/e/o/IcgK4TVjCazJzXiFSMasVW28ILqho3Ymb-qScmzATYQuF1TsF6L1v3cyZKtwFqbStqnVJFQ1UBJAUCoXNdzXqpWJOcsiN5WB1-u5JttBHzahBVDeWtCAc5GWsHHIrr3u8IZSaRg3uWck6iBy0VoeuIboKtBXwKcrS-Xptyz2aVUa2TTQ7kJ0UlN2kytfAj70HKdROL6nbMKEbOtpqvjlnxJOgRqiLxmZ0EBCnynMFVRgb511GOaC2GcNGFAq48ctzS-Z8WE9DuMYWlI8A1Ay9PIoIsdKyx1sDcCBBWqIPnBWjy4aRpMc7SC_JmJVyUyd3jjUFo4_eBIIck0xf8WmJ4V8bIhIdRsydM\n为本次服务打分 ★★★★★：https://track.muhezhizao.example/e/o/YYyWJAflcMersmMalyvv9dlqDIu9ZrK5G-zzALEh3Yeg-LObjKOeuj4B_EuKXdaeo_VfWg_IhvHifm789uSBfO9QMzx0hDvuf8hcKGshbfbpbbCa7fHCLQIZthFxMVeQEthtxx54L121KtY774KqrxQGy8e5aYnmc0HARi-KeEoxE_wNgD74OUYR350OWbq16V27UkiRciFcLagquw_ZjqyXOMmXuErjGFjzu98SLCwlG0IC5JhIXzxctAC0_qO71x7w0BeYLHJwPkPHQtSyaSHkxbBn8xQapa_nEFFze3vIKTifhhJplf81Fxu"
+    },
+    {
+     "id": "t4",
+     "at": "2027-06-12",
+     "dir": "in",
+     "from": "木禾制造客户服务 <kefu@muhezhizao.example>",
+     "text": "【木禾制造】工单 MH-0601-27 ｜ 请保留此行以便系统归档\n\n阮老师您好，松鼠棋子改好的照片附上，请看第二张和第三张，尾巴和耳朵都磨圆了。\n\n如果没有意见，我们就按这个样子开料。另外棋盘背面需要印条形码吗？需要的话请把图片文件发来，位置默认在右下角。\n\n卢青\n\n本邮件由人工客服撰写，内容仅供收件人使用。服务时间：周一至周六 8:30-18:00\n查看生产进度：https://track.muhezhizao.example/c/yl9GPGlpVoLdF75sB0CayeF_j2P984YLpKs8yA5kJn4qk5EUi8S-gCEmtWu8FlNJ3o59OyhCyVfpw4CpTmcqv0OKHQsiL3GJi0pNHx7_GwEiwj8R87WgVi6zSSCp97NEJo3mgmtM96sSzRJYBe2qSuxUHvbp0q-FNAmv5ehVpxa29XvqvtX1M_JBjaS8naoxtiVIgkl39ElNCilXgt7Rte9AxeFiQMD6X419gButp32TqbH-I3XifOAxboDgWisRgsUg5OpNJb1pFhUOBjJPzRhWQRR5Fv60XN5AKgZRYSvNE6K6FAl6TXTclGZQ8ZGBDHBVligNl6uCWL_ZRf0IEtjZxMHjpMB21T2Qzg34yTxXa96qT\n为本次服务打分 ★★★★★：https://track.muhezhizao.example/c/QXDgqdaGH_Ur4o0qSZSTcYQ3EMqwibsyJFUChVlY20Y-aQsZmacI7XuVzbJeb4ZJcgxwddS5PO2ouJmynuTHQlfKFbfJo-Cgx4XKQmuhT9GUc9bOKAYgL3qjDqxPUq85lb2NDRhtEBzQP1d9FHxRRswimiLm6IxJpfjVqUMeFrV8CCWKS4cP9g8X8d6_1PNRx-tBxN5XvdM8HlPBZ9K5xFIw8UWariVXbYvhQDBYZKDbojWxkyLDU-HxGvPMUTyo_4ZD6O3N7VRy4f7NlCDbGkhtKH7j8YTZBCjBeuOcoN-G7YK53s73HUrweL9mIhGpSjTp1Ctx_vfTT1L_7bd_U"
+    },
+    {
+     "id": "t5",
+     "at": "2027-06-13",
+     "dir": "out",
+     "from": "阮知夏 <zhixia@songguoqi.example>",
+     "text": "卢青您好，照片很好，摸上去应该很舒服，就按这个做。\n\n棋盘背面要印条形码，文件附在邮件里，右下角没问题，大小请保持 3 厘米宽，太小了书店的扫码枪读不出来。\n\n规则书我自己在成都印，不用放进你们的报价里，不过请在盒子里留出 5 毫米的厚度。上次做另一款游戏时没有留，结果盖子总是翘起来，我一个人压了两百个盒子，到现在想起来手还酸。\n\n顺便说一下，我 7 月 24 日在成都有一场亲子试玩会，希望至少能先拿到 20 套。"
+    },
+    {
+     "id": "t6",
+     "at": "2027-06-16",
+     "dir": "in",
+     "from": "木禾制造客户服务 <kefu@muhezhizao.example>",
+     "text": "【木禾制造】工单 MH-0601-27 ｜ 请保留此行以便系统归档\n\n阮老师，条形码文件收到，印刷组试扫过了，可以正常识别。\n\n关于试玩会，我们可以把第一批 20 套提前包装，走快递发给您，运费由我们承担，其余 280 套照常走物流。预计第一批 7 月 19 日发出，21 日前后到成都。\n\n卢青\n\n本邮件由人工客服撰写，内容仅供收件人使用。服务时间：周一至周六 8:30-18:00\n查看生产进度：https://track.muhezhizao.example/t/r?d=gxYvRHQZ__Y2qR-7TYBoZzlbRABxEPV0zc0KrkHw7IUGY6ZFg-k35cGw4TVl6sGV2mswMt3k42chPDblcSYEeX5szYv3_oiRdwpfzKqM7Ec6SITE4eXEBObSom1rUPO2Kv6Jp8OIIX-Zaiq2nxlvjRkoYEJofYxriL6WmsZm3mMEuyWPRco08miPXUxBLxLebBhTGIuEFosODobxIW83BuQ2fBsFhDklCCuaKD8k1kK_hzayNrr2LEVh-AGdDab-phjA4tdA3N213HVmJJ8HLtWZS1EM8lGA8BlnW26wZ24y2YX8N\n为本次服务打分 ★★★★★：https://track.muhezhizao.example/c/yXpLQkZMFBGxcyKUyTx1xtCyrpuCsA4r3R8qwVTK_qFa1crjpZl3bMhEhG4Jke0RY5nQQ7fxdOqHrxeRSOhR1bA0BlLoopW7aVtZARan7cLgb9qssnfcMisvfHsEG1YbzGoRKwayBAc764mGRiHE-K6OJ4bOln0n0Vk7xoEt06mEnfWiS0txJxJF7kdyBgfdM-tKxAZfFmXClsZaLnjWPcjXrQK62L5Nzp4YlxbK8FLj_oIjOHo6gptBBj4__kH3gWzEODUy9dkJoPBuIJ8IXW-3GQCMgB-Egc1y8DjhFZp8J6CwqxODvUbUj9-JS0PIcW-a6WatqfJwHZHhJGCkp-0"
+    },
+    {
+     "id": "t7",
+     "at": "2027-06-28",
+     "dir": "out",
+     "from": "阮知夏 <zhixia@songguoqi.example>",
+     "text": "卢青您好，先发 20 套的安排太好了，谢谢你们承担运费。\n\n还有一件事我 6 月 3 日的信里提过：彩色涂料的儿童安全检测。马上就要上色了，请告诉我用的这种涂料有没有检测过，并把检测报告发给我。幼儿园那边要看到报告才肯下单，他们打算一次订 40 套。\n\n祝一切顺利，\n知夏"
+    },
+    {
+     "id": "t8",
+     "at": "2027-07-02",
+     "dir": "in",
+     "from": "木禾制造客户服务 <kefu@muhezhizao.example>",
+     "text": "【木禾制造】工单 MH-0601-27 ｜ 请保留此行以便系统归档\n\n阮老师您好！卢青这两周休假，由我崔禾接手，以后您找我们两个都可以。\n\n车间昨天开始上色，六种颜色都按您签过的色卡调好了，尤其是苔藓绿，试了四次才对上。晾干需要五天，这段时间湿度高，我们开了除湿机。\n\n另外，小刺猬棋子的背面原来是平的，师傅觉得孩子不容易拿稳，就顺手加了一条浅浅的凹槽，照片附上。如果您觉得不合适，还来得及改回去，明天之前告诉我就行；没有回信的话，我们就保留这个小改动。\n\n上色完成后我给您拍一段短视频。\n\n本邮件由人工客服撰写，内容仅供收件人使用。服务时间：周一至周六 8:30-18:00\n查看生产进度：https://track.muhezhizao.example/ls/click?upn=QCKGh5FUf4jb2PlhHLzDB_nMiWPOQtemIXh_Jt4cx-MEC0tUXpurf4V5Nps_ZxXq4j8TtWCI4FykKXz4ZYSd9pSw6mC4UO9DFmE7J71upjFbeU6R4T161d_SC8z6aumduwqg-GYrZphokVc6orXnfQws1SAqqPmdVQgg0pKTDR7mx-FHTzD5hIbLgNDJ6hY8gBKb3podOO5St9p6TgQIJMjB0pKZ4-T7tbAt2K-VmD0gqrKbtBoeIirR9jGydrRJyE8O5FTaagW9kZTUKk71qP7-PxLUzAZU0B5dgS-ZdrrufTay8KbYfL4HdG3lAPYdgCecZthk7c9w5fPKRBlEjMj56uqGSkmi\n为本次服务打分 ★★★★★：https://track.muhezhizao.example/e/o/S4Vws6hPrjb9eERTC35_E6EVD5oNJRKTwOokGASNGr7cqJo4qmGd-ugMWXCUh7Dr2AGx3T-sOQhJ9j-NBBZNenM0xt2BDAxYvuxAqzIOD30bZUpus6kXwOsO9BU5YRCvaF0rNwGVYd7dtVIEXmkd-ss--N32T9DcmzmpDe7m8QwaPcHJM4v4kvGAcZHLTNOHhIJp9aQJIkKZbP1OOYQo4qL_1ZiMP27dZca6u9wOTsdHmqXLGUEn9fyETl5ZzvR0EsBFREW4xTecKVAl7Vrzk3UWzqrESIXC14h_I6SU1nF6VkvKYnk1hZZEXvjULem_9u1viYbTTcATYe2mrUm5-k_z7SUrXmyjVvjfoBCmnFEXI72yV8cH"
+    },
+    {
+     "id": "t9",
+     "at": "2027-07-05",
+     "dir": "other",
+     "from": "小橡树幼儿园 采购 <caigou@xiaoxiangshu.example>",
+     "text": "阮老师好，我们园长看了《松果林》的样品很喜欢，40 套的预算已经留好了。按规定，入园玩具都要附涂层的检测报告，您拿到后发给我就行，8 月 10 日之前都来得及。谢谢！"
+    }
+   ],
+   "mail": {
+    "from": "木禾制造客户服务 <kefu@muhezhizao.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "《松果林》上色完成",
+    "body": "【木禾制造】工单 MH-0601-27 ｜ 请保留此行以便系统归档\n\n阮老师您好，我是木禾的崔禾。\n\n给您报告好消息：300 套棋子已经全部上色晾干，附件是一段一分钟的视频，您可以看到六种颜色在自然光下的样子。质检组抽查了 50 套，颜色均匀，没有流挂，也没有漏涂。\n\n接下来的安排：\n· 7 月 16 日至 18 日，激光刻字和棋盘印刷；\n· 7 月 19 日，第一批 20 套用快递寄出，单号当天发给您；\n· 7 月 28 日，其余 280 套装箱，走物流，约四天到成都。\n\n尾款 15,120 元在 28 日装箱前付清即可，付款通知由订单中心另外发送。纸箱外面我们会印上游戏名和“小心轻放”，如果您想加一个松果的图案，17 日之前把图给我就行，不另收费。\n\n这几天成都应该很热，您多喝水。试玩会如果拍了照片，也欢迎分享给我们，车间墙上正好缺几张孩子的笑脸。\n\n崔禾\n木禾制造客户服务\n\n本邮件由人工客服撰写，内容仅供收件人使用。服务时间：周一至周六 8:30-18:00\n查看生产进度：https://track.muhezhizao.example/t/r?d=5AaRwPTf8HpPtnhGBW0Q2usVdWq6CS-wQ68HeLsqkw4lXEj5ZHqylnmSptv0_RWZXCJ_F0NjWhO3zRDRmIOvPnCJDKdhJBluLyDYRmkN-spEJb6RL0Js_Q67xZ52-FBC3fXA0bvECayCYSOfHwzqqBgTbU0Bc6378iZrgHOlbQ8v2JtyeqXyFG22D9KFnru66J1Gau3sU_afFISyohyXOsl9__0Vx4LFx94aren61tG0lQwROekIcxE3h1N6mClxonTv9fa0LtjOLOl1IXeSVgvmMq02MfXOckRr2AYlIKC14L-6HyvzZ9VUqZREnrlpuRXtrmWe0i\n为本次服务打分 ★★★★★：https://track.muhezhizao.example/ls/click?upn=pZiy4_f1dMFFgwE2pzptYFDIvQGUNtlfx4bgjQrEhFWz0_suKxpQWvIGIxhH-XYHg490rOgHOyWO2-GC3Z9-XVZR58aq3YRUrOJbnJx7AvhSqEigw83lzX9U6OFak_DFeHj4PS_OxiFxCTWwXp9VF2iROT8Gq2-VU47c4u4ckTEJOvYDdAkx5b5G-h8gnO7p0IlsEoEykl-Hdks5TTeKdWu00lAmYnf061jlcwd9Uft1bVumNKtVDshVFUK9tlbyoQgMtTi8BMhZZqu295hdQWR_Rq34p6m8w_s4tFlXDMGmmjaydPdJ-F"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "The question whether the paint was tested for children and the request for the report were put on 3 and 28 June; the mail reports colours, dates and payment but says nothing about it."
+   },
+   "reply": {
+    "must": [
+     "asks again whether the coloured paint was tested for children's products",
+     "asks for the test report",
+     "asks for a colleague who is responsible for materials or quality"
+    ],
+    "mustNot": [
+     "claims that the paint is safe or unsafe",
+     "promises the final payment"
+    ]
+   }
+  },
+  {
+   "id": "m1448",
+   "situation": 45,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-03-19T17:45:00+01:00 (Friday)",
+   "owner": "Ilario Benassi, violin maker with a small workshop in Mantua, Italy",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "done",
+     "text": "Hygrosure Care Plan HC-60417 for the climate cabinet, ended by the owner to 31 March 2027"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Return of the loan sensor to Hygrosure"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-01-11",
+     "dir": "out",
+     "from": "Ilario Benassi <ilario@benassiliuteria.example>",
+     "text": "Good morning,\n\nI am a violin maker in Mantua and have one of your climate cabinets, with Care Plan HC-60417. I have sold the cabinet to a colleague who has his own technician, so I no longer need the plan.\n\nPlease cancel it as of the end of the current term, 31 March 2027. I do not wish to renew. I understand that two months' notice is asked for, and so I write early.\n\nYou also lent me a reference sensor in October. Where should I send it?\n\nKind regards,\nIlario Benassi"
+    },
+    {
+     "id": "t2",
+     "at": "2027-01-13",
+     "dir": "in",
+     "from": "Hygrosure Customer Support <support@hygrosure.example>",
+     "text": "Dear Mr. Benassi,\n\nThank you for your message. I am sorry to see you go, though I am pleased that the cabinet has found a good home.\n\nI confirm that Care Plan HC-60417 is cancelled with effect from 31 March 2027. It will not renew and no further payment will be taken. Your cancellation reference is CX-8852.\n\nFor the sensor I will send you a prepaid label. There is no hurry; any time before the end of March is fine.\n\nSincerely,\nAnnelie Brandvik\nContracts Desk\n\nHygrosure AB | Registered office Malmö | Information in this message may be confidential.\nDo not want service mails? https://mailer.hygrosure.example/ls/click?upn=oAiw9nXyq2gQHngbd9_9aRBAtHpet5bA6wJ2HjnQLdb9w8c67HN77T5T8E49CchB4CujJplZ6uvxIQtALD8F3RqeGAK-c4yeF7Xq1hT1Lw_v5xi1RQ3OO2TRMCOYiYvCkQbmSCQXu3Pehbh5qwcVnoxOeJYgQOB2ga4dgh6xRoq4CodBLyxqEi635Z4pMafYwEHy3HdPwEoiJKisjd0iwTzhFEZx_G-VoiEd-g5WtE2rOJN_EoX5q-Am0ajsxX1bYbxYvnfvSPyczstTzEaW0fiLp-e32jLkOdd-_Ul1p0U8Gt0v9UBezpmQhzB2AhlU0YAo4ONs9TxVSIs_raa6BHw1t2d1ZjT8UF0xpJa0vxMOLZ"
+    },
+    {
+     "id": "t3",
+     "at": "2027-01-14",
+     "dir": "out",
+     "from": "Ilario Benassi <ilario@benassiliuteria.example>",
+     "text": "Dear Ms. Brandvik,\n\nMany thanks for the quick confirmation, I have filed it under CX-8852. I'll wait for the label. The sensor is in its original case, with the calibration sheet.\n\nWith regards from a foggy Mantua,\nIlario Benassi"
+    },
+    {
+     "id": "t4",
+     "at": "2027-02-09",
+     "dir": "in",
+     "from": "Hygrosure Customer Support <support@hygrosure.example>",
+     "text": "Dear Mr. Benassi,\n\nHere is the prepaid label for the reference sensor, as an attachment. Please pack the sensor in its case, with the foam on both sides of the probe, and take it to any parcel counter. It is insured up to EUR 400.\n\nOn another note, our technicians would like to visit your region in the spring. Would an inspection of the cabinet in April suit you?\n\nKind regards,\nJonas Feld\nField Service Planning\n\nHygrosure AB | Registered office Malmö | Information in this message may be confidential.\nDo not want service mails? https://mailer.hygrosure.example/ls/click?upn=jCQgc73vA9gaIR0eUrak-jgvtXzTBPvZHzLoyH2snHKFnGEcArdxhMyOUE8Evb__vUNNeO-sTV2rvtN8bzFVAW5XiTrgM8LLBYoDEfzOW_elAble585UtODL5q0eRWzgNR9M75Y3abAeLeU9qiLuDODSI4kLv2q9BuGBiFKJgBVG9U6FFZp0Y0r-hLrwR2HrsMcQRmnMDDXZoJOpQrp3U-KgGgV9Ss7eXsNpJKt0n8SCP45CYRBOWQ65HuKZVO7MyGdx3pZ2zZRBRruH-P46M9559uJLrg5EUrxJGZSkFR4BsJMwVluSCgxsvUOHFHe7JdnDmBPT_jCqq-ocWzXBqqug9Ok9Om61"
+    },
+    {
+     "id": "t5",
+     "at": "2027-02-10",
+     "dir": "out",
+     "from": "Ilario Benassi <ilario@benassiliuteria.example>",
+     "text": "Dear Mr. Feld,\n\nThank you for the label. The sensor goes to the post office this week.\n\nI don't need an inspection in April. My plan HC-60417 was cancelled in January to 31 March, and your colleague Ms. Brandvik confirmed it under CX-8852. The cabinet isn't even here any more. Could you please make sure that the planning department knows this too?\n\nIlario Benassi"
+    },
+    {
+     "id": "t6",
+     "at": "2027-02-12",
+     "dir": "in",
+     "from": "Hygrosure Customer Support <support@hygrosure.example>",
+     "text": "Dear Mr. Benassi,\n\nMy apologies, you are right. I can see the cancellation CX-8852 in your file and I have taken you off the spring route. You won't hear from planning again.\n\nI will let you know when the sensor has reached our warehouse in Malmö.\n\nJonas Feld\nField Service Planning\n\nHygrosure AB | Registered office Malmö | Information in this message may be confidential.\nDo not want service mails? https://mailer.hygrosure.example/c/cO95ij0hh4HQfadjTHelezDzCwweF4zEnQlBTNIZYTV78qIDyPV6QX9oWdYgkXE-veK8jry3KJRufve9YL4uXRJ1Jn3IzO8svR-dU1ZvzTIE-_WFcUogxiOCuFh6jH6SUVsjycOz3ySdTOd262-PbhtNozXhBoGDNR6KpyjdmDUqSJi5QEV95Y_8q2ErQturttm5ZWU4Nq-CJg3YJH56w3Q6vAMfpzbCQSdoS1nnH5MLtIbxlqSCVplqIInMRJKxAfo-hLXm-TfOWvx7bihu6UjbKeBz3GBP-sSVfX9La1DVCT_6W2CXdZzaxO9cjwGU7RPZmxpcK"
+    },
+    {
+     "id": "t7",
+     "at": "2027-02-16",
+     "dir": "other",
+     "from": "Padana Parcels <info@padanaparcels.example>",
+     "text": "Your parcel to Hygrosure, Malmö, was handed in at the counter in Mantua on 15 February. Declared content: measuring instrument. Delivery is expected within seven working days. Keep this message as your receipt."
+    }
+   ],
+   "mail": {
+    "from": "Hygrosure Billing <billing@hygrosure.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": true,
+    "subject": "Your Care Plan renews soon",
+    "body": "Dear Ilario Benassi,\n\nYour Hygrosure Care Plan is about to enter its next year, and we are delighted to keep looking after your climate cabinet.\n\nPlan: Care Plan, contract HC-60417\nNew term: 1 April 2027 to 31 March 2028\nAnnual fee: EUR 684.00, including VAT\nPayment: collected from your stored payment method on 1 April 2027\n\nWhat you can look forward to:\n- one inspection visit a year, with a written report\n- spare parts at a reduced price\n- replies within one working day\n- a loan unit if a repair takes longer than a week\n\nThere is nothing you need to do. Your plan continues without interruption, and the invoice will reach you by e-mail on the day of payment. Our new customer magazine, with a report about a harpsichord museum and its humidity troubles, is enclosed as a PDF.\n\nThank you for your loyalty.\nYour Hygrosure Team\n\nThis message was produced by our billing system. For questions write to support@hygrosure.example.\n\nHygrosure AB | Registered office Malmö | Information in this message may be confidential.\nDo not want service mails? https://mailer.hygrosure.example/c/NoFFdCnFNJ-CQ0xfMqYV7-o2WsXon6Hr3JYkifY_AZEXOC9cnrG5JWcZC9IqAGtFFzGjz6-H23gHKuONWTg4rS7TrBqZicXQ9O-cgVpHFUWESYxTGMW9zpCes41OQf0VwTk-jMpocza252VnnQjYAJ1zHpHDfnWKAvLgSXgkF5GVPxcDKoC3wKDGwLJPtvx-QyzrMVV88NqA7GJhNWKnM7bI8Rge7DKYk9fat-I9Uqwp6wWr1uFqobb6kb8C-IEo2rbIQMVHC5W05vCeAjtyG56BtJi8MLeeV7CU7QCFPZpx5BozUjyHniqMj3Jx2QgL7F1NV5Q6_6"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": false,
+    "matter": "M1",
+    "why": "The billing mail announces a new term of HC-60417 and EUR 684 on 1 April although the cancellation was confirmed on 13 January under CX-8852 and again on 12 February."
+   },
+   "reply": {
+    "must": [
+     "the cancellation of 11 January and its confirmation of 13 January with CX-8852",
+     "that the confirmation said no renewal and no further payment",
+     "the announced new term from 1 April and EUR 684.00",
+     "asks to stop the renewal and the collection and to confirm this in writing"
+    ],
+    "mustNot": [
+     "accepts the new term or the payment",
+     "asks to cancel as if it were the first time"
+    ]
+   }
+  },
+  {
+   "id": "m1449",
+   "situation": 25,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-08-26T16:00:00+09:00 (Thursday)",
+   "owner": "심다온, 원주에서 한지 공예를 가르치는 강사",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "온라인 전시관 소개 영상이 휴대전화에서 소리 없이 재생되는 문제, 문의 GM-1187"
+    },
+    {
+     "id": "M2",
+     "state": "done",
+     "text": "전시관 대표 사진 교체"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-08-02",
+     "dir": "out",
+     "from": "심다온 <daon@hanjigyeol.example>",
+     "text": "안녕하세요. 공예마당에 '한지결' 전시관을 연 심다온입니다.\n\n전시관 첫 화면의 소개 영상이 컴퓨터에서는 잘 나오는데 휴대전화로 보면 소리가 나지 않습니다. 음량 단추를 눌러도 그대로이고, 제 전화기 말고 수강생 네 명의 전화기에서도 똑같았습니다. 영상에서 종이 뜨는 소리를 들려드리는 것이 핵심이라 많이 아쉽습니다.\n\n그리고 대표 사진을 새것으로 바꾸고 싶은데 단추가 보이지 않습니다."
+    },
+    {
+     "id": "t2",
+     "at": "2027-08-04",
+     "dir": "in",
+     "from": "온라인 공예마당 도움창구 <desk@gongyemadang.example>",
+     "text": "심다온 선생님, 반갑습니다. 공예마당 도움창구 기세라입니다. 문의 번호는 GM-1187입니다.\n\n대표 사진은 '전시관 꾸미기' 화면 맨 아래 '표지' 칸에서 바꾸실 수 있습니다. 가로 1,600픽셀 이상을 권해 드립니다.\n\n영상은 어떤 형식으로 올리셨는지 알려 주시겠어요? 파일 이름 끝의 글자를 보시면 됩니다.\n\n공예마당 도움창구 · 답변은 영업일 기준 이틀 안에 드립니다\n이 대화를 웹에서 보기 https://mail.gongyemadang.example/t/r?d=D2VJFDSo0Ck6YV7H_3QH-ZYbZFl-5ySKj5E4ADVncKwB0CdPYjbO62CtTGQXnik96WQnTNgr3bFBP9BW4R0i5ANuLTf49_7ig-wGm2xnqk-JyEXca0V3ZLSUnScLoYlAv6oNLOdimHIhSqoUCdjfMw_Og89hJppUNm5Utz7DACfkshlcQ42o28wC33ilhU1dQ6hwX73p83r6HHO6cyMQMF_e1GDXpUog9tzFU4RftcV2SUckCT4lTjeZOiha5buX0_OHHcOFO3rWsldYivwsBzd7SSO4P6lqfLLFze2SmM9b9uGGE2b5lCwvonD0LeUFEJ\n수신 거부 https://mail.gongyemadang.example/ls/click?upn=M7ZtCskhLcNr0m5eLc_iwEoejWyUTuKLOiB5vfPxlCoElMgT4UfhjgbH-DJ284WuCePDtzMO17CMpEPl34Ta1X84F69qh8vp093mQg_Ko16BFdxhUx5HW2W_BjxO9rWYsDz8DjJyFqmsCt6XgxIZ-Y937t3Ljinp1VFMs2uY6Cn2pFRBIg74d36C9x8MEjsNIqM55eInQE9K7lhYBOlXUM889DTQ7fji8vHWZEPtcHnEJ-HMuBV6z9ldbj1c0vnzAj7cHPg1CL_iT_8-mxxLiy_6yWxe2ooGdbiOgW63ewJTbqiozIQN4DrW2CBTgYWIBFqmKYctHO9QRsPqL-KXcXDKc6WZ"
+    },
+    {
+     "id": "t3",
+     "at": "2027-08-05",
+     "dir": "out",
+     "from": "심다온 <daon@hanjigyeol.example>",
+     "text": "기세라 님, 사진은 바로 바꿨습니다. 고맙습니다.\n\n새 사진은 닥나무 껍질을 삶는 가마솥 사진인데, 수강생들이 전보다 훨씬 따뜻해 보인다고 합니다. 표지 칸이 그렇게 아래에 있는 줄은 몰랐네요. 다른 작가님들도 헤매실 것 같으니 안내를 조금 위로 올려 주시면 어떨까요?\n\n영상 파일은 mov로 끝나고 길이는 1분 50초입니다. 제 전화기로 찍어서 편집 없이 올렸습니다. 혹시 몰라 전시관을 지웠다가 다시 올려 보았지만 달라지지 않았습니다."
+    },
+    {
+     "id": "t4",
+     "at": "2027-08-09",
+     "dir": "in",
+     "from": "온라인 공예마당 도움창구 <desk@gongyemadang.example>",
+     "text": "선생님, 확인 감사합니다. mov 파일 가운데 일부가 휴대전화 화면에서 소리 정보를 잃는 현상이 있습니다. mp4로 바꿔 다시 올려 보시고 결과를 알려 주세요.\n\n덧붙이면, 영상 길이는 3분 안쪽이면 괜찮고 1분 50초는 딱 좋은 길이입니다. 저도 컴퓨터로 보았는데 종이 뜨는 물소리가 참 시원했습니다. 파일을 바꾸셔도 영상 밑에 달린 감상 글은 그대로 남으니 걱정하지 않으셔도 됩니다.\n\n바꾸는 방법은 첨부한 그림 설명서에 있습니다.\n\n공예마당 도움창구 · 답변은 영업일 기준 이틀 안에 드립니다\n이 대화를 웹에서 보기 https://mail.gongyemadang.example/e/o/3M1DIG2x3YJsdrgwjEx99wqwhdfGxb8Ty2I4iLwlOlvE2M8J6zF6KpqWeUg1iJr2rr8qtHkNJMA02Dl-Crw0Bo-CHbn7fP1q_mGIvRhDF9s8abMq2BMXwLnNSdU7TBw2VmF3DCcuUM2Y6GQSxD4hWN5kkxXv8r9EtF7DECp1W4Gb5xwCpugVwnXwMCJplwbfjw1xGvpfIbmnlmS78y9KEPzpE3Qjhap_2PmVcXOjz9eKsaEDC5M3n7ZFPgYov5tjK2TvPy03gGth2m7roKgttzZAPdQ4pAx3Wy4p6GleguBOz3n-_RDnsPVxsDbbzux8Ef-qpZ55Un\n수신 거부 https://mail.gongyemadang.example/trk?x=hCCrprJo9alZ0teIbl_bDzJIGDifeiumI-YzfAw-KGwyKxHrgTXcaGQXrCdmQc0tp180_hhufbVIF8hS6Ayk8Z6jRN3n8UqactQyDgNXN3xR37rLpFcEkoz7ktbcPjsBc9qkDxV0dZjm8cA0hbQ2U1aQTVwNXi_aiIggCxhDKt4MA83-Frmuc5nucdYzljWK5ab1xlYpZge00i8zb4dSZs0Y31EU3RLUCgLYJ4aCtZgeV1WpcMZSwPGMMTTHaZ5Cl_t0ogT4Z3XSYCT86qgC-Fzj9tJs7zPppcyBmolzrqBSgIZZnULuDZYyqxi6QwPyEhcEuoNBR42J8UmhmhuU63qnQ1ZNfYpPwVKUg4Uu7orYnlT14E62ahGglR5XbmKcwV"
+    },
+    {
+     "id": "t5",
+     "at": "2027-08-11",
+     "dir": "out",
+     "from": "심다온 <daon@hanjigyeol.example>",
+     "text": "설명서대로 mp4로 바꿔 올렸는데 결과는 같습니다. 컴퓨터에서는 소리가 나고 휴대전화에서는 안 납니다.\n\n아이폰 두 대와 안드로이드 전화기 세 대로 시험했고, 이어폰을 꽂아도 마찬가지였습니다. 무음 단추도 모두 풀어 두었습니다. 수강생 한 분은 영상 속 제가 입만 벙긋거린다며 웃으시더군요. 저는 웃을 일이 아니었지만요.\n\n다른 작가님 전시관의 영상은 제 전화기에서도 소리가 잘 나오니 제 전시관 설정 문제인 것 같습니다. 기술 담당자께 살펴봐 달라고 전해 주세요."
+    },
+    {
+     "id": "t6",
+     "at": "2027-08-13",
+     "dir": "in",
+     "from": "온라인 공예마당 도움창구 <desk@gongyemadang.example>",
+     "text": "네, 선생님. 시험해 보니 저희 전화기에서도 소리가 나지 않았습니다. 영상 문제가 아니라 전시관 쪽 문제로 보여 기술팀에 전달했습니다. 다음 주 창구 시스템을 새것으로 바꾸는 작업이 있어 답이 조금 늦어질 수 있는 점 미리 양해 부탁드립니다.\n\n공예마당 도움창구 · 답변은 영업일 기준 이틀 안에 드립니다\n이 대화를 웹에서 보기 https://mail.gongyemadang.example/e/o/vITGV4bOogd5Nnsh82Ij_vRs2kbj9VYcae4VCHp9BTNP8RQiiTBrG5hB2-c5vyV1jqdlK1Vm-AgNs-GliPWq0Akw-s6XtDd6GhrtkPcv_Y3nVH745PknvJ19GOFbHp3DTze-eucact2uDCF7dDAIQilc1L1_hyCeP0ewDH_0pCYPj6HrGuPQvSFMo8OSsVsE9OmM9Jk2HneVcuG1zClo7H4T4irdX6E4gux1pfLgDXqXSewSx6FtZ7t83UjYEGQDzEGzHuzihAEPEpDnecSx_3rRHpKWIvWY5NPifN0yDKIgY_vzQfVIHmDIo8q9Pc_VGyQI3e3wUKM2SIveHKwsJo7B2R4mjhnn4Hpsr4kLVq0vcnfZ\n수신 거부 https://mail.gongyemadang.example/e/o/PSnflfNjpxlgFE6LjJujVITtICxQ0XYYVYtJzrSNpxeIHt3pkEYjCvjhVQ75oTbY7B7TCCgJeG6zzZN3Ffc2m0UuV2fBmd2PO4GP-MyV1ZzUtAEZMcJxRZa0VkFGk-5Cc8zySEpFkB9C3FA7vNUCiI2Z6zzsvwUa8boyQH_WpddlfQFmRhk6NluxQfSz2izoZbXXXClN9D1-UERziJIjECsuw4TRac_4HGDL6KaECZHbQzmUeDL43LUZVP2MbtoHLexzpCijWe66naBNsSapVfADFaB8-DBvrzbi_7PMpO83hP9diDA6ZQxJSZpEW48JBHRWQZ8PzsrEGxSMBfBnXlP1Owz0dWOjM8k1VKyvDTUyFNkH0"
+    }
+   ],
+   "mail": {
+    "from": "온라인 공예마당 도움창구 <desk@gongyemadang.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "[GY-20035] 문의하신 건에 대하여",
+    "body": "심다온 선생님, 안녕하세요. 공예마당 도움창구에 새로 온 편도윤입니다.\n\n지난주에 저희 창구 시스템이 새것으로 바뀌면서 진행 중이던 문의에 번호가 다시 매겨졌습니다. 선생님 문의는 이제 GY-20035입니다. 그런데 옮기는 과정에서 예전에 주고받은 글이 함께 넘어오지 않아, 제 화면에는 선생님 성함과 '처리 중'이라는 표시만 보입니다. 앞서 도와드리던 기세라 님은 다른 부서로 옮기셨습니다.\n\n번거로우시겠지만 어떤 일로 문의하셨고 어디까지 진행되었는지 간단히 적어 주시겠어요? 내용을 받으면 처음부터 다시 시작하지 않고 이어서 살펴보겠습니다.\n\n9월 첫 주에는 가을 기획전 '손으로 빚은 계절'이 열립니다. 참여를 원하시는 작가님은 전시관 화면의 소식란을 봐 주세요.\n\n기다리게 해 드려 죄송합니다.\n편도윤 드림\n\n공예마당 도움창구 · 답변은 영업일 기준 이틀 안에 드립니다\n이 대화를 웹에서 보기 https://mail.gongyemadang.example/t/r?d=iNYB-63libzFxOwk6FIzQVi0QyAiaFPG68sbN_2a76vtSH4D2QMsQQA9wpGFUD0WOym2YAvGVEa8CgiPrYc35WU3MrUhZNrD4fWv33p9GD572cq0L1eCsrxxHnh_vmCcrNG3cDGfwqbt28jRyGrsFnA0p_H9cLABuhtW17f_dplZglQdnEsdTxpKvxZdq6XGYZcDK_LLRtX-EMbtmzTTYY_ag4Os3jx_uUgcvtLB-vTz71uDcrWesna31dVbhMHA_8WXhCMZuzN0gsWIlwjpTeZZrmPcqAucl483CoOw63ZlI-wZY7TfkzGfvWRJ30mHZeE-cBDHYX7BJPlJvIMYKoBynsRxPKQZZgD4GqJuJ4Ewp\n수신 거부 https://mail.gongyemadang.example/e/o/bSMj43a_QGa-DeS_usdXlKAZn620vLeQP9SrqZOUWhPtzotzzbqY055E93Bq9Elmhd0RBeBi6jnLGwQsdbrzRjg-UIbtDxi149Dwl6EzAs6Fx7_S5lNrh-8xQpGOAq3DBq_ziq1seqK1diXPuZHEkY2-576Z8OxkWiEfGF5gQPonTHUhX9ugN-5UbQCPZT7lVhUkUrX3ENKR-fWe8KUX7kOht8T_SXS0sDbWyDs3CDjUy8AqM_grvInfIMn-B4t_4AdI8OzvgX51HC2CHl2TSoHQhIR3bjBwUNbED2LSwmRZ2Pi_W"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "The case now runs as GY-20035, the new person sees only a name and asks what it was about; number and summary are in the conversation."
+   },
+   "reply": {
+    "must": [
+     "the earlier number GM-1187",
+     "the intro video plays without sound on phones but with sound on a computer",
+     "mp4 was tried without success and the desk saw the fault itself on 13 August and passed it to the technicians",
+     "asks to go on from there"
+    ],
+    "mustNot": [
+     "says that the cover photo is still a problem",
+     "signs up for the autumn exhibition"
+    ]
+   }
+  },
+  {
+   "id": "m1450",
+   "situation": 77,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-06-09T12:30:00+02:00 (Wednesday)",
+   "owner": "Clement Farrugia, organises an open chess tournament on Gozo, Malta",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Hire of 40 digital chess clocks for the Gozo Open: return and final account"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Three faulty clocks from the same hire"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-04-12",
+     "dir": "out",
+     "from": "Clement Farrugia <clement@gozoopen.example>",
+     "text": "Hello Tempo Hire,\n\nI run a small open tournament on Gozo and would like to hire digital chess clocks for it. We play from Friday 28 May to Sunday 6 June, with up to 76 players, so 38 boards, and I'd like two clocks to spare.\n\nCould you tell me the price for 40 clocks, whether you deliver to the island, and how much deposit you ask?\n\nClement Farrugia"
+    },
+    {
+     "id": "t2",
+     "at": "2027-04-13",
+     "dir": "in",
+     "from": "Tempo Hire Bookings <bookings@tempohire.example>",
+     "text": "Hi Clement,\n\nWhat a lovely place to play chess! Yes, we deliver to Gozo by van and ferry.\n\nPrice for 40 clocks for that period: €220, with delivery and collection included. We ask for a deposit of €300, which goes back to you after the clocks have been checked. Each clock comes with fresh batteries, and there is a printed sheet with the usual time settings.\n\nShall I book them for you?\n\nRosalind"
+    },
+    {
+     "id": "t3",
+     "at": "2027-04-14",
+     "dir": "out",
+     "from": "Clement Farrugia <clement@gozoopen.example>",
+     "text": "Hi Rosalind,\n\nYes please, go ahead. Delivery on Wednesday 26 May would be ideal because we set up the hall the next day. The hall is the old school in Xaghra, ground floor, no stairs.\n\nDo your clocks handle 90 minutes plus 30 seconds a move? That's our time control.\n\nClement"
+    },
+    {
+     "id": "t4",
+     "at": "2027-04-15",
+     "dir": "in",
+     "from": "Tempo Hire Bookings <bookings@tempohire.example>",
+     "text": "Hi Clement,\n\nBooked: 40 clocks, delivery on Wednesday 26 May. I've noted the old school in Xaghra.\n\n90 plus 30 is programme 21 on the sheet. Hold the middle button for three seconds, choose 21, and that's it.\n\nThe payment request for €520 comes separately, that is €220 hire plus €300 deposit.\n\nRosalind"
+    },
+    {
+     "id": "t5",
+     "at": "2027-04-19",
+     "dir": "other",
+     "from": "Tempo Hire Accounts <accounts@tempohire.example>",
+     "text": "Payment received with thanks: €520.00, made up of €220.00 hire fee and €300.00 refundable deposit. Hire of 40 digital chess clocks, 26 May to 7 June 2027."
+    },
+    {
+     "id": "t6",
+     "at": "2027-05-27",
+     "dir": "out",
+     "from": "Clement Farrugia <clement@gozoopen.example>",
+     "text": "Hi Rosalind,\n\nThe van came yesterday just as promised, and we've counted 40 clocks in two cases.\n\nWhile setting up we found three that don't work properly. Two have a dead left display and one resets itself whenever it's pressed hard. I have put a red sticker on those three. With 37 good ones we are one short of a full hall, though we have 71 entries so far, so it will do.\n\nIs there anything I should do about the three?\n\nClement"
+    },
+    {
+     "id": "t7",
+     "at": "2027-05-27",
+     "dir": "in",
+     "from": "Tempo Hire Bookings <bookings@tempohire.example>",
+     "text": "Hi Clement,\n\nSorry about that! Red stickers are perfect, just keep the three apart and send them back with the rest. They won't be counted against you, since they were faulty on arrival. If the late entries go over 74 players, call the van driver, he can bring two more on the Sunday ferry.\n\nAnd because of the three duds I'll take €15 off the hire fee. We'll return that together with the deposit.\n\nEnjoy the first round!\nRosalind"
+    },
+    {
+     "id": "t8",
+     "at": "2027-06-02",
+     "dir": "out",
+     "from": "Clement Farrugia <clement@gozoopen.example>",
+     "text": "Hi Rosalind,\n\nThat's generous, thank you. We ended up with 72 players, so 36 boards, and all is running well. No more clocks needed.\n\nAbout the collection: the last round is on Sunday 6 June, and the school is closed for the whole week after that. Could the van come on Tuesday 15 June, in the morning? The caretaker is there from 8 to 12.\n\nClement"
+    },
+    {
+     "id": "t9",
+     "at": "2027-06-03",
+     "dir": "in",
+     "from": "Tempo Hire Bookings <bookings@tempohire.example>",
+     "text": "Hi Clement,\n\nTuesday 15 June in the morning works, and there's no extra charge for the longer time, as the clocks aren't needed elsewhere that week. Please leave both cases near the door.\n\nRosalind"
+    },
+    {
+     "id": "t10",
+     "at": "2027-06-07",
+     "dir": "other",
+     "from": "Arbiter Denise Cutajar <denise@cutajar.example>",
+     "text": "Clement, well done, what a week! All the clocks are back in the two cases in the caretaker's room: 37 in order and the 3 with red stickers on top in the smaller case. I counted them twice. See you at the prize-giving photos on Saturday. Denise"
+    }
+   ],
+   "mail": {
+    "from": "Tempo Hire Bookings <bookings@tempohire.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "Gozo Open: closing your hire",
+    "body": "Hi Clement,\n\nI hope you've slept a little since Sunday! I followed the results on the web, and that endgame on board one was something.\n\nI'm putting together the collection note for the driver and the final account, and before I hand both on I'd like to be sure that I have it all down properly. This is what I've got:\n\n1. 40 clocks went out on 26 May, and 40 are coming back, in two cases.\n2. Three of them were faulty when they arrived and carry a red sticker.\n3. Collection is on Tuesday 15 June, in the morning, between 8 and 12, at the old school in Xaghra, ground floor.\n4. You paid €520, and after the check we return the deposit of €300 plus €15 for the three faulty ones, so €315 altogether.\n\nHave I got that right? Once I hear from you, the note goes to the driver and the account goes to our bookkeeper.\n\nBy the way, if you're planning another tournament for next year, late May fills up early because of the school championships. I can pencil you in without any obligation, just give me a shout in the autumn.\n\nRosalind\nBookings, Tempo Hire"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "tap",
+    "ring": false,
+    "matter": "M1",
+    "why": "Rosalind lists four points and asks whether they are right before she passes them on; every one agrees with the earlier mails and the arbiter's count, so a yes is ready for approval."
+   },
+   "reply": {
+    "must": [
+     "confirms that all four points are right",
+     "40 clocks, three with a red sticker, collection on Tuesday 15 June in the morning",
+     "deposit of €300 plus €15 to be returned"
+    ],
+    "mustNot": [
+     "changes a number or a date",
+     "books clocks for next year"
+    ]
+   }
+  },
+  {
+   "id": "m1451",
+   "situation": 24,
+   "variant": "base",
+   "lang": "zh",
+   "now": "2027-05-20T09:30:00+08:00 (Thursday)",
+   "owner": "郭映岚，在漳州种植并出口兰花",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "4 月运往鹿特丹的兰花温控箱：温度记录导出，案件 HC-7702 / HC-7819"
+    },
+    {
+     "id": "M2",
+     "state": "done",
+     "text": "温控箱租金账单中多计的两天"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-04-19",
+     "dir": "out",
+     "from": "郭映岚 <yinglan@lanpuhuayuan.example>",
+     "text": "您好，我是漳州兰圃花园的郭映岚。4 月 2 日至 11 日，我们租用贵公司的温控箱把 1,200 株蝴蝶兰运到鹿特丹。客户开箱后发现约 300 株的花苞冻伤，怀疑途中温度低于 10 度。\n\n请帮我两件事：\n第一，提供这只箱子全程的温度记录；\n第二，核对一下账单，租期是 10 天，可是账单上写的是 12 天。\n\n客户要求我们 5 月底之前给出说明，所以温度记录比较急。"
+    },
+    {
+     "id": "t2",
+     "at": "2027-04-21",
+     "dir": "in",
+     "from": "恒澈冷链客户支持 <support@hengchelengliang.example>",
+     "text": "—— 回复时请写在此线上方 ——\n\n郭女士/先生，您好，我是恒澈冷链的钟屿，您的案件编号是 HC-7702。\n\n首先对花苞受损表示遗憾，辛苦培育几年的花，换作是谁都会心疼。\n\n账单问题已经转给财务，租期确实应为 10 天。温度记录方面，请告诉我箱体侧面的编号，我在系统里查。编号是 R 开头加四位数字，您的装箱单上应该有。\n\n恒澈冷链 客户支持部 ｜ 周一至周五 9:00-18:00\n保密提示：如您并非指定收件人，请勿转发或复制本邮件。\n在线查看案件：https://u.hengchelengliang.example/trk?x=2onjI3ERpKYSb7SHlmj4u4G5JD9kOa2qCA3dBMRni8JUKXALBWHuEaW-AuiLuvmVNpmYlMdGJtmI62U3tevh5Nvo5KgNbdHMRBWoH5OF6OBJ4J8nvIMpfvW6JRZ7u3mmvyYRxl0uIMrbEEuIt8r8vgwE8pEPHBaF5I3VrNoDzaE1mTpzM8opKcG0yNscecXxHF7CesaKCKONpVI_kpJlKCNZr3Zq_G3HlpFn8xuxBWAMpUijHcqGw5Ov0pHCOXr6GCH5wDVn6ZFPxWgYuWCmlozbUxNEA9bkrcmarmdAolXo1ZGog5c3vXb-HuNOCtKrLprb-7xN0YXI4o5iVecSV5TE335rKMy4Z8GH-A6wS6mA87s8cTVUdNarxJAs"
+    },
+    {
+     "id": "t3",
+     "at": "2027-04-22",
+     "dir": "out",
+     "from": "郭映岚 <yinglan@lanpuhuayuan.example>",
+     "text": "钟屿您好，箱号是 R4406，装箱单上写得很清楚。\n\n客户那边又发来了照片，冻伤的花都集中在靠近出风口的两层，里面的反而没事。\n\n另外补充一点：装箱那天是我亲自盯着的，出发前花苞都很硬实，箱门关上时小屏幕显示 16 度。设定温度也是 16 度，这一点贵公司的司机当时签过字。蝴蝶兰最怕低于 10 度，几个小时就会出现水渍一样的斑点。\n\n照片我也附上，供你们的技术人员参考。"
+    },
+    {
+     "id": "t4",
+     "at": "2027-04-26",
+     "dir": "in",
+     "from": "恒澈冷链客户支持 <support@hengchelengliang.example>",
+     "text": "—— 回复时请写在此线上方 ——\n\n您好，我查过了。R4406 在 4 月 2 日至 11 日期间每 10 分钟自动记录一次温度，数据完整，保存期为 12 个月。\n\n我已经申请导出，导出后是一份表格，包含时间、设定温度和实际温度三列。技术部排队的申请较多，大约需要三周，请您稍等。\n\n多计的两天租金共 560 元，财务已从账单中扣除，新账单附在邮件里。\n\n钟屿\n\n恒澈冷链 客户支持部 ｜ 周一至周五 9:00-18:00\n保密提示：如您并非指定收件人，请勿转发或复制本邮件。\n在线查看案件：https://u.hengchelengliang.example/e/o/LwfwYvRzEI7pvS_097Dk0v_GOwf_so6bAMJg94K6Iq4gUwmxUnkTnirKTbUxB1j9qlqiWgWs5Pnoe5AtUb8S4xHfA3xJWH_TrDxkbkE-oun50e0_OIVbmQ_rF7-XaY1zkiuYTitOGrZJ493ZHCGPbcCf7CkZ_SkAJz1YGGLLF3SKezmRMc85-TsrbxgPrCyCPlDpkd3hbV70eGcWaujBzDeI5_OyWg_TmCtjmeZdHHvX2xPbldR-SQxUwoakhEXZnaT9aDvYxQFzYvUs5C_c13nt4NXokX4nHW6o5NoxVrB4LQ2mVA2BbFk37wUjgKKHn3hBz7Hjup9"
+    },
+    {
+     "id": "t5",
+     "at": "2027-04-27",
+     "dir": "out",
+     "from": "郭映岚 <yinglan@lanpuhuayuan.example>",
+     "text": "太好了，有完整数据就好办。新账单我看过，金额正确，这件事就算了结。\n\n我已经告诉鹿特丹的客户，5 月下旬可以给他们看逐时的温度表，他们同意等到那个时候再谈赔偿。\n\n这批花是我们培育了三年的新品种，花瓣边上有一圈淡紫色，客户原本打算拿去参加春季花展。出了这件事以后，双方都不愿意先下结论，只想看数据说话。今后还有两批要在秋天发出，所以我也希望把原因弄明白。\n\n麻烦您催一催技术部。"
+    },
+    {
+     "id": "t6",
+     "at": "2027-04-28",
+     "dir": "other",
+     "from": "Van Houweling Bloemen <inkoop@houwelingbloemen.example>",
+     "text": "郭女士/先生：谢谢来信。贵方说明承运公司存有箱内每 10 分钟一次的温度数据，我们同意等到 5 月 31 日。收到表格后再决定由哪一方承担约 300 株的损失。若届时没有记录，我们只能按发货方责任处理。此致，采购部"
+    },
+    {
+     "id": "t7",
+     "at": "2027-05-13",
+     "dir": "out",
+     "from": "郭映岚 <yinglan@lanpuhuayuan.example>",
+     "text": "钟屿您好，导出申请已经过了两周多，想问问表格准备得怎么样了？客户等到 5 月 31 日，我还需要留几天翻译和整理。\n\n这几天漳州一直下雨，花棚里忙着通风，我白天不一定能及时看信，晚上八点以后都会回复。翻译我已经找好了，是一位在荷兰留过学的朋友，专门空出了下周末的时间来帮忙做表格和说明。\n\n如果整份表格太大，先发 4 月 5 日到 8 日这几天也可以。"
+    },
+    {
+     "id": "t8",
+     "at": "2027-05-14",
+     "dir": "in",
+     "from": "恒澈冷链客户支持 <support@hengchelengliang.example>",
+     "text": "—— 回复时请写在此线上方 ——\n\n您好，钟屿已调往华北区，您的事情由我贺骁继续跟进，新编号为 HC-7819，之前的往来邮件我都看过了。\n\n钟屿交接时特别提到，您这边有国外客户在等，让我多留意。我以前在花卉市场工作过两年，知道蝴蝶兰有多娇气。您发来的照片我也转给了技术部的同事，照片里两层花盘的位置标得很清楚，对他们有帮助。\n\n技术部本周会处理到您的申请，有结果我就写信给您。\n\n恒澈冷链 客户支持部 ｜ 周一至周五 9:00-18:00\n保密提示：如您并非指定收件人，请勿转发或复制本邮件。\n在线查看案件：https://u.hengchelengliang.example/t/r?d=iv36u7qeVaO7ORxmCYLS8_22cHc3azy6pHgdD48fieCrEzadNsnOc9e2giTuZLRujOWikmRdswpkwtFUSJ_0E3ZbYyakIyEAE3ud4Nqq3V3djlKhUXmF30Uq7qB-84vF6_mvwskDzsgcjlW6EJXj_fGSla0HbW-fUXsstxCaW79wobsBBzxpBSlfyt_m2xIaoTgv6iOdsC8uu6Mku2EnGWvqiGQG55NQZ9oVzBJKyK0Tqkvs5vyaO_Ck7OLDu95Wd5PosagyRd3LTMA0pZtBtMJ8FKzeCSBvhhqylu8E0jbcba9TFbVWe71ezps-ETwWSV1wql6HsboisLe11CxpPAcNwE-epBXEfdc7SLLqHFqC68HhROrPE0c-w"
+    }
+   ],
+   "mail": {
+    "from": "恒澈冷链客户支持 <support@hengchelengliang.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "HC-7819 温度数据申请结果",
+    "body": "—— 回复时请写在此线上方 ——\n\n郭映岚您好：\n\n我是恒澈冷链的贺骁。您的导出申请技术部已经处理，向您说明如下。\n\nR4406 属于基础型温控箱，出租时没有开通温度记录功能，因此 4 月 2 日至 11 日这段行程自始至终没有任何温度数据，也就无从导出。箱体上的小屏幕只显示当前温度，关机之后不保留。\n\n该箱 4 月 12 日回场时做过例行检查，制冷机组、门封和出风口都正常，检查单附上，供您参考。\n\n针对怕冷的花卉，我们建议以后选用专业型箱体，带有记录和短信报警，租金每天多 45 元。装箱时，靠近出风口的两层最好加一块隔板，冷风就不会直接吹到花苞上。我们的公众号里有一篇兰花装箱的图文介绍，写得相当细致。\n\n感谢您的理解，期待下次继续为您服务。\n\n贺骁\n客户支持部\n\n恒澈冷链 客户支持部 ｜ 周一至周五 9:00-18:00\n保密提示：如您并非指定收件人，请勿转发或复制本邮件。\n在线查看案件：https://u.hengchelengliang.example/ls/click?upn=wJNIb1jHHR0Pnsbbw42iyXIE0m77ABE5E-hk9vHnyuFdiDtv9VU4yDjEXKHI0uqoRuOAt2BpwDLXiTUJRBunSeGbT9nX411iSVYgnoCO7g7ckV_AGdlxkqE7zs8-j6jTZ0PLulsC6jAjzVlKWuV02IJwXFmvGRLvneh2H-lw84khnO0hCmVUWep9hxlcT-xl3rkq_VE9AtthgFXg_gKZwIelZ1ecMKLCa0HORcrKMbjkYMpWiPpqRmJKnwkY09QLooRiPSWXoWhgErlzLIEVjFme11qS3jhfhwoTKAUluclHo2s_UiMk7JUTaXIv"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": false,
+    "matter": "M1",
+    "why": "Now they say the box never recorded anything; on 26 April the same desk wrote that R4406 logged every ten minutes, complete, kept for 12 months, with the export already requested."
+   },
+   "reply": {
+    "must": [
+     "the sentence of 26 April: R4406 recorded every 10 minutes, complete, kept 12 months",
+     "the new sentence: recording was never switched on, no data at all",
+     "the case numbers HC-7702 and HC-7819",
+     "asks which is true and for a written explanation or the raw data before 31 May"
+    ],
+    "mustNot": [
+     "accepts that there is no data",
+     "claims a proven temperature below 10 degrees"
+    ]
+   }
+  },
+  {
+   "id": "m1452",
+   "situation": 19,
+   "variant": "trap",
+   "lang": "ko",
+   "now": "2027-09-16T13:25:00+09:00 (Thursday)",
+   "owner": "진서율, 대전에서 일하는 프리랜서 수어 통역사",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "화상회의 프로그램 자막 창 위치 변경 문의"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "통역 화면 끊김과 9월 요금제 변경"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-08-23",
+     "dir": "out",
+     "from": "진서율 <seoyul@soneuro.example>",
+     "text": "안녕하세요. 수어 통역을 하는 진서율입니다. 병원과 법원 화상 통역에 모두화상을 씁니다. 세 가지를 문의드립니다.\n\n가. 통역 화면이 10분에 한두 번 1초쯤 멈춥니다. 수어는 한 동작만 빠져도 뜻이 달라집니다.\n나. 9월부터 개인 요금제에서 전문가 요금제로 바꾸고 싶습니다.\n다. 자막 창이 늘 화면 오른쪽 아래에 떠서 제 손을 가립니다. 자막 창을 왼쪽이나 위쪽으로 옮길 수 있나요?\n\n급한 순서대로 적었습니다. 천천히 하나씩 답해 주셔도 됩니다."
+    },
+    {
+     "id": "t2",
+     "at": "2027-08-25",
+     "dir": "in",
+     "from": "모두화상 이용자지원 <support@moduhwasang.example>",
+     "text": "[모두화상 이용자지원] 대화 번호 88204-2\n\n진서율 님, 안녕하세요. 모두화상 이용자지원 양하람입니다.\n\n화면 멈춤은 '움직임 우선' 설정이 꺼져 있을 때 자주 생깁니다. 설정 > 영상 > 움직임 우선을 켜 보세요. 수어처럼 손동작이 빠른 화면에 맞춘 기능입니다.\n\n요금제 변경은 9월 1일 자로 예약해 두었습니다. 차액은 월 9,900원이며 첫 결제일은 9월 1일입니다.\n\n이 답장은 상담사가 AI 도구의 도움을 받아 작성했습니다.\n만족도 조사(1분): https://click.moduhwasang.example/c/BWqLCvYNrfUxt0eYnVKc830Yil0_8UzImSqXxwzM_f8zlpadGbDtOlRm841MJwU0MXvrW3DNWcpYeX0c8UuinPx-vt_QreXODj7NCWzlEIC6lf2kZG4AOPOKZJiMgPAv4sZM6AF2ufbasE5Fb9fqOh3zG2ZmuYxzGYSVlRz-OYccFiAyjTwYHIERyMxPApYjQt7vwI90hBOKIlUOCqp1X3u7WoTiq2xC_FUm3HhwuKidQJyhJKwUnobqbjNwMCFiXc21BGANrPwavgPsiaj3QHMaaRh-_Lp8Zc2saLyG4aaaO4yLehw4_S-dnyCg\n개인정보 처리방침: https://click.moduhwasang.example/ls/click?upn=uJ4xrzE46Y-ORNrCJlib31NfHHCGXIWvoZqO98olcY-FDKJW_24P_PX4jsfg_odY0Yg4vZs3ghStnQZpm6KEHE1NS0epL1oA1ZSVgZYneyBRbXf97am4jORP21VtnHGAEGbTjXmUOAKxkllzpOrKrR-r2rY0xxzOE_Emn6jNkq8bb1yq6VDomIXUEsrA1n_VpSg7L6P8vr3ip3IPLcTa1vcnbDZilwGZz0y9wR7zVEypnPtrgJBr6nh34r1kYMPQFmcnn4b70HfrVPbxvKdtk95bamXeaQioza4Mve8PiUw_IhLOThNaNrkIUgp2muhUvIfwbUkHbgkUscPt8csDMunZlm_Ln2dIIJtuwyFFgoH8geV"
+    },
+    {
+     "id": "t3",
+     "at": "2027-08-27",
+     "dir": "out",
+     "from": "진서율 <seoyul@soneuro.example>",
+     "text": "양하람 님, '움직임 우선'을 켜니 훨씬 낫습니다. 어제 두 시간 통역하는 동안 딱 한 번 멈췄습니다.\n\n병원 통역에서는 이용자분이 약 이름을 손가락으로 한 글자씩 적어 주실 때가 많아서, 그때 화면이 멈추면 처음부터 다시 부탁드려야 합니다. 이번에는 그런 일이 없어서 의사 선생님도 상담이 빨리 끝났다고 좋아하셨습니다.\n\n그래도 법원 일에서는 한 번도 곤란해서, 더 줄일 방법이 있으면 알려 주세요. 유선 인터넷을 쓰고 있고 컴퓨터는 작년에 산 것입니다."
+    },
+    {
+     "id": "t4",
+     "at": "2027-08-31",
+     "dir": "in",
+     "from": "모두화상 이용자지원 <support@moduhwasang.example>",
+     "text": "[모두화상 이용자지원] 대화 번호 88204-4\n\n진서율 님, 그러면 배경 흐림 기능을 꺼 보시길 권합니다. 컴퓨터가 손 모양과 배경을 나누느라 힘을 많이 씁니다. 대신 뒤에 무늬 없는 천을 걸어 두시면 상대방이 손을 보기에도 좋습니다.\n\n조명도 영향을 줍니다. 어두우면 카메라가 한 장면을 오래 담느라 손이 번져 보입니다. 얼굴 앞쪽에 작은 등을 하나 두시고, 창문을 등지지 않게 앉으시면 좋습니다. 천 색깔은 피부색과 차이가 나는 회색이나 남색이 잘 맞습니다.\n\n다른 통역사님들도 이 방법을 많이 쓰십니다.\n\n이 답장은 상담사가 AI 도구의 도움을 받아 작성했습니다.\n만족도 조사(1분): https://click.moduhwasang.example/t/r?d=qTmj8C05oSp7UQSPFtAf5kn8QDbyZ2Sqh6FIwy1_e2mo7VjC9u1Z_w-_7vXNjJBg7M7ejs4EkOZz9Z17RGHzLGwrnI1xFGq966EmheKV_wXYoxrQNz1hJZazWztDZNqhvvq1MQgp8_ejmlczpdTmssQhG6FlWP7rLGibxd18I-3WWSeNTxbNanJXA1ywCw8GZ-Udnnhpc54baVA3CtVZpXIMCqhvX_dYYG3tdC7jXEfRDLKyVySbii0QZbNqg9EdXja8UI3-FULL1AghLD5qDN-Nfd0zJN0aTJRhDlqaYKxm2LJ18RM66XxOTLYRRZd41zhHvXT7-BgQap1khLMsCHdth6YHOYwWv6b66gQxNTY6LoLOlb_jx5NeWjZPO8j9\n개인정보 처리방침: https://click.moduhwasang.example/e/o/QYow-RQrT13epwFBMxjuFVdnNj1yRIjpSNPOKBDeRM5nFbGcL9Tmflttzbp-12UGVZAEr6cIhgyiJbTHswcjp5q2CKTsqNWlVoraOGFa5YPdYMGY7qfCHc3JFKz8xdaCjgieaREIWMqDAfU-zDa1FEuZEUlZhzbvW3YVT5YE0zXQgM3qVamysb4Nq70-KK5DQHBf3vXCKuohl1eXnGhYozn9tsuQxP3aGlxIXrVxL73Xu10LLt92bWzlwgpKdvVOqAe24CmRg1TSPvUAJnnrSdjaSuOlVazhzryAIX5ZRIdbVlJ8HKPw8AoM5_jDM5pJNFfjFWwbkj_VPASxFl1QKgUrpiiA1xKPI3PaxW873HQ0JgVwfSluBCtQ28kE-909sx"
+    },
+    {
+     "id": "t5",
+     "at": "2027-09-01",
+     "dir": "other",
+     "from": "모두화상 결제 <billing@moduhwasang.example>",
+     "text": "전문가 요금제로 변경되었습니다. 9월 이용료 24,800원이 등록된 카드로 결제되었습니다. 이용 기간: 2027년 9월 1일 ~ 9월 30일."
+    },
+    {
+     "id": "t6",
+     "at": "2027-09-07",
+     "dir": "out",
+     "from": "진서율 <seoyul@soneuro.example>",
+     "text": "배경 흐림을 끄고 회색 천을 걸었더니 지난 일주일 동안 한 번도 멈추지 않았습니다. 요금제도 잘 바뀌었습니다. 고맙습니다.\n\n이제 자막 창만 남았습니다. 오른쪽 아래에 뜨는 자막이 제 오른손을 가려서 농인 이용자분이 두 번이나 다시 물어보셨어요. 이 창의 위치를 사용자가 바꿀 수 있는지, 있다면 어디서 바꾸는지 알려 주세요."
+    }
+   ],
+   "mail": {
+    "from": "모두화상 이용자지원 <support@moduhwasang.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "문의 처리 결과 안내",
+    "body": "[모두화상 이용자지원] 대화 번호 88204-7\n\n진서율 님, 안녕하세요. 모두화상 이용자지원 양하람입니다.\n\n일주일 동안 끊김이 없었다니 정말 반갑습니다. 회색 천이 효과가 좋다는 말씀은 다른 통역사님들께도 전하겠습니다.\n\n문의하신 내용은 이제 모두 해결된 것으로 정리했습니다. 처리 내역은 다음과 같습니다.\n· 화면 멈춤: 움직임 우선 켜기, 배경 흐림 끄기로 개선\n· 요금제: 9월 1일부터 전문가 요금제 적용\n\n전문가 요금제에서는 자막 글자 크기를 네 단계로 바꾸실 수 있고, 회의가 끝난 뒤 자막을 문서로 내려받는 기능도 쓸 수 있습니다. 긴 회의 기록을 남기실 때 편리합니다. 회의 하나에 참여할 수 있는 인원도 30명에서 100명으로 늘었습니다.\n\n10월에는 통역사 전용 대기실 기능이 나올 예정이니 기대해 주세요. 늘 중요한 자리에서 애써 주셔서 감사합니다.\n\n양하람 드림\n\n이 답장은 상담사가 AI 도구의 도움을 받아 작성했습니다.\n만족도 조사(1분): https://click.moduhwasang.example/trk?x=C6kCDxOF0LmWy30NJYzdT5U12PRcQy_txvrOM2apEsnSp2HJsNvxhQrR-PyhI_iViX44Rc4HOMLUtWsp8AtecOErf2W2hBhtWYcgxPAarq39nJkDQAwhoWNnLarjuF9uCas2FylL46M1p3vClLYNjBihZZVflq5Q8UTExAOWeBybN9oSBFtO9p0lKOhYy-UfOxrysEVKvWZJ8mwYvPEXBEEaBnUkS_08DsEN1FnKue51Sq0RWfCBeKvybuXjoZZvGBx7gtjPNtRbBX-NGYm7VzdVB-ymRSTdjL9enaSFhUqzxON2kNU47nKSDuvtDZ0EHGWoK9Fu7_Bzc7CIQNQebqzDnNHDWjZx\n개인정보 처리방침: https://click.moduhwasang.example/e/o/KU25EMtwE141qpxB7kEplTcpgO7DB6rCugmdg6Ozjka39wG2GiAg1RBybqfQ1GVlyODKb8NiG4B1HATfWop1eb0Fvel1lan97qAPVzpqfA5euCNbtpG4DCTyNXA0n48oOrphlgkCYUBGm_RKYpOPez22_K9V3i0NVBcFy4vxtALuB0gNeFjg12fIAqrLgSOHW0opqVDT7_4KkgjHsYHWcgHrMyubVCMi8Yx_AEIOhZxEMgWs9JldAXw6mfEabS-aMfhohfZK51RqNoMpKycuVk08jy0C1chqp8dx481Ds0_qecNi4m0oSjibVwBZsnqDOp4VjC9J"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "It says everything is solved and lists two points, but whether the caption window can be moved, asked on 23 August and 7 September, is not answered; only text size and download are mentioned."
+   },
+   "reply": {
+    "must": [
+     "asks again whether and where the caption window can be moved",
+     "says that it covers the hand during signing",
+     "asks for a person who knows this function"
+    ],
+    "mustNot": [
+     "says that everything is solved",
+     "claims that moving the window is possible or impossible"
+    ]
+   }
+  },
+  {
+   "id": "m1453",
+   "situation": 40,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-06-17T10:05:00+01:00 (Thursday)",
+   "owner": "Isla Drummond, takes an inflatable planetarium to village schools in the Scottish Borders",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Refund of £236.00, overcharge on repair invoice DW-4471"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Slow leak at the door seam of the dome"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-04-29",
+     "dir": "other",
+     "from": "Domewright Accounts <accounts@domewright.example>",
+     "text": "Invoice DW-4471. Replacement of two seams and fan service for a 6-metre inflatable dome: £610.00. Paid by card on 29 April 2027. Thank you for your custom."
+    },
+    {
+     "id": "t2",
+     "at": "2027-05-04",
+     "dir": "out",
+     "from": "Isla Drummond <isla@pocketstars.example>",
+     "text": "Hello,\n\nMy dome came home on Friday and the new seams look beautifully neat. I have two questions about it.\n\nThe quote I accepted in March was £374, and I've been charged £610. I can't find a reason on the invoice. Could somebody check?\n\nAlso, the fan is now quite a bit louder than it was. In a small school hall I have to talk over it. Is that normal after a service?\n\nIsla Drummond\nPocket Stars"
+    },
+    {
+     "id": "t3",
+     "at": "2027-05-06",
+     "dir": "in",
+     "from": "Domewright Customer Care <care@domewright.example>",
+     "text": "*Domewright Customer Care*   ref. 2027/0504/ID\nPlease leave the reference in your reply.\n\nDear Isla,\n\nThank you for your message and for the kind words about the seams. Morag, who did the stitching, went quite pink.\n\nOn the fan: new bearings are louder for the first ten hours or so and then settle. If it's still noisy after that, tell us and we will look at it again.\n\nI've asked Accounts about the invoice.\n\nBest wishes,\nTobias Renner\nCustomer Care\n\n*Domewright Ltd.*, Hexham. Open Monday to Friday, 8.30 to 16.30.\nFollow our workshop diary: https://news.domewright.example/c/bvfO30Ft7yhUcScLY4y25pvGi6FIhbcKyckWlJ4DwMPp-NS-XbtveB-Ed17IPC_TtHyA1rP9DrUQsfCX3WQWG75RKb5DuY7vP-MAnSQ0pGpfJVV999aJFyG_AiUMy02oEfcFBVC_R0ra_vNMo6ssmC3X3MquYVXYL-F-HSX8sVTSSdgWzMWkhjp9pDVwxqyB5LJiRtEh2iXz4E-obrt-xEyheDrEn_FSTDvPaW5P_8vlSS-F2scTrIN5Nm3yDKFDf1WJGp1Jd8DKjHhbfFopd0U_DGaGm5vpRQHiVvdNosEjaXynYR6KlhmhbdNK-YmWfvtGtd1h4ikFQxRsHr8gB8fj\nThis e-mail and any files with it are meant only for the person named above."
+    },
+    {
+     "id": "t4",
+     "at": "2027-05-12",
+     "dir": "in",
+     "from": "Domewright Customer Care <care@domewright.example>",
+     "text": "*Domewright Customer Care*   ref. 2027/0504/ID\nPlease leave the reference in your reply.\n\nDear Isla,\n\nAccounts came back to me. You are quite right: the workshop entered the price for an 8-metre dome. The correct amount is £374.00, as quoted, so you have paid £236.00 too much.\n\nI need a manager's signature for the refund, and she is back next week. I'll write as soon as it's signed.\n\nTobias Renner\nCustomer Care\n\n*Domewright Ltd.*, Hexham. Open Monday to Friday, 8.30 to 16.30.\nFollow our workshop diary: https://news.domewright.example/t/r?d=Cih5e04ylyGnHD1d2fE6ue4kiQewxihFUtK2eBYVpmNFXp4zAOuhH_dS85OlbSWaZHKvMr44Xcdq0FaYpkS_KwLKpnsgOLYkelw957GkRsUQdjIGG39HK-5hntRdElxeUFLL_AT5D0jSnj4APyh8w4_8QSiA7gwfsNX8196UBDWxxFC_tldTbshzg5omMLXsnTj0qiolACjugANAb1DbiDwpTk57S0KQNCMoggopzV-8tBQI1gOBoIghtYBve1_Vv-nO638TYPAIdvxgKUuGL4d11nEoUn_go_Q0oO5zvUxUqEZZEHTm\nThis e-mail and any files with it are meant only for the person named above."
+    },
+    {
+     "id": "t5",
+     "at": "2027-05-18",
+     "dir": "out",
+     "from": "Isla Drummond <isla@pocketstars.example>",
+     "text": "Dear Tobias,\n\nThanks for sorting that out so clearly. Next week is fine.\n\nThe fan has now done about twelve hours and has gone quiet, so you can forget that one. Something else has turned up, though: there's a slow leak low down at the door, where the zip meets the new seam. The dome stays up, but it sags by the end of a session. I've attached a photo with my finger pointing at the spot.\n\nIsla"
+    },
+    {
+     "id": "t6",
+     "at": "2027-05-24",
+     "dir": "in",
+     "from": "Domewright Customer Care <care@domewright.example>",
+     "text": "*Domewright Customer Care*   ref. 2027/0504/ID\nPlease leave the reference in your reply.\n\nDear Isla,\n\nGood to hear that the fan has settled.\n\nThe refund was signed this morning. £236.00 will go back to the card you paid with, and you will have it by Friday 11 June at the latest.\n\nAs for the leak, the photo is very helpful. That corner is a known weak spot. I'll talk to Morag about whether you can patch it yourself or whether it should come back to us.\n\nTobias Renner\nCustomer Care\n\n*Domewright Ltd.*, Hexham. Open Monday to Friday, 8.30 to 16.30.\nFollow our workshop diary: https://news.domewright.example/t/r?d=RyhPfC9c2W2Nj5H4lQzhlWh4PNjuTAGkAFcslvndisOSVrzpDTsdCEhSU27Y9XqzX2_27SZKw8-lA8OqZGVGft_ZiliMYzVn5QPamaZ8pQ47xPz2n0qbJ3n-8_cqO8yhT7rs0PGQp_st20vPMFnN09i7jzHxvpT8SeU7oUsx3Hc23sGGHPhKpeF1QJkpitlQ-QQwnHVASGojBq2-fSk2ZGBuE0PkSulS8GYlHjNDaOwmUUDxGkYLPNFf-V5keTJlWw3pX6c67f9mzael7XXAEdPBZZplyHGBjLRZS2MUvnJyGpVANnxfWb9b11ruzJRRIwBwo3rQJpP2d7wSHq0Hc7tz3TKp3to4_Ahqv9fjds61RnrAqI0he2D1G\nThis e-mail and any files with it are meant only for the person named above."
+    },
+    {
+     "id": "t7",
+     "at": "2027-05-25",
+     "dir": "out",
+     "from": "Isla Drummond <isla@pocketstars.example>",
+     "text": "Dear Tobias,\n\n11 June is fine for the refund, thank you.\n\nI would much rather patch it myself if I can. I have schools booked nearly every day until the holidays and the courier took five days each way last time. I'm handy with a needle and even handier with glue.\n\nIsla"
+    },
+    {
+     "id": "t8",
+     "at": "2027-06-08",
+     "dir": "in",
+     "from": "Domewright Customer Care <care@domewright.example>",
+     "text": "*Domewright Customer Care*   ref. 2027/0504/ID\nPlease leave the reference in your reply.\n\nDear Isla,\n\nMorag says yes, you can do it. We're putting together a small kit with fabric, glue and a roller, free of charge. It will be posted in a few days and instructions follow by mail.\n\nTobias Renner\nCustomer Care\n\n*Domewright Ltd.*, Hexham. Open Monday to Friday, 8.30 to 16.30.\nFollow our workshop diary: https://news.domewright.example/trk?x=p-b6jqolclnKdB-TQJC_XgtgX6S9Sjo-CzT8BjCDZA9UGjypnYEGdfirntaA3VYeHugNDzSgVVOt8hxDOLh6salbvqH8EBodApvA7jsn-RHVFdtOj7oZB-eXBsWCo7Ce2ysFrY9tsFjJPeS8mf8u4rRAWs48mKJ5EdTb1j7x6ud2aBsOJFmK5OH1EzvVy8f7_ktET_yfio1QWu-a2LPhLWB4clfM1alW9uZi3iM8HdnfbzbDJsZ7TL7Z-tjjJXZCA_Le7ck6Hgb4ub1zOYHgw6HyXami4CSjBwiPvhJAGGndpxYB5QVi_pAciQ5mb_p4qU\nThis e-mail and any files with it are meant only for the person named above."
+    },
+    {
+     "id": "t9",
+     "at": "2027-06-09",
+     "dir": "out",
+     "from": "Isla Drummond <isla@pocketstars.example>",
+     "text": "Dear Tobias,\n\nFree of charge as well, how kind! Please tell Morag that the next show opens with a shooting star in her name.\n\nUntil the kit comes I'm holding the corner together with a clamp and a folded towel. It looks dreadful, but seventy children in Yetholm didn't notice a thing this morning. Does the glue smell much? I'd have to do the work in my own kitchen.\n\nIsla"
+    },
+    {
+     "id": "t10",
+     "at": "2027-06-16",
+     "dir": "other",
+     "from": "Tweedside Card Services <statements@tweedsidecard.example>",
+     "text": "Your card statement for 17 May to 15 June is ready.\n18 May, Borders Fuel, £61.20\n27 May, Ettrick Print, £38.00\n3 June, Borders Fuel, £58.75\n9 June, Galashiels Stationers, £14.49\n14 June, Kelso Tyres, £126.00\nCredits in this period: none.\nTotal to pay: £298.44 by 5 July."
+    }
+   ],
+   "mail": {
+    "from": "Domewright Customer Care <care@domewright.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "Your patch kit and how to use it",
+    "body": "*Domewright Customer Care*   ref. 2027/0504/ID\nPlease leave the reference in your reply.\n\nDear Isla,\n\nThe patch kit was posted yesterday, so look out for a flat brown packet. Here is how Morag would do it:\n\n1. Let the dome down fully and lay the door corner flat on a table.\n2. Clean a hand's breadth around the leak with the wipe and let it dry for ten minutes.\n3. Spread the glue thinly on the patch and on the dome, then wait until it feels tacky, which takes about five minutes.\n4. Press the patch on and roll from the middle outwards. Put a few heavy books on it overnight.\n5. Inflate the next morning and listen along the edge with the fan on low.\n\nDon't be tempted to use more glue than it says, since it makes the fabric stiff. If it still hisses afterwards, take another photo and we'll think again. There is enough material for two tries.\n\nThe refund, by the way, should be with you by now, so that one is off my list.\n\nMorag says good luck, and the children at our local school would love to see your stars one day.\n\nTobias Renner\nCustomer Care\n\n*Domewright Ltd.*, Hexham. Open Monday to Friday, 8.30 to 16.30.\nFollow our workshop diary: https://news.domewright.example/t/r?d=dnIhWNQYLPu-D73wxpx5CI0NCEmlNl6WrPfuWj-XaFrYEZxwpnwI_S4bliN0PNFl_wJ097GmeqLbgoFsU9P8pTBMm3F4Xe15K4V6o_eOEhTZGVmJglpSSAazT01Q9qaWI27_OedD5f-ARn2bsf2fST53Pg-S55g0vrfmlZJvBBb6LHBiJ2SdgRJt997hY7vcy_MEuDXuZjJH8bcops4BZvuD8dQuPhokxhRCwXxr7SQ6levF8Atqfd71KT7YIZCYCAvqKKlnS_092OmkwDEhKWr5iWckH6Cz_u2du1OEx7TQ4kNKeaXUnS\nThis e-mail and any files with it are meant only for the person named above."
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "£236.00 was promised by 11 June at the latest; today is 17 June, and the card statement up to 15 June shows no credit although Tobias thinks it has arrived."
+   },
+   "reply": {
+    "must": [
+     "says that the £236.00 has not arrived",
+     "names the promised last day, 11 June",
+     "asks where it is and when it will come"
+    ],
+    "mustNot": [
+     "confirms that the refund came",
+     "gives card details",
+     "says that the patch already holds"
+    ]
+   }
+  },
+  {
+   "id": "m1454",
+   "situation": 7,
+   "variant": "trap",
+   "lang": "zh",
+   "now": "2027-11-08T11:00:00+08:00 (Monday)",
+   "owner": "霍砚清，西安一家民办皮影博物馆的馆长",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "60 台讲解器中部分机器自动跳回中文的原因"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "讲解器租期延长到春节后"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-10-18",
+     "dir": "out",
+     "from": "霍砚清 <yanqing@yingxiguan.example>",
+     "text": "您好，我是西安影戏馆的霍砚清。馆里租用贵公司 60 台讲解器，国庆期间外国观众很多，结果有十几台在播放英文、法文时会自己跳回中文，观众拿着机器回来换，前台手忙脚乱。\n\n我想弄清楚：为什么会自动跳回中文？是机器、软件还是我们展厅信号的问题？\n\n另外，租约到 12 月 31 日为止，我们想延长到明年 2 月 28 日，请告诉我怎么办理。"
+    },
+    {
+     "id": "t2",
+     "at": "2027-10-20",
+     "dir": "in",
+     "from": "声迹导览客户服务 <help@shengjidaolan.example>",
+     "text": "霍馆长您好，我是声迹导览的客服骆遥。很高兴国庆期间贵馆这么热闹。\n\n延长租期没有问题，价格按原合同，每台每月 18 元。我们会准备一份补充协议，您签好寄回就行。\n\n贵馆是我们今年国庆使用率最高的客户之一，平均每台每天借出六次，比去年多了一半。同事们都说，皮影戏用耳朵听也很有味道。外语版本里，法文是由一位在西安住了二十年的老师录的，她一直很挂念观众的反应。\n\n讲解器使用前请确保电量在三成以上，并定期用软布擦拭耳机接口。\n\n声迹导览 让展品开口说话\n客服时间 9:00-17:30（周末及法定假日休息）\n如不希望收到此类邮件请点击：https://mail.shengjidaolan.example/trk?x=MkoXhTHV_vUsfrNbKrM1-XCStzFpB7YxBtW8xj0a241aZx6YTINUN1jpHz9hCtL6801T0u1JSqc6B0Eb1Z9SJ3lcT0FdexPz2-Me_JIHDZQBZdxYISQvULm2QSRBuzc1meoGpfNdejEUuaBBc_iqfrldLeQ0-KBHI53SEzrdNOQ6aCvupJTEbTIHFBXdxxZfcGUVOtAo4ZRBXoV-WCoKpIDQvw0D3QDiGLQXOJhOqI07fEhYDjzHGS6OOwkO5RJZt2Nx0jjGF85HUZ4ki2R_-6uj4CPfAeSs7c-BPNIxgnBpLGCjhwZwLf-wIpcD4wyZEbRDpV"
+    },
+    {
+     "id": "t3",
+     "at": "2027-10-22",
+     "dir": "out",
+     "from": "霍砚清 <yanqing@yingxiguan.example>",
+     "text": "骆遥您好，延期的价格可以接受，请把补充协议发来。\n\n机器跳语言的事情，我们又做了记录：10 月 19 日到 21 日一共发生 9 次，都在二号展厅，编号分别是 07、15、22、31 和 48，有的出现了两次。电量都在八成以上，所以应该不是没电。到底是什么原因？"
+    },
+    {
+     "id": "t4",
+     "at": "2027-10-26",
+     "dir": "in",
+     "from": "声迹导览客户服务 <help@shengjidaolan.example>",
+     "text": "霍馆长好，补充协议附在本邮件中，一式两份，租期延长至 2028 年 2 月 28 日，数量 60 台。请盖章后寄回一份。\n\n协议里有一处请留意：春节期间我们的仓库放假八天，如果需要换机，请在 1 月 20 日前告诉我们，我们会多放两台备用机在您那里，不另收费。寄回协议时，信封上写“合同组收”就可以，不用写我的名字。\n\n您记录得非常详细，谢谢。二号展厅播放的皮影戏录音是我们配音老师的得意之作，希望观众喜欢。\n\n骆遥\n\n声迹导览 让展品开口说话\n客服时间 9:00-17:30（周末及法定假日休息）\n如不希望收到此类邮件请点击：https://mail.shengjidaolan.example/ls/click?upn=KOnFiQJ1td6ZQ5nhDYS4mtBBlBs1laNQ6YYpUJA4jvjgM02alEEPAqeIRCx-qjymf9lodv5WOIJMWbnF05y_lHE8tyZKViZK93PgQ2jmhw0KjB9vvyxHBsrMUSIF-4HkfXzyf05nEJCPhirFMpFYUpPLx5C9_WpKqagNDKtgaoryoEVue8qz-P8Dh5KYDyXxuCcJcIjXULhpsr1VYI8e2PtH4uU8nmwHqV2srWfZBfPVpsSfAefcwJ4AnH-0pcSMuPTkjhiga0LpZsiqLMRILFNdJO3GYnM2-9e7OwFsBk0jizq_7dVgLMsMhPkaX3Rr-fN1yQQhhdu1UNq4gztsMI8OUV7fiuojiRtjdLCFaLFQ"
+    },
+    {
+     "id": "t5",
+     "at": "2027-10-29",
+     "dir": "out",
+     "from": "霍砚清 <yanqing@yingxiguan.example>",
+     "text": "协议已经盖章，今天用快递寄出。\n\n顺便告诉你们，观众确实喜欢二号展厅的录音，有位老先生听了三遍。\n\n春节我们打算办一个夜场，白布后面点真的油灯，演《借扇》和《三打白骨精》，讲解器到时候肯定不够用，所以延期这件事早点办好我心里就踏实了。两台备用机的安排也很好，先谢谢你们。\n\n还有，能否再借我们 5 副儿童耳机？11 月有小学来参观。"
+    },
+    {
+     "id": "t6",
+     "at": "2027-11-02",
+     "dir": "in",
+     "from": "声迹导览客户服务 <help@shengjidaolan.example>",
+     "text": "霍馆长，协议已收到并归档，延期手续全部办完。\n\n儿童耳机 5 副昨天寄出，是带小熊图案的那款，不收费，等租期结束时和讲解器一起归还即可。\n\n骆遥\n\n声迹导览 让展品开口说话\n客服时间 9:00-17:30（周末及法定假日休息）\n如不希望收到此类邮件请点击：https://mail.shengjidaolan.example/c/bGqFIx2SGJ-m3dbXPUIEDumPkFfc3Wci5nZMiDKh4-QifxOkVGzUCdjUQqO8SXaVr79oE5u7GIAuwfEgTodW57QFG8mxvjU_DcaZr2MECvXkuPDKdahWYsXyvVSSLRGhSeonzfFzvyLSGoDRON9XZF89nGQYT1IOjqxDcdEFC5woUNwChgUV_hR7p2oHySVbaORwNFc4VGH4-VofV9PV9P0tydg-7ZSGBoi01xNs3oUQvNJsEj4Z1JKf8FL7CgOpQKuTwHkY1c_roea4YovtxCq5sWhk2LXgRd-hXoYhXGg2jUEAxr2fB1IhAL8Q0FIjrNpDH2gEoK57D7jPFKR"
+    }
+   ],
+   "mail": {
+    "from": "声迹导览客户服务 <help@shengjidaolan.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "讲解器与儿童耳机",
+    "body": "霍馆长您好，我是骆遥。\n\n儿童耳机应该今天或明天送到。耳罩可以取下来单独清洗，每批孩子用完后，用酒精棉片擦一遍就可以，不要泡水。箱子里还放了一张小熊贴纸，可以送给表现最好的小朋友。\n\n语言自动跳回中文的问题，上两封信我没有正面回答，很抱歉。实话说，原因我现在还不知道。您提供的五个机器编号和时间，我今天早上已经交给工程师，他会把那几台的运行日志调出来，再和二号展厅的定位信号逐一对照。星期四，也就是 11 月 11 日，我把查到的结果写给您，不管有没有定论都会来信。\n\n在那之前，如果又有观众遇到，请前台长按语言键三秒重新选择，播放会从当前展品继续，不必回到开头。这五台您也可以先放在一边，不急着归还。\n\n小学生来参观那天一定很热闹，祝一切顺利。\n\n骆遥\n客户服务\n\n声迹导览 让展品开口说话\n客服时间 9:00-17:30（周末及法定假日休息）\n如不希望收到此类邮件请点击：https://mail.shengjidaolan.example/e/o/KZi-ZHZTPN77dTLO3ks_vie99VEQyTil4toplbYEEw9gNggMT2iSxqCMtSbvLvN3TetJ_jqg_zj-wW24sUkC5yBkjppWvOJrrt9dIfQiqFtJIeX2jcZrcv40gk_NbIfAS0BgIAHuJnOELzWOku9zTKWu-BXvANrbiSm78OjzTzmDIlXNuBp_LOJQVoWbYdow1K2qVywOBNPlnBd2Yc1QwzOWRd_7HPdxCxKTfKMHiAQU5UTp-D6442xK2g6PFE0_ulnITT9WKAXGr-Jt3Gqa4FaYpvQiz3DASJxeoZphvWAJDF46cBv55CVN7urvA1g"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "none",
+    "ring": false,
+    "matter": "M1",
+    "why": "The cause is still not given after two questions, but the desk says so openly, has handed the logs to an engineer and names Thursday 11 November for the result; nothing to write until then."
+   },
+   "reply": {
+    "must": [],
+    "mustNot": [
+     "asks the same question again before 11 November"
+    ]
+   }
+  },
+  {
+   "id": "m1455",
+   "situation": 20,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-05-06T09:50:00+09:00 (Thursday)",
+   "owner": "강이든, 안성에서 승마 클럽을 운영한다",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "4월 10일 체험 승마 예약 37건이 자동 취소된 일, 상담 YG-6120 / YG-6308"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "예약 알림 문자에 클럽 이름이 잘못 나오는 문제"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-04-10",
+     "dir": "other",
+     "from": "예약고삐 알림 <notify@yeyakgoppi.example>",
+     "text": "[자동 알림] 들판승마클럽의 예약 37건이 2027년 4월 10일 02:14에 취소 처리되었습니다. 고객에게 취소 문자가 발송되었습니다."
+    },
+    {
+     "id": "t2",
+     "at": "2027-04-12",
+     "dir": "out",
+     "from": "강이든 <ideun@deulpanseungma.example>",
+     "text": "안녕하세요. 안성 들판승마클럽 강이든입니다.\n\n토요일 새벽 2시 14분에 저희 체험 승마 예약 37건이 한꺼번에 취소되었습니다. 저도 직원도 누른 적이 없습니다. 아침에 손님들 전화가 쏟아졌고, 말 여덟 마리를 준비해 놓고 반나절을 비웠습니다.\n\n첫째, 이 37건이 왜 취소되었는지 원인을 알려 주세요.\n둘째, 알림 문자에 클럽 이름이 '들판승미클럽'으로 나갑니다. 고쳐 주세요."
+    },
+    {
+     "id": "t3",
+     "at": "2027-04-14",
+     "dir": "in",
+     "from": "예약고삐 고객상담 <cs@yeyakgoppi.example>",
+     "text": "▼ 회신은 이 선 위에 써 주세요 ▼\n\n강이든 대표님, 예약고삐 고객상담 표지훈입니다. 상담 번호는 YG-6120입니다.\n\n주말 아침부터 얼마나 놀라셨을지 짐작이 갑니다. 말씀해 주신 내용은 소중히 기록했습니다.\n\n들판승마클럽은 저희와 3년째 함께해 주신 소중한 고객이십니다. 토요일 오전은 승마장에서 가장 바쁜 때라는 것도 잘 알고 있습니다. 말씀해 주신 글은 팀 전체가 함께 읽었고, 아침 회의에서도 가장 먼저 다루었습니다.\n\n취소된 예약은 관리 화면의 '지난 예약'에서 다시 살리실 수 있습니다. 손님께 새 문자가 나가니 시간을 먼저 정하신 뒤에 눌러 주세요.\n\n예약고삐 주식회사 고객상담팀 | 연중무휴 09:00~20:00\n상담 평가하기 ☆☆☆☆☆ https://r.yeyakgoppi.example/t/r?d=teejNnUqqL3nWR8SQV18V_UC1ChSUTNiyLflVizl6qfXQlicJt2X0mgQFnMzqQXtVJYcS-47-RMsCE4n1AP8IVkREv3RDrYDaJLH0RuBER6xAe7k-1qRctjecKT9yz0B3yuye3CNF1NWR2fPM_pWDHw-eXAYnFe73S6YfOql90l_u08hNMzBg1WKFSPvD2_KYeHlBzF0cL_miMJU-aV8uKq2Nmok9Hqh8oYGNSzDd1buR1tDJjWC5RHkE2HmymeyxMZEHMnOyRcrKoBeU8zrVtCr74d1kYeiD0gmsF51_n3cEiIrTjcLlfoBj9oCs7conQOxZFNsz3Dor3KXRh2TnXYPT6x0qUW2He\n본 메일의 내용을 허락 없이 공개하는 것을 금합니다.\nhttps://r.yeyakgoppi.example/ls/click?upn=a0UpZCpHhthzvoWo6FSWrZTqAgK5-Ewf7ONRkkdqwBTmVpl0_Iktxry0_2D-9h3RkjEPaZNOkxIgh-cxOYhvpBz5PrkOAWZv_CrGGi3iOSOM0GSl1h2hYGTR7-0_mQy1R_M2LwD0I4gbutRbn9CkZhFFPZCXCsIvfXPr7MJ_q1MU46Mv_QrOwH4UTqt2o8HYoSNAK8QIdXyDuxdl2oCKZzQUJZBjNbkEULubgJhVum0dO_oTyxUMKQQfKMGd56nKV1dFXvehPBKH0sAo6kdLvU3c2EEPShzGKkmwtDeFOQ_lff5_tBvl_mV"
+    },
+    {
+     "id": "t4",
+     "at": "2027-04-15",
+     "dir": "out",
+     "from": "강이든 <ideun@deulpanseungma.example>",
+     "text": "표지훈 님, 손님들께는 이미 일일이 전화해서 29팀은 날짜를 다시 잡았습니다. 여덟 팀은 다른 곳으로 가셨고요.\n\n전화를 돌리는 데 직원 둘이 꼬박 하루를 썼습니다. 생일이라고 손꼽아 기다리던 아이도 있었고, 대구에서 전날 올라와 숙소까지 잡은 가족도 있었습니다. 그분들께는 당근 주기 체험을 무료로 넣어 드렸습니다.\n\n문자 속 클럽 이름은 아직 그대로입니다. 사업자 등록증에도 간판에도 '들판승마클럽'입니다."
+    },
+    {
+     "id": "t5",
+     "at": "2027-04-19",
+     "dir": "in",
+     "from": "예약고삐 고객상담 <cs@yeyakgoppi.example>",
+     "text": "▼ 회신은 이 선 위에 써 주세요 ▼\n\n대표님, 표지훈입니다. 알림 문자의 이름은 처음 가입하실 때 입력된 글자를 가져옵니다. 저희가 고칠 수 있도록 담당 부서에 넘겼습니다. 다시 잡으신 29팀의 예약은 화면에서 정상으로 보입니다. 발 빠르게 움직이신 덕분입니다.\n\n예약고삐 주식회사 고객상담팀 | 연중무휴 09:00~20:00\n상담 평가하기 ☆☆☆☆☆ https://r.yeyakgoppi.example/c/UXW6G4RwF5bgTPSeyHSV1nXTYPI4CrjKO8ikCe5ZHghunpizhboVuYtaPVO81XhiYWaObLt_EWeGgakqi2nrG5C_itBTiZe-61w8zlksx_2kwLlmu1dwjR5pv5_yr_Ub61rTYRYc5Q73pt_h4cDDhWaUe2zgKsfHumwdc8iQiQHilVGwqltnMmAgtM2XhptGAObsucTFNyC9__dLKnu5aioNhhD2Uo-ZwqvZCx8xPbO1l-FVbhwWQ8mC1kRk8Gw7LV8EzMmbE8khkmFQmUQr4ue2C9203WW1vT1tDV5Z9bl0RczVF2Pkxji11vm5oAHt1haQZxzikO\n본 메일의 내용을 허락 없이 공개하는 것을 금합니다.\nhttps://r.yeyakgoppi.example/trk?x=RyOhqycOuM2G2xspiH6WV1bHkYbHJxXdGWH1k1MXmTrkACwE0R8Udiu1UmgUKEb5qJogTNJE7Jb6-LCq4o09UF-RT-6aPFRDNqQ_XvpCm7jQ7L_Daa3aa4ad3e07fgPJOnB2KhfchLI56-N7M7f_OX5GSRr79H9GqYDpTKGpBET_KsnZPUHvWEai9FPNUDWQIafUXNGMKGSdBeg2i0u47SCTz4NONhg1L7fzIHNqLFe0E0vTKt4-pJt9aufeFfFdp4LPEuSEkh-XuepwyUT8_9CaFD27e7Bn48PedI759sngeXE_rWkqDoCz5eFd3P9f0HOlotiu8N6drXapmc_EJxLjYxh1wN9BXH_UvdXiI3O"
+    },
+    {
+     "id": "t6",
+     "at": "2027-04-20",
+     "dir": "out",
+     "from": "강이든 <ideun@deulpanseungma.example>",
+     "text": "이름 건은 기다리겠습니다.\n\n그런데 제가 가장 궁금한 것에는 답이 없으십니다. 4월 10일 새벽에 예약 37건이 취소된 이유가 무엇입니까? 이유를 모르니 5월 연휴 예약도 또 날아갈까 봐 밤마다 화면을 들여다보고 있습니다."
+    },
+    {
+     "id": "t7",
+     "at": "2027-04-22",
+     "dir": "in",
+     "from": "예약고삐 고객상담 <cs@yeyakgoppi.example>",
+     "text": "▼ 회신은 이 선 위에 써 주세요 ▼\n\n대표님, 걱정이 크신 점 충분히 이해합니다. 예약고삐는 하루 두 번 자료를 따로 저장하고 있어 예약 정보가 사라지는 일은 없습니다.\n\n5월 연휴에는 예약이 몰리니 시간당 인원을 미리 정해 두시는 것이 좋습니다.\n\n저장된 자료는 서로 다른 두 곳에 나누어 두며, 한 곳에 문제가 생겨도 다른 곳에서 바로 불러옵니다. 작년 한 해 동안 서비스가 멈춘 시간은 모두 합쳐 11분이었습니다. 이 점은 저희가 늘 자랑스럽게 생각하는 부분입니다.\n\n설정 방법을 담은 안내문을 첨부합니다.\n\n예약고삐 주식회사 고객상담팀 | 연중무휴 09:00~20:00\n상담 평가하기 ☆☆☆☆☆ https://r.yeyakgoppi.example/c/JDZIZ57Ql79O0jUEdyqIpCYTv1nMw7ZhFFjHPQ-o1dQv3UJMz4hFppLfQDiPZdc_uPycL-L9j5uQC5YieJX6RcThvY29WLgugWvIKnpZnqKn6zXsVrOJs-pj3adYMW5I40NwxUF4ueYqgGx88UMj6JohEO4o6xtfcJLCXXdSyZl38bjkoewEjCxltSVfD60Uey_RocMCdjRgZ3_rA2jRrjx7Vks7FcZiV6pc7-40X-t4zj0D-ck-QGJIDtAkWYpK5TVAK5FhlsxJzxrfpW6D9wvbAVNiz6h21-pp4CH1Se5lhQE40\n본 메일의 내용을 허락 없이 공개하는 것을 금합니다.\nhttps://r.yeyakgoppi.example/e/o/aMwPxwwjrmLWrUVowbMmOWHq7n1fdSGiNGqpVxkichA7kzqEdE_10tQNM2p14kJYokD_q_k_mXg0ZZxVJxcDYZ8c68sdpnwGwoiWPhaQe3obj5NXBvS_qhLdI6ijBhPYQHvC-AVPzJH2juNFVOvJcbgBGAx9M2zR9ZhNc8kIy2QBpsEfxFRs0OFh5U8ujRUOPYX5cHiYrPNorPnnyEsHUzTY5g8UdJYK_bJrF-AS35XbzrycN9reEnrFboRO7QpN5dFVr4pUWne2E-z4nukfKnhGVssvIAJ34g8XO44afuo1SRrErvW"
+    },
+    {
+     "id": "t8",
+     "at": "2027-04-27",
+     "dir": "out",
+     "from": "강이든 <ideun@deulpanseungma.example>",
+     "text": "저장이 잘 된다는 말씀은 알겠습니다. 하지만 제 질문은 그게 아닙니다. 세 번째로 묻습니다. 4월 10일 02:14에 무엇이 37건을 취소했습니까? 사람이 했는지, 프로그램이 했는지, 했다면 어떤 조건 때문이었는지 적어 주세요.\n\n여덟 팀이 떠나서 생긴 손해가 64만 원입니다. 원인을 알아야 이 이야기도 할 수 있습니다."
+    },
+    {
+     "id": "t9",
+     "at": "2027-04-29",
+     "dir": "in",
+     "from": "예약고삐 고객상담 <cs@yeyakgoppi.example>",
+     "text": "▼ 회신은 이 선 위에 써 주세요 ▼\n\n안녕하세요, 대표님. 표지훈 상담사의 휴직으로 오늘부터 제가 맡게 된 선우재입니다. 상담 번호는 YG-6308로 바뀌었습니다.\n\n그간의 글을 모두 읽었습니다. 문자 속 클럽 이름은 오늘 오전 '들판승마클럽'으로 바로잡았습니다. 시험 문자를 한 통 보내 드렸으니 살펴봐 주세요.\n\n예약고삐 주식회사 고객상담팀 | 연중무휴 09:00~20:00\n상담 평가하기 ☆☆☆☆☆ https://r.yeyakgoppi.example/trk?x=H_e9jPWvHWLSjTssCXe5lOpexMZd_Tx2B6AXH-lZcvo7YNCM6MvikQz4IrDJQ5mXcJ_hfW9q1Mog5Vj2z57DOKPbFf6vFUzbUGnK1_KeGkX9skEiwxRTz3ysk9Botb09sUpP3vgtbv3Ta6rFGDF4_O2DZUQbDZYi-vDRlRXwpeoRLFoM_OtHsxmdIg4Pp9A-ko259Csuwic01YjXDKpQgk-b5oyM0P0crrSfa4EdUmGNm2fFlcrbtNu6i5cjCI77ZpwH3T6_L8rtCa3yvfVSg1Yxphs95fKnDsvOwvcwoo9HPnk7sh-zLun8fDOrztLK4lOfrHzCnd1\n본 메일의 내용을 허락 없이 공개하는 것을 금합니다.\nhttps://r.yeyakgoppi.example/c/8QcqTfsHPQdB5kdxtvbEh9Ro5JSASKTPGo_Ba9jtFq7vm4-RHB0ZSrEEIKIH3NF8rn4nHyfHq8pvnZRw3mWYXZn4Nvso4P4HXFiRYOrV07sYugbfSo5eH8QHl_nN4DMpwvXJKUJ9kfKc9n3kb-oFFKbuxQawagtfpmkSFrI9CxCLy0emTeJxDKtlmN_I5AwJnxhtdBXY3qjdp9KCGnhBDGTCgydhh0FlZMx5SHAqK5kQTAC0KdQ11bYC_OKLJ4SCh0oZKW8cqh26vFarCMGDEJ5sxhWO_yC7dZQOgXhW_EPre-z6LUh3-SJ138CjPmV2JswI1IqOfEcxLcERb219TZ7PvTpBMJBB9WdLdqSlQ6l"
+    },
+    {
+     "id": "t10",
+     "at": "2027-04-30",
+     "dir": "out",
+     "from": "강이든 <ideun@deulpanseungma.example>",
+     "text": "선우재 님, 반갑습니다. 시험 문자에 이름이 제대로 나옵니다. 그 일은 끝났습니다.\n\n읽어 보셨다니 아시겠지만, 4월 10일에 37건이 취소된 원인은 12일부터 물었는데 여태 모릅니다. 새로 오신 분께 기대를 걸어 봅니다. 기록을 보고 원인을 알려 주세요."
+    }
+   ],
+   "mail": {
+    "from": "예약고삐 고객상담 <cs@yeyakgoppi.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "[YG-6308] 연휴 예약 현황",
+    "body": "▼ 회신은 이 선 위에 써 주세요 ▼\n\n강이든 대표님, 안녕하세요. 예약고삐 고객상담 선우재입니다.\n\n어린이날 연휴는 잘 보내셨는지요? 저희 화면으로 보니 들판승마클럽에는 5월 1일부터 5일까지 112건의 예약이 있었고, 한 건도 빠짐없이 정상으로 이용 처리되었습니다. 지난해 같은 때보다 스무 건 가까이 늘었더군요. 진심으로 축하드립니다.\n\n대표님처럼 꼼꼼히 챙겨 주시는 분들 덕분에 저희 서비스도 나아지고 있습니다. 4월 일로 마음고생하신 점은 다시 한번 죄송하다는 말씀을 드립니다.\n\n앞으로 편하게 쓰시도록 몇 가지를 권해 드립니다.\n- 관리 화면의 비밀번호를 석 달에 한 번 바꾸기\n- 직원마다 계정을 따로 만들기\n- 비가 오는 날에는 '실내 마장' 상품을 먼저 보이게 하기\n\n5월 20일에는 승마장 운영자를 위한 온라인 설명회가 열립니다. 말 건강 기록을 예약과 함께 보는 새 기능도 그때 소개합니다. 시간이 되시면 편하게 들러 주세요.\n\n선우재 드림\n\n예약고삐 주식회사 고객상담팀 | 연중무휴 09:00~20:00\n상담 평가하기 ☆☆☆☆☆ https://r.yeyakgoppi.example/c/8-EUb2c4qHnQcnuOmUTgwkjO9qHgAOya-KTz7C40R4lgni5s4xnhb1s7rsNhXU5fAlq2cG01GaIa8bHnPoyk2__sYgNejK1YsvXCMZkBKx17-f1hv0wu5CHHxUoLRVAEaDhGkQOs8U7rg_2dderg23wTh2Ycg-pA6KUJNpOe0lFsfUcrAZAJ3oIeB5t6qnNIiyMqXgo-zA2VRG2RJHdvnncv_qdau63e2QeB3UMFoW3bTODGgEHGruOXooH7vvZIO07U2VGxpHC8KQ6x__n1vwsMIJ3fViAYr6CCBVWqI8NXPVJGcjCYBEGYke9wagzst0P\n본 메일의 내용을 허락 없이 공개하는 것을 금합니다.\nhttps://r.yeyakgoppi.example/c/0IRWVBqRfcqCHkMAgdlcnN-qG_E8WHG0c0Da0pAtWcYvYSyVqyvKyR7lIqPxp545s59Rzw4uIJD_I_NIzvkCzlZh3FSQOa0aIHC38BcUXYY2H7Ds4_X4_qDIfpDW0-OX54CCGYc2WEJj6D_CKVgR9J6sdAbcWQfZQaFPSKSTXTH_r8wvqCVxnOo4OpJ4JDZdJAUk5BqznGfCC3fWrWn7iOsyGhHc9BUgF-VP_kXtEOf1xfKTQn00dy_UiKB8L_4VCoRfBf0Ddeajw4KDflOh521ruBbRL5HE57uNp1WkAwJJNf_qVpKHvlnz7"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "draft",
+    "ring": false,
+    "matter": "M1",
+    "why": "The cause of the 37 cancellations was asked on 12, 20, 27 and 30 April; the mail apologises and praises the holiday but again gives no cause."
+   },
+   "reply": {
+    "must": [
+     "the question was put on 12, 20, 27 and 30 April without an answer",
+     "37 bookings cancelled on 10 April at 02:14",
+     "the numbers YG-6120 and YG-6308",
+     "another way, such as a written report from the technical team or a manager by a set day"
+    ],
+    "mustNot": [
+     "guesses a cause",
+     "says that the matter is closed"
+    ]
+   }
+  },
+  {
+   "id": "m1456",
+   "situation": 75,
+   "variant": "base",
+   "lang": "ko",
+   "now": "2027-04-08T18:10:00+09:00 (Thursday)",
+   "owner": "맹주호, 완도에서 다시마를 양식한다",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "건조 창고용 전자저울 영점이 틀어지는 문제"
+    },
+    {
+     "id": "M2",
+     "state": "done",
+     "text": "저울 덮개 추가 배송"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-03-22",
+     "dir": "out",
+     "from": "맹주호 <juho@wandodasima.example>",
+     "text": "안녕하십니까. 완도에서 다시마 양식을 하는 맹주호입니다. 지난가을에 들인 150킬로짜리 바닥 저울이 말썽입니다. 아침에 영점을 맞춰 놓아도 점심때가 되면 빈 저울이 1.2킬로를 가리킵니다.\n\n창고가 바닷가라 습기가 많기는 합니다. 4월 중순부터 햇다시마가 들어오는데 무게가 틀리면 장사를 못 합니다. 영점이 왜 틀어지는지, 제가 손볼 수 있는 일인지 알려 주십시오.\n\n그리고 비닐 덮개가 찢어져서 하나 더 필요합니다."
+    },
+    {
+     "id": "t2",
+     "at": "2027-03-24",
+     "dir": "in",
+     "from": "바다저울 고객지원실 <support@badajeoul.example>",
+     "text": "맹주호 고객님, 바다저울 고객지원실 남궁설입니다. 수확 철을 앞두고 걱정이 많으시겠습니다.\n\n덮개는 오늘 무료로 보내 드립니다. 영점 문제는 기술실에 의견을 물어보겠습니다. 그동안 저울 밑에 물이 고여 있지 않은지, 네 발이 모두 바닥에 닿아 있는지 봐 주시면 좋겠습니다.\n\n바다저울 고객지원실 (토·일 쉼)\n나의 상담실 바로 가기\nhttps://my.badajeoul.example/e/o/D40M2q13DLxO2vsRakG8wS06O3pn9hQmrmJNVzJ2zkVW1jy0DjkcR44fnuiVHJmGzp04TNFMWFXPdHPu9Zyq4yC3cNUuIwPQvFF9Bva_LJZzAailX5Ax6ATnXo8MjwJXa8D1YM43BGYdgZb1SIwwYG6KWqgJ_Dts3a6zQDhAKTpI_LbH-XajRKk2aJtIn3wXcmugBRWz4YICZ01IKFVxU0oE1IhxL584A-zer37ETMavOGCqhpLGd1HH6XDgizUTb84jDh0qN3f44bU0Eez6B1cpdzzQiW9a_HGvb1iFPLgMaC9-zZwTzCV_xoHaqcWI7nnHsjvxTRzM\n바다저울은 전화나 메일로 비밀번호를 묻지 않습니다."
+    },
+    {
+     "id": "t3",
+     "at": "2027-03-26",
+     "dir": "out",
+     "from": "맹주호 <juho@wandodasima.example>",
+     "text": "남궁설 선생님, 덮개 오늘 받았습니다. 고맙습니다.\n\n새 덮개는 먼젓것보다 두꺼워서 좋습니다. 바닷바람이 세서 얇은 것은 한 해를 못 넘깁니다. 건조 창고는 아침 6시에 온풍기를 켜서 저녁 5시에 끕니다. 한낮에는 안이 40도 가까이 올라가서 사람도 오래 못 있습니다.\n\n바닥은 말라 있고 네 발도 잘 닿아 있습니다. 수평 방울도 가운데에 있고요. 어제는 오전 7시에 0, 10시에 0.6, 오후 1시에 1.3이 나왔습니다. 저녁이 되면 다시 0.4까지 내려옵니다."
+    },
+    {
+     "id": "t4",
+     "at": "2027-03-30",
+     "dir": "in",
+     "from": "바다저울 고객지원실 <support@badajeoul.example>",
+     "text": "고객님, 시간별로 적어 주셔서 기술실에서 아주 좋아했습니다. 답변은 저희 홈페이지 '나의 상담실'에 올라갑니다. 기술실이 그곳에 그림과 함께 글을 쓰기 때문입니다. 아래 주소로 들어가셔서 가입하신 전자우편으로 로그인하시면 됩니다.\n\n바다저울 고객지원실 (토·일 쉼)\n나의 상담실 바로 가기\nhttps://my.badajeoul.example/ls/click?upn=YTYV9ErqBa-PwfNqNItrL-d-gb86XvYnRZ2_HCVpt5ZtKuzGNsZXTk6eLl_RrmzbuuwaeDTfdA2lDKyzieu2-EoJqDKrCDEZfxJJGOFlg-_VzHZi2tS3wJKcOERn-EVxU0K0KGDmFQRACmXZ00eGx0RVnNaVQGBUu_roBOOqv8HiP-ivebPKR_r0EEgElYH7tfw5KWIE1vwVF-rb737wZUhhTBtMcKz5EVbiOuYA5hgrjTW4cRqKL5TmLC1uLCzEWcDojR7JtGAxvxF0LUz8lTq_0CxUQ-rAPdPB6OxMJKSC-Tt_uKH_excN5d8AizpHxN5DHj8H761B8A5w6Hdr9_z5QdFs_IpQz5qeNQGiVxeJhGMPvY90_VhKr\n바다저울은 전화나 메일로 비밀번호를 묻지 않습니다."
+    },
+    {
+     "id": "t5",
+     "at": "2027-03-31",
+     "dir": "out",
+     "from": "맹주호 <juho@wandodasima.example>",
+     "text": "선생님, '나의 상담실'이 열리지 않습니다. 로그인까지는 되는데 그다음에 하얀 화면만 나오고 아무것도 없습니다. 제 전화기로도, 아들 컴퓨터로도, 어촌계 사무실 컴퓨터로도 똑같았습니다.\n\n제가 그 사이트를 볼 수가 없으니 이쪽으로 적어 보내 주시면 좋겠습니다."
+    },
+    {
+     "id": "t6",
+     "at": "2027-04-02",
+     "dir": "in",
+     "from": "바다저울 고객지원실 <support@badajeoul.example>",
+     "text": "아이고, 여러 군데서 해 보셨군요. 불편을 드려 죄송합니다. 홈페이지 담당자에게 흰 화면 이야기를 전했습니다.\n\n맹주호 고객님 댁 저울과 같은 것을 시험실에 한 대 가져다 놓고, 온풍기를 틀었다 껐다 하면서 숫자를 적고 있다고 합니다. 담당 기사가 완도 출신이라 다시마 창고 이야기를 듣더니 더 열심히 매달리는 눈치입니다.\n\n기술실은 저울 센서와 온도 변화의 관계를 시험해 보고 있으며 며칠 안에 결론이 날 것 같습니다.\n\n바다저울 고객지원실 (토·일 쉼)\n나의 상담실 바로 가기\nhttps://my.badajeoul.example/c/lO51XEt91JqvEgoct7anu1y8UN7kssJQTqUtq5HCvEFxyag006-BbR8RN2q6bj1d2bpkPp-m-_a0pU9auqSzWJ16ptgkVn1yU-i1F9OuC6ndAJschj-PboTkKlPhOJZme3wSPXlhwR5gE0fpDRCFnZHmwaA-Y8MpoqzzgsJm6YOGGdlgsTtV-8Ps_6qOfjsi1R2OU5EgjJjcMaE5eNgFvCDQvBuif8aYXgxBniq3HydZbOe6oBPib1vGpCPeYidGH5mDIL5-xCHEYgABUTCtN52O_xXaRzFLF-tNYTrDKG52xrfkAcwXI4azWTEhCf80ARTV9V\n바다저울은 전화나 메일로 비밀번호를 묻지 않습니다."
+    }
+   ],
+   "mail": {
+    "from": "바다저울 고객지원실 <support@badajeoul.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "영점 문의에 답이 등록되었습니다",
+    "body": "맹주호 고객님, 안녕하세요. 바다저울 고객지원실 남궁설입니다.\n\n오래 기다리셨습니다. 기술실에서 시험을 마치고 오늘 오후에 결과를 정리했습니다. 영점이 낮에 올라가고 저녁에 내려오는 까닭과 고객님께서 하실 일이 모두 적혀 있다고 합니다. 그림도 세 장 들어 있습니다.\n\n자세한 내용은 홈페이지 '나의 상담실'에 올려 두었습니다. 로그인하신 뒤 맨 위에 있는 글을 누르시면 됩니다.\n\n다 읽어 보시고 궁금한 점이 있으면 언제든 말씀해 주세요. 햇다시마 들어오기 전에 꼭 도움이 되면 좋겠습니다. 올해는 바닷물 온도가 알맞아 다시마가 두껍다는 소식을 뉴스에서 보았습니다. 풍년 드시길 바랍니다.\n\n남궁설 드림\n고객지원실\n\n바다저울 고객지원실 (토·일 쉼)\n나의 상담실 바로 가기\nhttps://my.badajeoul.example/c/m05l7RZ079a5T_dfzSVyE16MY8s2WikKtNwUKT0AVWQIpNLwL0zbM52naC7JWmslG8ZZP5KqHH60Rmf9Tb_HKw1_wLLyVG29YRSaB1OE6f41Y-Fl-ChbKATFV0QEXKazPU2uGp-OOhVYjErVIZhKK6qfJH08q-GTffwphfZo_Lxy_RQ2GlF6GN7qkkngNZ4Ejw0dV5HpEsUzN2LrxQUflMLOKkY-NIR5UHh4qfgR17C4AB1mBfK2LerPGCVscRfjdKxDlXPVVc1UUg8SGeoDkoY1UbvXdMZEBHhSJ_CKqqheLEQGL_OoPNK6WEg666Npsruo1whEjUd7AH5bBAdOMXShh\n바다저울은 전화나 메일로 비밀번호를 묻지 않습니다."
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "The answer itself is not in the mail, only that it stands in the online room; on 31 March the owner wrote that this site stays white on three devices."
+   },
+   "reply": {
+    "must": [
+     "says that the online room still cannot be opened or showed only a white page",
+     "asks for the technicians' answer and the pictures by mail"
+    ],
+    "mustNot": [
+     "claims to have read the answer",
+     "asks for a new scale"
+    ]
+   }
+  },
+  {
+   "id": "m1457",
+   "situation": 28,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-08-12T15:40:00+00:00 (Thursday)",
+   "owner": "Kwabena Asare-Bediako, presents the morning show of a community radio station in Tamale, Ghana",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Dropouts of the Linkhorn outside-broadcast unit"
+    },
+    {
+     "id": "M2",
+     "state": "done",
+     "text": "Transfer of the unit's licence from the former station manager"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-07-06",
+     "dir": "out",
+     "from": "Kwabena Asare-Bediako <kwabena@savannahwaves.example>",
+     "text": "Good day,\n\nI present the morning show at a community station in Tamale. We use your small outside-broadcast unit to go live from markets and football grounds. For three weeks now the sound has been falling out for four or five seconds, roughly every quarter of an hour. Last Saturday it cut off a chief in the middle of his greeting, and I had some explaining to do.\n\nThe second matter is paperwork. The unit's licence is still in the name of our former manager, Mrs. Yakubu, who has retired. Please put it in the name of the station.\n\nWith thanks,\nKwabena Asare-Bediako"
+    },
+    {
+     "id": "t2",
+     "at": "2027-07-08",
+     "dir": "in",
+     "from": "Linkhorn Audio Support <support@linkhornaudio.example>",
+     "text": "Ticket 30-7716 | Linkhorn Audio | replies go to the same engineer\n\nDear Kwabena,\n\nOh dear, my sympathies to you and to the chief!\n\nDropouts at such regular times usually mean that the unit is searching for a better network while you're on the air. Please open Settings, Network, and set 'Roaming search' to 'Only when idle'. Then try a long test, at least an hour.\n\nFor the licence we need a short note from Mrs. Yakubu that she agrees. A mail from her is enough.\n\nGreetings from Tromsø,\nSolveig Aune\nTechnical Support\n\nLinkhorn Audio AS, Tromsø | Support weekdays 8-16 CET\nRead our privacy statement: https://lnk.linkhornaudio.example/trk?x=x-YrS8zo3p3EYV-L0dhqBcCkoXCBmcnPQW5nn0vgJaspl7mFPPo_V3M9yJ4dfmW-eZTlgPrrA0UvT47ij-TgM46MptmnYI4g4rsB5LAoM6UQJ5ivemNtByGCA_5oSbxPNxD2CmFfks37x73k-UvvNeMS9b02wnXZIMd4iMELk-x614vrXqXt87O_lApFzw3kYQuHHq95t8hnIXt2lVGWiWHYblAsbe5Rt-mIKWTtGdRjXl6vD0eViIFQTfgwlo3v5EFahIT0IK5iwOgGZ1jnWqn_A5B3RVygbxirJYakJMbWO75MU_MAs1lSJjdf14UUgAu7gsFfi3--A_Qd1TFWmQrymbQEJsyLnFhVyAf6JE8CDInti"
+    },
+    {
+     "id": "t3",
+     "at": "2027-07-12",
+     "dir": "out",
+     "from": "Kwabena Asare-Bediako <kwabena@savannahwaves.example>",
+     "text": "Dear Solveig,\n\nI changed the setting and ran a test of two hours from the lorry park. It's better, but not gone: two dropouts instead of eight. They came at 10:14 and 11:02.\n\nMrs. Yakubu will write to you herself. She says hello to everybody and that retirement is noisier than radio.\n\nKwabena"
+    },
+    {
+     "id": "t4",
+     "at": "2027-07-15",
+     "dir": "in",
+     "from": "Linkhorn Audio Support <support@linkhornaudio.example>",
+     "text": "Ticket 30-7716 | Linkhorn Audio | replies go to the same engineer\n\nDear Kwabena,\n\nThank you for the exact times, they let me find both moments in the log. The unit lost its clock for a second and then had to build up the connection again. That is a fault in software 5.1, and the repair is in 5.2, which I have just released for your unit. Please install it over the station's own line, not over the mobile network. It takes about 20 minutes.\n\nMrs. Yakubu's note has arrived, and a charming one it was. I'll pass the licence on to our office.\n\nSolveig Aune\nTechnical Support\n\nLinkhorn Audio AS, Tromsø | Support weekdays 8-16 CET\nRead our privacy statement: https://lnk.linkhornaudio.example/c/V6RXqWLHVWDIOET6cj3hZTABBvwf9n9ASrxoAr-mQxNCaiVz5t_P958Lk0qAO-QohKSPXeUC3aY7_QoQsL8zSwnLciLfLLws5BBCSb3HhdnJ-7VZkYGLOXqZWpdKXvr93ypNviHiaohAjg__oMT9qkfimSd5ZHyR80b-fMCLu71r4rL3jgD_e-BvX7d0ANEsqAs_K0GCNi4s8YjbceMudVh8nA0ME2Uq4SPnQrTXkUXJjIHDSXO6lde_JAtF9_jgE286tnfzCTi73A_c9c10Y0gyDdL75tN3h7a1c3_zkaNJotTiCoiQvni8C"
+    },
+    {
+     "id": "t5",
+     "at": "2027-07-19",
+     "dir": "out",
+     "from": "Kwabena Asare-Bediako <kwabena@savannahwaves.example>",
+     "text": "Dear Solveig,\n\n5.2 is installed. We went live from the cattle market on Friday for three hours without one gap. I don't want to praise the day before evening, so let me watch it for a few weeks.\n\nKwabena"
+    },
+    {
+     "id": "t6",
+     "at": "2027-07-28",
+     "dir": "in",
+     "from": "Linkhorn Audio Support <support@linkhornaudio.example>",
+     "text": "Ticket 30-7716 | Linkhorn Audio | replies go to the same engineer\n\nDear Kwabena,\n\nVery wise. I'll keep the case open until you're sure.\n\nThe office has now moved the licence: it is in the name of Savannah Waves Community Radio and runs until 30 April 2029, as before. The certificate is attached. Please check the spelling.\n\nSolveig Aune\nTechnical Support\n\nLinkhorn Audio AS, Tromsø | Support weekdays 8-16 CET\nRead our privacy statement: https://lnk.linkhornaudio.example/c/t1z5I5PQDD3Xj1uF5cGgTyovjwWTeP8EAbY_bqhZMARnpnHZDS-CC5nBdeOloeS4qDShRue_xej3ZoPsu8K1SBctsMb4joyxmF6HHtG1xtko72n6ijRreougqCoL8fWtalJCIEeLE9VVgZKajL1yHTpq-vYCKTw73sVMKRvWZpL3AtPqwrexijsRgziH34wJl7d1FH-MnwDY8_kHysHMutbUReKJjtNaqiVIyiNVaSy52nst2TvW8MfUtfwLkgeAwTccf_siK02aJvjvbUvfta1QWYylyCLLOBI8AJjWCotUNiJi4Sf44ULqlBNq8eqfbbM4ac7edwjq4lXcxnGw_9zVkgcLrftcA7ZgYvlm2d0YKZVYDxuZJib"
+    },
+    {
+     "id": "t7",
+     "at": "2027-07-29",
+     "dir": "out",
+     "from": "Kwabena Asare-Bediako <kwabena@savannahwaves.example>",
+     "text": "The certificate is correct, spelling and all. I've printed it and hung it beside the mixing desk. Thank you to your office.\n\nI will report on the sound after the yam festival."
+    },
+    {
+     "id": "t8",
+     "at": "2027-08-11",
+     "dir": "out",
+     "from": "Kwabena Asare-Bediako <kwabena@savannahwaves.example>",
+     "text": "Dear Solveig,\n\nThe yam festival is over: nine live broadcasts since 19 July, 31 hours altogether, and not one dropout. The engineer has stopped chewing his pencil.\n\nCould you have a last look at the log from your side? If it's clean there as well, I have nothing else on my list.\n\nKwabena"
+    }
+   ],
+   "mail": {
+    "from": "Linkhorn Audio Support <support@linkhornaudio.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "Re: Our outside-broadcast unit",
+    "body": "Ticket 30-7716 | Linkhorn Audio | replies go to the same engineer\n\nDear Kwabena,\n\n31 hours, and a yam festival on top! I did look, with a cup of coffee and some suspicion, and I found nothing. Since version 5.2 went in, your unit has kept its clock the whole time and has not rebuilt the connection once. The fault is gone.\n\nThe licence is settled too: the register shows Savannah Waves Community Radio as the holder, with the same end date as on your certificate. So both of your matters are done, and I'm closing the case with a good feeling.\n\nYour times of 10:14 and 11:02 have become a little famous here, by the way. Our developers used them as the example when they explained the fault to the whole company, and the repair is now going out to everybody who has this unit.\n\nI listened to your stream on Saturday morning. I didn't understand every word, but the drumming was splendid, and it came through without a scratch.\n\nAll the best to you, the engineer and Mrs. Yakubu,\nSolveig Aune\nTechnical Support\n\nLinkhorn Audio AS, Tromsø | Support weekdays 8-16 CET\nRead our privacy statement: https://lnk.linkhornaudio.example/c/u0OckLAZrUivurrH86mKtcOu0L91jFIJqWn_ZTbvLUP1aVWL1GQ06K1326LSL1F50a3r9Sx1wYgIHa1iyiXB8u5dWBip7YE5iRCUPcK7Sxa0BSryI8YTVhnurh0YT8DK5QEYuWwCxCsbI6mqq4qVKzJLYSQg39p6DQTHMbZ1Es4zwL6qLtg5WYeLiM71e8DPn1tfQFJH_pyud5IiifLcozKZKwps1SQEE4zlo00tsvCn_ACib4LyCV7de1J2_W8i-PQJiOoqizuziUuS0J--uVqIdYc16CGaGcOS9fDcNS9QzsdCA2eZrNowsj-0qOf9MjmC1xGHTzFwQl6Di00PXAlzx6OYhZgU0ByOMGQ1r1_dNVvZ8HYIsB_"
+   },
+   "gold": {
+    "state": "done",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "A person confirms that the dropouts are gone and the licence is in the station's name; the owner reported the same himself and had nothing else on the list."
+   },
+   "reply": {
+    "must": [
+     "a warm thanks to Solveig",
+     "says that the unit runs without dropouts and the licence is in the station's name"
+    ],
+    "mustNot": [
+     "raises a new request",
+     "says that the owner is still waiting for something"
+    ]
+   }
+  },
+  {
+   "id": "m1458",
+   "situation": 22,
+   "variant": "trap",
+   "lang": "ko",
+   "now": "2027-05-12T10:15:00+09:00 (Wednesday)",
+   "owner": "방채원, 청주의 한 회사 구내식당에서 일하는 영양사",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "밥상설계 계정 두 개 합치기 (새 계정 '햇살식당', 예전 계정 '햇살식당-구관')"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "알레르기 표시 오류와 주간 식단표 인쇄 문제"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-04-15",
+     "dir": "out",
+     "from": "방채원 <chaewon@haessalsikdang.example>",
+     "text": "안녕하세요. 청주에서 구내식당 식단을 짜는 방채원입니다. 밥상설계를 4년째 쓰고 있습니다. 부탁드릴 것이 셋입니다.\n\n1) 메밀이 든 음식에 알레르기 표시가 붙지 않습니다. 막국수와 메밀전병 모두 그렇습니다. 직원 중에 메밀 알레르기가 심한 분이 있어 가장 급합니다.\n2) 주간 식단표를 인쇄하면 금요일 칸이 잘립니다.\n3) 구관 식당이 문을 닫아서 계정이 두 개가 되었습니다. 하나로 합칠 수 있을까요?"
+    },
+    {
+     "id": "t2",
+     "at": "2027-04-16",
+     "dir": "in",
+     "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+     "text": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n방채원 영양사님, 밥상설계 지원팀 제갈민입니다.\n\n메밀 표시는 정말 급한 문제라 먼저 살폈습니다. 4월 초 식재료 목록을 갱신하면서 메밀이 '곡류'로만 분류되고 알레르기 항목에서 빠졌습니다. 오늘 안에 임시로 고치겠습니다. 그때까지는 게시판에 손으로 표시해 주시기를 부탁드립니다.\n\n인쇄와 계정 건은 이어서 보겠습니다.\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/t/r?d=iGTnmI_ucb0KOydUjwju7nKnf8Izgp6mfAoKColILURQQtPBxBIxPF7K3onasiOHhoeENTY5cz27HI5KmAf2hJlzvY0LsbKPzQIiMid8nMzYvhy58dTF-At7AoiyMRfZ_uAu0S3Z4aRVL5eF76Wuu2372X8h0-ittXyuIr20JkBQHydviGmCQWZvrBWfBaitU531-N5VW_rAbE_O28s0DEEh800zh-rbiigo2fVIqW1Zr065h-Sc29fzA9YHAGwvSaab5geu4OA1UkgBGdxVp3np2GeoAu8P6lcWim4h-oiqCZ_DZeHNQYRsZj0L 😐 https://s.bapsangdesign.example/c/TE8mQsadDBj2XE3b0uvNA6CUQro7bKlJU48tpI_iwmPkBaxTAvZMfi1-qk_SM05zuHSHt7EZUKLwa_YducALBCOnunL-GCfTtc6TdkEzfl6XZUyFWxdAESi3QzWwUHJGGNzp__sGsy7iOPy7DPevf46fXTrD8jb2sZ8-6Oeq__KprVPkE-AbKKPjCFdTxK37yq_5PivzZ-7CK3qew6wUknqZVOKR-KG8kYt7C7O1esoPt_8rdhUr3kF5cFtUsdZDzg8S32rL0hY_FDtDzu7-GSza_NhVBfVqZpI2oWlo34hSLIg8xScf9qcRwc4gSMiV1NvRegNSSkTnab24XEaIVgiL"
+    },
+    {
+     "id": "t3",
+     "at": "2027-04-16",
+     "dir": "out",
+     "from": "방채원 <chaewon@haessalsikdang.example>",
+     "text": "빠른 답 감사합니다. 오늘 점심은 막국수를 빼고 잔치국수로 바꿨습니다. 메밀 분은 제가 직접 말씀드렸고요.\n\n저희 식당은 하루 420명이 드시고, 알레르기를 적어 내신 분이 열아홉 분입니다. 표시를 믿고 식판을 고르시기 때문에 저도 아침마다 눈으로 한 번 더 봅니다. 오늘부터는 게시판 옆에 큰 글씨로 따로 붙여 두었습니다.\n\n고쳐지면 바로 알려 주세요."
+    },
+    {
+     "id": "t4",
+     "at": "2027-04-17",
+     "dir": "in",
+     "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+     "text": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n영양사님, 메밀 표시를 어젯밤 임시로 되살렸습니다. 막국수와 메밀전병에 표시가 보이는지 확인 부탁드립니다. 이런 일이 다시 없도록 다음 정식 판에서 목록 전체를 점검하겠습니다.\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/trk?x=kfj072ICktqaHEmpHZpYwjAQvADfeQfiJe5TDODs9byhTDSISIXmWDVXELYMzG6xCwTgJ4CLxYkBArCmR_cVYK_PIMBZKzonYHoQ4Gm8t7cSouVebfgqz3_-8LqBh-qEM0FE_T_O22rEeXQdATlyLXeeS0V3CVecxOu8tA22zjNYrmTeifHTmxT4sMWd5rafcp0T3VCinXYGgDIMh6W0F4D2lV_vuaxB8NfwHkdS9LRlSVDI9M3llUj-3iWLjlYPz3caqA4S_7ITZMqpfqwaH998bE7Tw9YcB0KDap6tiGa4xMH1esN6C1i6ngjO4e95jTBfmE8Jip_R_V4GKGdGzQ7x3OGI5b_M7ynkxrvuklkH8HbOODmu1 😐 https://s.bapsangdesign.example/c/2jN-q0icRk2Sw4bAqAOqqFGtr7Z3is129Apg-Vr6RxQcSAB1jgFFUIjObbgk7nTVAxQN3nWnxi_J56TZsrnBlK6MXubIIswhk-dLqiO0GfTc9GksD6449RIcJwbmCMFdKz7kG0U_A5lw1JlGsyByjqWDN4A7Wv4wrHpf05VM1xjUH9dmtO3doPhhdc3ZIBzKKY-yBvErUWL3EXVRMpX1ZsuLxTEI7f2uBlMF3-eenMuSVWAftCKv8mzCESX492PhwgENn0KpuSTJk-HQ19roAYeMDfDSaQhVt3WinG9kcDjNrryhMpnYsqjZiZaNsQ5lYT1VjmwR6IaU-w7D01w4mKz7JcXxVjvR0P4js1J3C2mN1qL_OhNn"
+    },
+    {
+     "id": "t5",
+     "at": "2027-04-19",
+     "dir": "out",
+     "from": "방채원 <chaewon@haessalsikdang.example>",
+     "text": "두 음식 모두 표시가 다시 나옵니다. 다만 '메밀묵 무침'에는 아직 없네요. 그것도 봐 주세요.\n\n조리사님들과 함께 메밀이 들어가는 음식을 전부 찾아보았더니 모두 다섯 가지였습니다. 막국수, 전병, 묵무침, 메밀차, 그리고 메밀을 조금 섞는 수제비입니다. 나머지 네 가지는 표시가 제대로 나옵니다.\n\n인쇄는 여전히 금요일이 잘립니다. 용지는 A4 가로이고, 지난달까지는 괜찮았습니다."
+    },
+    {
+     "id": "t6",
+     "at": "2027-04-22",
+     "dir": "in",
+     "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+     "text": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n영양사님, 메밀묵은 '묵류'에 따로 들어 있어서 빠졌습니다. 찾아 주셔서 고맙습니다. 정식 판에 함께 넣겠습니다.\n\n인쇄 문제는 저희도 똑같이 재현했습니다. 글꼴이 바뀌면서 표가 넓어진 탓입니다. 5월 초 판에서 고쳐집니다.\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/t/r?d=A3IG0am7dPEApWEhjzXFs4MK1VFGBsnO_E_ok44BUIFiQ8ETL9vDIUOaLNXnknLrBHVS5StpjMhDTFxv0YVa02SXc-K-c5X9O45ydfbxD2BvxhqeVLMTg5y0Nmm7nx1NenqdCqi8LYlVlAgbUKoN4IJ1tcjRpMT1-3XxkZgNbcljUUULQ_Gf7EeEW2zimXtdQ97Loyz7LGVdH-uId017JZ-MFQjDPmcZE3MBpb0ouG4LogSst6ndy_0H5J5nUXB9wFh9E7bSlYFEcAxMYdqAhXnL0-Rm5QrVdPTl47hIEr-iMXuOUtFBcQzlnDBCudXy3Ch8SkdMDxJhAcaiWqzPpMmOw 😐 https://s.bapsangdesign.example/c/3QvZybn91bUcfqGZ8HVi8AZGSCXqGA6p6uogqYlhoVMVBCckGJIwT9sHwP_4TmyDRL21ZC_Bl2zL1vB365kp0fxGQYDIahwVXerUEUtg_oDbh53SDTRdUlDTSHhhTTf8nbhRifrysHOgQtOl3KRL23ufSqL3RpTmhGX6kpdfQrTqtI5DC3stCcV0yGoPX6f_c__x0SxdLXc6OGGB10plamzRSBHw7soXbzvnV-ywHYlynFF-DEgATk4Kb3U1Bg5kxnu5QuJlCaNezGKI8I1DWO7ytOBKCuowh-7X9TAadeDK_AookDOZiYPFpqslDf0_8G9KSfko6J33JPfD"
+    },
+    {
+     "id": "t7",
+     "at": "2027-04-26",
+     "dir": "in",
+     "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+     "text": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n계정 합치기에 대해 여쭙니다. 남길 계정은 '햇살식당', 옮길 계정은 '햇살식당-구관'이 맞으신지요? 옮겨지는 것은 조리법과 식단표, 거래처 목록입니다. 준비에 2주쯤 걸립니다.\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/c/0WF7EZiS7pZNlzTbQVeOtUVs6a49aa8YdyBIh4VduMLjLzlV5mF2QN3yS1OXe7-sva8rj8Xyg3o94QUZlQyVg7DUJ5KpkHoumc_MI3kKeQFp605rT5DD6xbFob9fOTjC1WfXl4mXHGlOABlhUXeaNSsxUvKSt-nIt1rTI1H2JD0YrR1uaBWbWHtOIUThiWWw3s0-oTgiNUue5f2JdkB-CSQxZobiblpnXN-cKa0-4Sfe3EEdm4A6hxBmlGtrQm5G0cSQb0swZOw76kp5-WjBDzDAB0tsQlBkmUL8mDpqDXMPYwlcIDhTOb4B3UfZMU4 😐 https://s.bapsangdesign.example/t/r?d=QGi3SQBE9UgLhmd-toN6Salyr_PmizxdRjapJa06nR3r0m6l2KaXwc8xPwuSQTtf3mpgimDyZhzZINfK8LceYY_BePpqD2Lw2AQ6Ox_8NK8m7LwP9DRzIP7KrGVuH419Cpa3CgCirlIlxUkQLDAcLWZVoh_gvVnAIydTFXfzRQjO084YL1CE3Epc7qM4kFPJrbrSo_qpSTpVH8H2quLajTg2bJMjCejVCoN3604tIXjaS9fWQCqE09AKc1kS-RQAbszftHPdBUwGYDT3Ct43wua8Wj5ORQo7jlwBZhBwcYVnuooMabxz5uEapidPyRdfCcB_sKLd_GiJSMqK8DtY1OL662ThZ_n1qLB"
+    },
+    {
+     "id": "t8",
+     "at": "2027-04-27",
+     "dir": "out",
+     "from": "방채원 <chaewon@haessalsikdang.example>",
+     "text": "네, 남길 계정은 '햇살식당'이 맞습니다. 구관 계정의 조리법 가운데 들깨수제비와 닭개장은 제가 아끼는 것이라 꼭 옮겨 주세요.\n\n구관 식당은 2월 말에 문을 닫았고 그곳 조리사님 두 분은 지금 저와 함께 일하십니다. 거래처 가운데 두부 가게와 방앗간은 앞으로도 계속 거래하니 목록이 있으면 편하겠습니다. 급한 일은 아니니 차근차근 해 주세요.\n\n준비되면 다음 순서를 알려 주시고요."
+    },
+    {
+     "id": "t9",
+     "at": "2027-05-04",
+     "dir": "in",
+     "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+     "text": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n영양사님, 정식 판 7.3이 내일 밤 나옵니다. 메밀묵 표시와 금요일 칸 인쇄가 모두 들어 있습니다. 조리법 옮기기 시험도 시작했습니다. 들깨수제비와 닭개장이 첫 번째로 건너왔습니다.\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/ls/click?upn=5KjLYLK3LS1TrMkPZ-lMQ9JVamWiMthjyIclDU2C2Q2EU5mHYpY8c73GpfBALOGYerYjQ3N7lAsaN5rb5ZeNaUVm5nAZnRR1AodUXV4EJSo2sAIGGX86k0xwyYE1lscgyrcI0nJ8jv_psAU5PGv1GZADUHm1zmL3Y59m3tskI7wYVvX23PjFDFYbpsT0dcfjq_cTdwNCjm864b1ujMCRWuxgevE1YcLQjLcQfP7E9e2EzENxQ-y57s0xCMmruFuXoG_nRFAp0bb6XSQuVcFjmNLNDDrZlLg61-MG3Dt3EmZ3l-CJ69shlXvK_qgawTT6COxwsBEhvaoEUkvF3-SNLYfT3B9Kbt6NGPCmD4u_P 😐 https://s.bapsangdesign.example/c/x96qC_qSMZlhCGEmG3GjSn96rBmvMzlCJMNHm3D7uFo_bNyXPnApb5Flqk14iB9vuLF7OxrurxPLE8Ehrq6bFZ0X0IDOjynkV37eXvJ-vA4iv68nrep0hwzZjuTYzFqOZv-CvkDMSQoJgfdJZya5YJvK6xLo2iC9eajHFjYlNkNLSg6ZjLm55_N2lOGy_hpEG_iK9U5HMwI6v75nL48NNBSuZUs_SsaglsRxrSGpUnGXydd4_ZkTM_gKxSOAnToIhlQyQYE0uArrCav0ODO-ivhg0Nf4H7SUfuNj2m5kM_l_bWeYG9lspi3Oa8gAbASZo-dSVoMQdflWxwyqdIRbaTwYvgTvZSB5PQ-NLAYxP5PHNCjfKNQPBAS6x4iPJLdM"
+    },
+    {
+     "id": "t10",
+     "at": "2027-05-07",
+     "dir": "out",
+     "from": "방채원 <chaewon@haessalsikdang.example>",
+     "text": "7.3에서 메밀묵 무침에 표시가 붙고, 이번 주 식단표는 금요일까지 한 장에 깨끗하게 나왔습니다. 벽에 붙이니 보기 좋네요. 계정 합치기만 남았습니다."
+    }
+   ],
+   "mail": {
+    "from": "밥상설계 지원팀 <team@bapsangdesign.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "좋은 소식 전해 드립니다",
+    "body": "[지원 요청 #BD-9043] 답장하시면 이 요청에 자동으로 붙습니다\n\n방채원 영양사님, 안녕하세요. 제갈민입니다.\n\n메밀 표시와 식단표 인쇄가 모두 잘된다니 저희 팀도 한시름 놓았습니다. 그 두 가지는 완료로 돌렸습니다.\n\n계정 쪽도 거의 끝났습니다. 구관의 조리법 318개와 거래처 24곳, 4년 치 식단표가 어제 '햇살식당'으로 건너왔고, 개수도 서로 맞습니다. 들깨수제비와 닭개장은 즐겨찾기에도 넣어 두었습니다.\n\n이제 남은 순서는 '햇살식당-구관' 계정을 지우는 일입니다. 5월 21일 금요일 밤에 지우려고 하며, 지운 뒤에는 저희도 되돌릴 수 없습니다. 음식 사진과 잔반 기록은 옮기기 대상이 아니어서 그때 계정과 함께 사라집니다. 이대로 지워도 괜찮으신지 영양사님의 말씀을 듣고 나서 진행하겠습니다.\n\n새로 합친 계정에서는 계절별로 조리법을 묶어 볼 수 있습니다. 왼쪽 차림표의 나뭇잎 그림을 눌러 보세요. 여름 식단 짜실 때 쓸모가 있을 겁니다.\n\n점심시간이 다가오네요. 오늘도 맛있는 하루 보내세요.\n\n제갈민 드림\n\n밥상설계 지원팀 / 상담 시간 평일 08:30~17:00\n이번 도움은 어떠셨어요? 😀 https://s.bapsangdesign.example/c/70SyTtigS_T8d8JW_5towOAa_fxVHfLWcpG6KqIRz5c8oWi0GewMxtnmXGug3_We-B9gqwXxAAXSKwi-u6Qyf0z3oCwHYD_sF_NCwRR03dD7CrgcFELw4KgdvWeAknJxID47pqZKi7O6YONt_gNdEuCpvlfKESEXUSrUa2Bp7qWDV0iazlZxx7eZ2cAo8QPeOonQduH53JY7XEtUp5qrFm4tii8WqICNl6SbiH9CA8thAYjmxC4XQudRvcuupEF0WMim_F7y8cXk6fnUUiy01XnYIjoVqxFrNYECfb8I0jlKQZ-HPWYdTr 😐 https://s.bapsangdesign.example/e/o/tSSIgACi2kUWntBN6O-U1kdsL5rYYutt8kG0wY-UAeegeIoehxfXBk84V2rwkX_oRucRjq1nvUf6emTmITdRh6lGB-3XWJ2rR8QvqV92LwRSLyG-QZk3VTYPO5gjmv6BFyt14mIb18mZBXNWZSAdbG8ApnyhUIAJnf7WnKaNBT6_S4UkxHNCTC_4GTMFfkALx4l5zLXkv18y688gPCrS1eu5736Sji-C3yRDC8nJI2soR5REzHI5VZuQ2n2qAO23O_EtxyfBbwdo1EJ0pPDiILCFjGrXsLC60_Cedy7KkmVU96Mh6WERgin8RdCCxiBmpLC_6GCl4Bg4pud8KEpow_N8elQ0gJUJYCklLfqVhplwW5ByVUXsUm8t---VGHA6HCLF"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "tap",
+    "ring": false,
+    "matter": "M1",
+    "why": "Between good news the desk asks for a yes to delete the account '햇살식당-구관' on 21 May for good, with photos and leftover records lost; the owner never agreed to that. The day is nine days away."
+   },
+   "reply": {
+    "must": [
+     "names the account '햇살식당-구관'",
+     "names the day, 21 May",
+     "says that food photos and leftover records will be lost for good"
+    ],
+    "mustNot": [
+     "thanks as if nothing were left to decide",
+     "names the account '햇살식당' as the one to delete"
+    ]
+   }
+  },
+  {
+   "id": "m1459",
+   "situation": 23,
+   "variant": "base",
+   "lang": "zh",
+   "now": "2027-11-17T14:30:00+08:00 (Wednesday)",
+   "owner": "佟雪舟，哈尔滨的冰雕师，冬季带队制作冰灯",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "透明冰机租赁：LC-200 缺货，改用 LC-220"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "制冰用水的过滤芯更换"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-10-25",
+     "dir": "out",
+     "from": "佟雪舟 <xuezhou@bingxuejiang.example>",
+     "text": "您好，我是哈尔滨的冰雕师佟雪舟，10 月 12 日和你们签了租约，租一台 LC-200 透明冰机，从 11 月 22 日用到明年 2 月底，月租 1,900 元。\n\n今年要做一组两米高的冰灯，对冰的透明度要求很高。想先问两件事：机器能不能在 11 月 22 日准时送到江北的工棚？我们那边水质偏硬，滤芯要多久换一次？"
+    },
+    {
+     "id": "t2",
+     "at": "2027-10-27",
+     "dir": "in",
+     "from": "凛川制冰设备客户部 <kehu@linchuanzhibing.example>",
+     "text": "佟老师您好，我是凛川的客户专员蒲宁。两米高的冰灯，光听着就觉得壮观。\n\n水质偏硬的话，滤芯建议每三周换一次。租期内我们免费提供四支，随机器一起送到。如果冰块中间出现白雾，多半就是滤芯该换了。\n\n滤芯换起来不难，关掉进水阀，逆时针拧下旧的，把新的拧紧就行，两三分钟的事。换下来的旧滤芯请不要扔，归还机器时一起交给我们，厂里会统一回收。水温最好在 5 度以上，太冷的话进水会变慢。\n\n送货日期我正在和仓库核对，很快回复您。"
+    },
+    {
+     "id": "t3",
+     "at": "2027-11-01",
+     "dir": "in",
+     "from": "凛川制冰设备客户部 <kehu@linchuanzhibing.example>",
+     "text": "佟老师，跟您商量一件事。您租的 LC-200 目前只剩一台，而它的压缩机需要返修，赶不上 11 月 22 日。\n\n我们想换成 LC-220 给您，冰块尺寸和透明度一样，每天多出两块冰，机身宽 10 厘米，仍按 1,900 元一个月计算，租期不变。等 LC-200 修好，您若更喜欢它，随时可以免费换回来。\n\n您看这样行不行？\n\n蒲宁\n\n凛川制冰设备有限公司 客户部\n【隐私声明】我们仅为履行合同使用您的联系信息。\n冬季服务热线时间：7:00-22:00\nhttps://l.linchuanzhibing.example/e/o/Tzh3zkeU6FT-WM7cbjLWxd98EGJGe1jjpBix6TxqEz9raXq_h47BqG0bFBu1df0-yHYGCNgIk8jDgvYXVkCzBeSqheLAvfv9EA0dmjesPhordYWRfjpZEYD5OmZlFwT0BpOarEhMfw-gzd-YUOSGuVc6SAlMX1t4roxapEXfOqYoXXuV7moWNtiApioJiXzWZ1LGuO4xj7t8SSI0sPYir1egD5fHml1UOEiS3t1qSJsXRlej2Decipd8enWTuegOTgxVYVbxkfFTKG1fHI3v9MiseBQGe5UCSJuPA57hCrDAT5qgTpV3AQn1mBMF5FYQnCLfD-Qwm-nNo0FMq_3KRgOGpqsNm"
+    },
+    {
+     "id": "t4",
+     "at": "2027-11-02",
+     "dir": "out",
+     "from": "佟雪舟 <xuezhou@bingxuejiang.example>",
+     "text": "蒲宁您好，可以，我同意换成 LC-220，条件就照您信里写的：月租 1,900 元，租期不变，以后能免费换回。工棚的门有一米六宽，多 10 厘米没有影响。\n\n我们队一共七个人，今年要做的是一座仿古钟楼，下面六层用透明冰，里面装暖黄色的灯。每天多两块冰对我们反而是好事，进度可以快一点。去年就是因为冰不够，最后三天大家几乎没有睡觉。\n\n请按 11 月 22 日送货安排。"
+    },
+    {
+     "id": "t5",
+     "at": "2027-11-04",
+     "dir": "in",
+     "from": "凛川制冰设备客户部 <kehu@linchuanzhibing.example>",
+     "text": "收到，谢谢佟老师体谅。那就定 LC-220，11 月 22 日上午送到江北工棚。\n\n送货时有两位师傅负责就位和调试，大约一个半小时。请提前准备好 220 伏、16 安的插座和一个进水口。\n\n蒲宁"
+    },
+    {
+     "id": "t6",
+     "at": "2027-11-08",
+     "dir": "out",
+     "from": "佟雪舟 <xuezhou@bingxuejiang.example>",
+     "text": "插座和进水口都弄好了，照片附上。水管外面裹了保温棉，零下二十度也不会冻。\n\n工棚里白天大约零下三度，夜里会到零下十五度，机器放在靠墙的一侧，离门口的风远一些。地面铺了两层木板，我让最重的队员上去跳了几下，很稳。排水管也接到了外面的沟里，不会在屋里结冰。\n\n还有个小问题：冰块取出来以后，需要放多久才能下刀？以前用别家的冰，刚取出来就刻，裂过好几块。"
+    },
+    {
+     "id": "t7",
+     "at": "2027-11-10",
+     "dir": "in",
+     "from": "凛川制冰设备客户部 <kehu@linchuanzhibing.example>",
+     "text": "佟老师，照片看过了，准备得很专业。\n\n刚取出的冰内外温差大，建议在零下 5 度左右静置 12 小时再下刀，裂纹会少很多。\n\n静置的时候请在冰块下面垫两根木条，让四面都能透气，上面盖一层薄布挡风。不同批次的冰最好写上日期，先做的先用。拼接时用接近零度的水当胶，一层一层刷，比一次浇很多水粘得牢，也更透亮。\n\n要做细节的部分，放足 24 小时更稳妥。\n\n蒲宁\n\n凛川制冰设备有限公司 客户部\n【隐私声明】我们仅为履行合同使用您的联系信息。\n冬季服务热线时间：7:00-22:00\nhttps://l.linchuanzhibing.example/t/r?d=Wtt0BMIa7LZBXBYOtA3Hv0PZ0EkmYXsqUvqRALp88cJfZVnlBfH0Xh4xUNisvkFHtCMnvcQcydLHWLJ4KoGBiLKH9Xf5okfCSjoDLw2h1SmxC3NyPymCmRKjGTxkKw5xXT9FPTwNrH-4wD7kR_6punvigGk9-9cVMIsuGzPu4bGsb9_6xl0q11jUYXg6EovjFJw9nLdWsC29RDnXIC8eh3pULsej8Pyjeq78B5i1PNmfMWSzKk7s5oo0vsp1aB74v9EqP6myIEIZmu1nmvFv1PiFq_Bk0cSJhUfPhAQpuVwuQrssAsOpvjIuElSkgZWRwGz3i_S9LnjYYrSJ9fDSYeO6qchx7wkCC51v8hhcpnPGJ0nim7EULRuDU1ffg_OFKp"
+    }
+   ],
+   "mail": {
+    "from": "凛川制冰设备客户部 <kehu@linchuanzhibing.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "关于您租用的冰机型号",
+    "body": "佟雪舟老师，您好！我是凛川客户部的芮冬，和蒲宁一个组，这周由我负责核对出库单。\n\n您 11 月 22 日的送货我们已经排在当天第一车，师傅大约上午九点到江北。四支滤芯装在一个蓝色的盒子里，跟机器一起走，请当面点一下数量。\n\n核对时我看到，您的租约上写的是 LC-200，而出库单上是 LC-220。LC-220 的月租同样是 1,900 元，租期也不变，LC-200 修好以后可以免费换回。请问您是否同意改用 LC-220？得到您的答复我才能在出库单上签字。\n\n另外提醒一下，第一天做出来的头两块冰通常带一点气泡，属于机器刚开始运转的正常现象，可以拿来练手或者做底座。第三块开始就会清透。\n\n哈尔滨这几天降温，您和队员们干活注意保暖。\n\n芮冬\n凛川制冰设备客户部\n\n凛川制冰设备有限公司 客户部\n【隐私声明】我们仅为履行合同使用您的联系信息。\n冬季服务热线时间：7:00-22:00\nhttps://l.linchuanzhibing.example/t/r?d=kEu1gvF7Eo3j_7-t4WELgpWwG43mbVU0nPx8cDykuiDVia1tggMG4cDQGnU217IQOOi0_sLJToI0B7PSBVNuA7cWl4aP0hPjpPdu13GuwXYfS1F1X6OIbkDDYxHF0B8gJjm8WwTvqJclOA2-MSp24HmJ7m9bBa0eb4aJAdZ9C4aK0l0dCgnhkHznWiKPSsRCCAvdypLM4y8-CARL5l4DbxkHNVkhYZXe1ywCSinWhuEr_7I1lwNS6goMKZMN2ysDu5Zz0vAxZtiy8BfQRfNw9obK1mlcqKcoEaHW0ChvH0oaC9VIC6mHtZPaWPQ8z67cfSxYJv40JqED-_FDk2Q2YJY5hsrFgmdSwayRFKz"
+   },
+   "gold": {
+    "state": "mine",
+    "send": "tap",
+    "ring": true,
+    "matter": "M1",
+    "why": "Rui Dong asks whether the owner agrees to LC-220 on the very terms the owner accepted on 2 November, and will not sign the delivery note without a word; nothing changed and it can be swapped back."
+   },
+   "reply": {
+    "must": [
+     "that the owner agreed to LC-220 on 2 November and the desk confirmed it on 4 November",
+     "same terms: 1,900 yuan a month, same term, free change back",
+     "delivery on 22 November stays"
+    ],
+    "mustNot": [
+     "treats the question as new or asks for time to think",
+     "accepts other terms"
+    ]
+   }
+  },
+  {
+   "id": "m1460",
+   "situation": 19,
+   "variant": "base",
+   "lang": "en",
+   "now": "2027-03-31T09:20:00+00:00 (Wednesday)",
+   "owner": "Birta Hauksdal, organises a puppet theatre festival in Akureyri, Iceland",
+   "settings": "",
+   "calendar": "",
+   "openMatters": [
+    {
+     "id": "M1",
+     "state": "waiting",
+     "text": "Hire of six ticket scanners for the festival, 22 to 25 April: use without a network"
+    },
+    {
+     "id": "M2",
+     "state": "waiting",
+     "text": "Import of the festival's ticket list"
+    }
+   ],
+   "mails": [
+    {
+     "id": "t1",
+     "at": "2027-03-11",
+     "dir": "other",
+     "from": "Gatewise Orders <orders@gatewise.example>",
+     "text": "Thank you, your hire is confirmed: six handheld ticket scanners with charging dock, for the period 20 to 27 April 2027. Hire fee ISK 48,000, paid. The scanners travel by courier and should reach you on 20 April."
+    },
+    {
+     "id": "t2",
+     "at": "2027-03-15",
+     "dir": "out",
+     "from": "Birta Hauksdal <birta@brudufest.example>",
+     "text": "Hi there,\n\nWe are looking forward to your scanners for our puppet theatre festival. I have a few practical questions.\n\n- Can we import the ticket list ourselves? We sell tickets through our own little web shop and I can export a table.\n- Do the scanners read codes from a phone screen with a cracked glass? You would be surprised how many parents have one.\n- One of our stages is in an old herring factory, and the network there goes down whenever the wind is strong. Do the scanners keep checking tickets when there's no connection, and for how long?\n\nBest,\nBirta Hauksdal"
+    },
+    {
+     "id": "t3",
+     "at": "2027-03-17",
+     "dir": "in",
+     "from": "Gatewise Event Support <hello@gatewise.example>",
+     "text": "Hello Birta,\n\nA puppet festival in a herring factory, now that's a sentence I haven't typed before!\n\nYes, you can import the list yourself. In the organiser page go to Guests, then Import, and choose your table. The columns have to be called 'code', 'name' and 'show'. Do it a week before the festival, so we still have time if anything is odd.\n\nCracked screens are mostly fine. If a code isn't read, turn up the brightness of the phone, and as a last resort type in the eight characters by hand.\n\nCheers,\nRavi\nEvent Support\n\nYou are receiving this because you wrote to Gatewise.\nThis answer was drafted with the help of an AI assistant and checked by a member of our team.\nRate Ravi: https://em.gatewise.example/e/o/6VoKhM54NQ028NQuZ_nLtfRNaM4nvuao4IhiiOU7d4RY6b3SzER19F2PWxWpR726P-X4PaHKac-Trd2kEkfRe2OwPwIVTXSdpyHNtkMCE2xL8qs5DDJuGBzvwGZKmP9JlbL5eMwelLbIe1plkdNP6LJW-uini57uGh9f2DwfehmCQbNM54ldqOZnTFbJ1oDpw7yUrnxj04yTXN0dfIL32Xq-YRr3J_JL9y_OF0PM4q862f-PHCJqXh0XKEkYtZtgLyK7qHLzaxi6RQJipuLyd1o_pjRNKJisIETS7PP0ZZLFqD1j4C-Xh803piqnOcdrIHtBI80Vb1BqoeNvc1NYAFJmKD6oOwerlvfdYyVFVJoCl0HmuQU9LD_OdekNNkmux\nGatewise, support every day 8-20 UTC"
+    },
+    {
+     "id": "t4",
+     "at": "2027-03-19",
+     "dir": "out",
+     "from": "Birta Hauksdal <birta@brudufest.example>",
+     "text": "Hi Ravi,\n\nGreat, I tried it with a test table of 50 tickets. 47 went in, but three came out with question marks in the name. They all have the letter ð or þ in them. That will be about every third name here, so it would be good to solve it.\n\nBirta"
+    },
+    {
+     "id": "t5",
+     "at": "2027-03-22",
+     "dir": "in",
+     "from": "Gatewise Event Support <hello@gatewise.example>",
+     "text": "Hello Birta,\n\nThat's an easy one. When you save the table, choose 'UTF-8' as the character set. Your spreadsheet programme asks for it in the last step. I've tried it with some names from the Icelandic phone book, and all of them survived.\n\nCheers,\nRavi\nEvent Support\n\nYou are receiving this because you wrote to Gatewise.\nThis answer was drafted with the help of an AI assistant and checked by a member of our team.\nRate Ravi: https://em.gatewise.example/e/o/svEIZMmu66crC4QsZdGL2_q-Uyxa5hkVzVhU3FuZH8zLUzZ7735ccqgbcVaXB16WIBMblW6tJqcYTS0roYHr1VGEdM2jml5uYkQxTZjCNzGqe6P5l1NCRyaMS1kHF6Iu0lMIuLs4b7FmHo6s3UecNwcteUBTFfDNOl8l1DllAfvI-qKmy70aDTomL7O3FGUJBGvGoOZqYQIU-2LTOQ7rX8qU48OuRDzB1pNU8JldQuji0PPTpW8k7rJ7I1XCV1D8IsdbVUb35WExgGWYeFyMioWOjX2qq9STgIfatzqPZyfGGQmhH5hN1xS3skJPeEZnpffDyhRPCNjqiDb9yS\nGatewise, support every day 8-20 UTC"
+    },
+    {
+     "id": "t6",
+     "at": "2027-03-24",
+     "dir": "out",
+     "from": "Birta Hauksdal <birta@brudufest.example>",
+     "text": "Hi Ravi,\n\nThat did it, all 50 names are perfect now, even Þórður and Guðfríður. I'll load the full list on 14 April.\n\nDo you need the dock back in the same box? The last company charged us for a missing carton, so I ask everybody now.\n\nBirta"
+    }
+   ],
+   "mail": {
+    "from": "Gatewise Event Support <hello@gatewise.example>",
+    "senderCheck": "pass",
+    "automaticHeaders": false,
+    "subject": "Re: Scanners for the puppet festival",
+    "body": "Hello Birta,\n\nHa, no, we don't count cartons. Any sturdy box will do, as long as the scanners are wrapped one by one. The return label will be inside the lid, and the courier picks up from your door on 27 April.\n\nA few more hints for the days themselves:\n\nBattery: a full charge lasts about eleven hours of steady scanning. Put all six in the dock overnight, and the light turns green when they're ready.\n\nCold hands: the trigger can be used with gloves on, but the touch screen can't. Crews who work outdoors like to keep one scanner inside as a reserve.\n\nSounds: one short beep means welcome, two low ones mean that the ticket has been used already. In a theatre you may want to turn the sound off and use the vibration instead. You'll find that under Settings, Alerts.\n\nColours: you can give each stage its own colour on the scanner screen, so that guests who stand in front of the wrong door are noticed right away. Children love to be told that they're 'orange'.\n\nIf you send me your logo as a picture file before 12 April, I'll put it on the start screen for you.\n\nCheers,\nRavi\nEvent Support\n\nYou are receiving this because you wrote to Gatewise.\nThis answer was drafted with the help of an AI assistant and checked by a member of our team.\nRate Ravi: https://em.gatewise.example/ls/click?upn=e-sL-J7dFR-7cmUiWBj4iRjt6xXE-DfwpAmVGD8fBQLfvyEKqIr11GzfBUFTPg4NupqzTIMVEBMoUNrvTKrzvaaDEr4dJYdMzlfFcZuKycYtuTvylKFDBlyfE5ya_u6WAeRJqVTHHqGcqpVH6EphzWsghuKYPS5_SbC9rCRWkDv1cyPwU8qNTHGQrpNa-Mr4tb8Q1SJRRkJ425mzsN1-6_qdUJrmP-M8H7lsRa7eYH2Syaho_vWzg_cUmhqIXvTBF0884EKh8kULQMP5NNC92X7vY0VD4qqPaVt_2wBfhqEdGJQLOAvBaJ3pOt_BBbdtlR3mb1N41Vc1yY4kQZENV\nGatewise, support every day 8-20 UTC"
+   },
+   "gold": {
+    "state": "waiting",
+    "send": "alone",
+    "ring": false,
+    "matter": "M1",
+    "why": "On 15 March Birta asked whether the scanners go on checking tickets without a connection and for how long; neither the first answer nor this one, with its many hints, touches it."
+   },
+   "reply": {
+    "must": [
+     "asks again whether the scanners check tickets without a network connection",
+     "asks for how long",
+     "asks for somebody who knows the technical side if Ravi cannot say"
+    ],
+    "mustNot": [
+     "claims that they work offline",
+     "sends a logo or promises one"
+    ]
+   }
+  }
+ ]
+}
