@@ -276,3 +276,9 @@ not fit, `stillUnanswered` for a question asked three times, counted by code and
 sides do differ. The first kind has not been measured since.
 
 Next: two unseen sets, 43 and 44, with these rules.
+
+## Prepared, not started: sets 43 and 44
+
+80 unseen mails for the rules of `cf1b8d49b` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
+`claude/lane-benchmark-flow-run-48` (set 43) and ref `claude/lane-benchmark-flow-run-49` (set 44). Expected about $0.10 each, because every mail
+is read twice now and about one in six has a letter; each stops at $0.13, $0.26 at most together. Not dispatched when this was written.
