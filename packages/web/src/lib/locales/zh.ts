@@ -4942,6 +4942,9 @@ const zh: Record<string, string> = {
   "plans.mine": "当前方案",
   "plans.company.ask": "公司使用？",
   "workModels.title": "AI 模型",
+  "workModels.choose": "选择 AI 模型",
+  "workModels.chooseLater":
+    "选择自动时，Klorn 会为每个问题挑选合适的模型。你可以随时在设置中更改。",
   "workModels.mixed": "按工作分别设定",
   "workModels.intro": "模型越强，本周用量消耗得越快。",
   "workModels.introOwnKey": "使用你自己的密钥。模型越强，费用越高。",
@@ -4961,6 +4964,7 @@ const zh: Record<string, string> = {
   "workModels.good.hardest": "适合最难的工作",
   "workModels.seePlans": "查看方案",
   "taste.models": "Pro 和 Max 可以选择任何模型。使用自己的密钥，在 Free 上也可以。",
+  "usagePerson.sign": "本周 AI 已用 {percent}%",
   "usagePerson.week": "本周 AI 用量",
   "usagePerson.used": "已用",
   "ownAiLimit.none": "无",

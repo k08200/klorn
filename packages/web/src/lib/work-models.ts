@@ -55,6 +55,14 @@ export function mainPick(choice: WorkModelChoice): string | null {
   return others.every((pick) => pick === first) ? first : null;
 }
 
+/**
+ * The kinds a quick switch beside a question or a draft sets: all that the main
+ * list sets, so that both keep saying the same, or only its own once it stands apart.
+ */
+export function quickKinds(choice: WorkModelChoice, kind: WorkKind): readonly WorkKind[] {
+  return mainPick(choice) === null ? [kind] : QUESTION_KINDS;
+}
+
 /** The whole choice with `kinds` set to `pick`; every other kind keeps what it runs in. */
 export function pickFor(
   choice: WorkModelChoice,

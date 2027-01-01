@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AiModelLine } from "../../../components/ai-model-line";
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
@@ -2231,6 +2232,7 @@ function ReplyDraftBox({
               : t(draftLabelKey)}
         </Button>
       </div>
+      {!draftsNeedPro(replyUser) && <AiModelLine kind="drafts" className="-mt-2 mb-2" />}
       {/* At the top: below the text it is off screen when they come back to this reply. */}
       {onFilesChange && draft?.filesDropped && (
         <p

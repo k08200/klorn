@@ -29,12 +29,15 @@ import { Icon, Icons } from "./icons";
 import { Select } from "./ui/input";
 
 const PATH = "/api/billing/work-models";
+/** The chat asks at every opening; a save writes its answer into the cache itself. */
+const STALE_MS = 60_000;
 const openAtAnchor = openWhenLinked(MODEL_ANCHOR);
 
 /** Null while the choice is not open to the user. */
 export function useWorkModels(): { view: WorkModels | null; loading: boolean } {
   const query = useQuery({
     queryKey: queryKeys.billing.workModels(),
+    staleTime: STALE_MS,
     retry: 1,
     queryFn: async () => {
       try {
@@ -51,31 +54,11 @@ export function useWorkModels(): { view: WorkModels | null; loading: boolean } {
 /** `at`: the row the answer is said beside. */
 type Save = (at: string, choice: WorkModelChoice) => Promise<void>;
 type Said = { at: string; key: string } | null;
-interface PartProps {
-  view: WorkModels;
-  saving: boolean;
-  said: Said;
-  save: Save;
-}
 
-/**
- * The AI model, for Klorn's AI and an own key alike: one closed row that opens into
- * one pick for questions, drafts and the assistant's work and, below, one per kind
- * of work. No number stands beside a model, only what it is good for. Nothing while
- * the choice is not open.
- */
-export function AiModelCard() {
-  const { view } = useWorkModels();
-  return view ? <ModelCard view={view} /> : null;
-}
-
-function ModelCard({ view }: { view: WorkModels }) {
-  const { t } = useT();
+export function useSaveWorkModels(): { saving: boolean; said: Said; save: Save } {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<Said>(null);
-  const picked = mainPick(view.choice);
-
   const save: Save = async (at, choice) => {
     if (saving) return;
     setSaving(true);
@@ -93,7 +76,31 @@ function ModelCard({ view }: { view: WorkModels }) {
       setSaving(false);
     }
   };
+  return { saving, said, save };
+}
 
+interface PartProps {
+  view: WorkModels;
+  saving: boolean;
+  said: Said;
+  save: Save;
+}
+
+/**
+ * The AI model, for Klorn's AI and an own key alike: one closed row that opens into
+ * one pick for questions, drafts and the assistant's work and, below, one per kind
+ * of work. No number stands beside a model, only what it is good for. Nothing while
+ * the choice is not open. `open`: Pro was just bought, so the choice stands open.
+ */
+export function AiModelCard({ open = false }: { open?: boolean }) {
+  const { view } = useWorkModels();
+  return view ? <ModelCard view={view} open={open} /> : null;
+}
+
+function ModelCard({ view, open }: { view: WorkModels; open: boolean }) {
+  const { t } = useT();
+  const { saving, said, save } = useSaveWorkModels();
+  const picked = mainPick(view.choice);
   const now =
     picked === null
       ? t("workModels.mixed")
@@ -102,6 +109,7 @@ function ModelCard({ view }: { view: WorkModels }) {
   return (
     <details
       ref={openAtAnchor}
+      open={open || undefined}
       className="group rounded-card border border-hairline bg-surface-panel"
     >
       <summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-card px-5 py-3 [&::-webkit-details-marker]:hidden">

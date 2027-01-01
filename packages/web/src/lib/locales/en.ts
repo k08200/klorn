@@ -5281,6 +5281,9 @@ const en: Record<string, string> = {
   "plans.mine": "Your plan now",
   "plans.company.ask": "For a company?",
   "workModels.title": "AI model",
+  "workModels.choose": "Choose your AI model",
+  "workModels.chooseLater":
+    "On automatic, Klorn picks the fitting model for each question. You can change it in Settings at any time.",
   "workModels.mixed": "Set for each kind of work",
   "workModels.intro": "The stronger the model, the faster this week’s use goes.",
   "workModels.introOwnKey": "It runs on your own key. A stronger model costs more there.",
@@ -5300,6 +5303,7 @@ const en: Record<string, string> = {
   "workModels.good.hardest": "Good for the hardest work",
   "workModels.seePlans": "See the plans",
   "taste.models": "Pro and Max let you choose any model. With your own AI key you can on Free too.",
+  "usagePerson.sign": "{percent}% of this week's AI used",
   "usagePerson.week": "AI use this week",
   "usagePerson.used": "used",
   "ownAiLimit.none": "None",

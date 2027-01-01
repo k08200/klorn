@@ -5266,6 +5266,9 @@ const ko: Record<string, string> = {
   "plans.mine": "지금 쓰는 요금제",
   "plans.company.ask": "회사에서 쓰시나요?",
   "workModels.title": "AI 모델",
+  "workModels.choose": "AI 모델 고르기",
+  "workModels.chooseLater":
+    "자동이면 Klorn이 질문마다 알맞은 모델을 골라요. 언제든 설정에서 바꿀 수 있어요.",
   "workModels.mixed": "일마다 다름",
   "workModels.intro": "강한 모델일수록 이번 주 사용량이 빨리 줄어요.",
   "workModels.introOwnKey": "내 키로 써요. 강한 모델일수록 비용이 더 들어요.",
@@ -5285,6 +5288,7 @@ const ko: Record<string, string> = {
   "workModels.good.hardest": "가장 어려운 일에 좋아요",
   "workModels.seePlans": "요금제 보기",
   "taste.models": "Pro와 Max에서 모든 모델을 골라 쓸 수 있어요. 내 키를 쓰면 무료에서도 돼요.",
+  "usagePerson.sign": "이번 주 AI {percent}% 씀",
   "usagePerson.week": "이번 주 AI 사용량",
   "usagePerson.used": "씀",
   "ownAiLimit.none": "없음",

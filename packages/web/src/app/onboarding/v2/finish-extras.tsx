@@ -15,6 +15,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useWorkModels } from "../../../components/ai-model-card";
+import { AiModelLine } from "../../../components/ai-model-line";
 import Button from "../../../components/ui/button";
 import { shouldOfferPushBanner } from "../../../lib/alert-devices";
 import { useAuth } from "../../../lib/auth";
@@ -77,6 +79,23 @@ export function PlanNote() {
           ? t("onboardingV2.finish.planTrial", { time: trialEnd })
           : t("onboardingV2.finish.planPro")}
       </p>
+      <ModelStep />
+    </div>
+  );
+}
+
+/** Pro opens every model. The recommended one is set, so this can be passed over. */
+function ModelStep() {
+  const { t } = useT();
+  const { view } = useWorkModels();
+  if (!view) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-role-body font-semibold text-ink">{t("workModels.choose")}</h3>
+      <p className="mt-1 text-role-body text-ink-mid [word-break:keep-all]">
+        {t("workModels.chooseLater")}
+      </p>
+      <AiModelLine kind="chat" />
     </div>
   );
 }

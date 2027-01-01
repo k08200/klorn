@@ -11,6 +11,7 @@ import {
   parseWorkModels,
   pickFor,
   QUESTION_KINDS,
+  quickKinds,
   RECOMMENDED,
 } from "../../../web/src/lib/work-models";
 
@@ -250,6 +251,11 @@ describe("the one pick of the main list", () => {
     expect(choice).toEqual({ ...NONE, chat: OPUS, drafts: OPUS, agent: OPUS });
     expect(mainPick(choice)).toBe(OPUS);
     expect(mainPick(NONE)).toBe(RECOMMENDED);
+  });
+
+  it("is what a switch beside a question sets, unless the kinds stand apart", () => {
+    expect(quickKinds(NONE, "chat")).toEqual(QUESTION_KINDS);
+    expect(quickKinds({ ...NONE, drafts: OPUS }, "chat")).toEqual(["chat"]);
   });
 
   it("is none of them once a kind was set apart, and keeps an old pick for everything", () => {

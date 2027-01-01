@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -29,6 +30,7 @@ import {
 import { useT } from "../../../../lib/i18n";
 import { isNativePlatform } from "../../../../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../../../../lib/pricing";
+import { queryKeys } from "../../../../lib/query-keys";
 import {
   PLAN_ACTION_LABEL_KEYS,
   type PlanAction,
@@ -144,6 +146,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
   const { toast } = useToast();
   const { t, locale } = useT();
   const { refreshUser, user } = useAuth();
+  const queryClient = useQueryClient();
   // The bar below says it in one share while the weekly limit is on for the
   // user; tokens and cost next to it would be a second, different measure.
   const aiShare = useAiShare();
@@ -203,9 +206,12 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         toast(t("billing.error.loadStatus"), "error");
       }
       setConfirm(confirmed ? "confirmed" : "slow");
-      if (confirmed) await refreshUser();
+      if (!confirmed) return;
+      await refreshUser();
+      // The week and the models of the new plan, not what was read before it.
+      await queryClient.invalidateQueries({ queryKey: queryKeys.billing.all });
     });
-  }, [refreshUser, toast, t]);
+  }, [queryClient, refreshUser, toast, t]);
 
   useEffect(() => {
     if (!checkoutReturn) return;
@@ -356,7 +362,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
       {newPlans && status && (
         <div id={MODEL_ANCHOR} className="mb-8 max-w-[45rem] scroll-mt-6 empty:hidden">
-          <AiModelCard />
+          <AiModelCard open={confirm === "confirmed"} />
         </div>
       )}
 
@@ -381,6 +387,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
           onChanged={async () => {
             await loadStatus();
             await refreshUser();
+            await queryClient.invalidateQueries({ queryKey: queryKeys.billing.all });
           }}
         />
       )}

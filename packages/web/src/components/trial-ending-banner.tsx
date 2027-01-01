@@ -28,7 +28,9 @@ import {
   trialEndMoment,
   trialNoticeId,
 } from "../lib/trial-ending";
+import { MODEL_HREF } from "../lib/usage-person";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
+import { useWorkModels } from "./ai-model-card";
 import Button from "./ui/button";
 
 export function TrialEndingBanner({ className = "" }: { className?: string }) {
@@ -79,11 +81,27 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
         >
           {t(ending.free ? "proOffer.seePro" : "proMoment.trialEnding.manage")}
         </Link>
+        {ending.begun && <ChooseModelLink />}
         <Button variant="ghost" size="lg" onClick={dismiss}>
           {t("common.dismiss")}
         </Button>
       </div>
     </section>
+  );
+}
+
+/** Pro opens every model, so its beginning is the moment to choose one. Nobody has to. */
+function ChooseModelLink() {
+  const { t } = useT();
+  const { view } = useWorkModels();
+  if (!view) return null;
+  return (
+    <Link
+      href={MODEL_HREF}
+      className="focus-ring inline-flex min-h-11 items-center rounded-control text-role-label text-accent-deep underline"
+    >
+      {t("workModels.choose")}
+    </Link>
   );
 }
 
