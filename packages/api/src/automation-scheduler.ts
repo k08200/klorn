@@ -1383,6 +1383,7 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
       const user = automationPlanMap.get(config.userId);
       mornings.push({
         ...config,
+        // effective-tier: resolved (automationPlanMap holds effectivePlansOrOwn)
         briefingOnPlan: planHasFeature(user?.plan ?? "FREE", "daily_briefing", user?.role),
       });
     }
