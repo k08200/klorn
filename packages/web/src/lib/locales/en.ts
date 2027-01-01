@@ -1490,12 +1490,17 @@ const en: Record<string, string> = {
   "billing.recommended": "Recommended",
   "billing.includedWithEveryPlan": "Included with every plan",
   "billing.contactSales": "Contact us",
+  "billing.getPro": "Get Pro",
+  "billing.checkout.notReady":
+    "The checkout is being updated. Nothing was charged. Please reload the page and try again in a few minutes.",
+  "billing.checkout.later": "Try again in a few minutes",
+  "billing.priceWas": "Was {price}, now",
+  "billing.trial.note":
+    "Free for you until {time}. If you get Pro before then, the monthly price starts that day.",
   "billing.subscriptionComingSoon": "Subscription coming soon",
-  "billing.startTrial": "Start 7-day free trial",
   "billing.planDetailsHeading": "Plan details",
   "billing.error.loadStatus": "Could not load billing status.",
   "billing.error.unsafeRedirect": "Unsafe billing redirect URL.",
-  "billing.error.checkoutFailed": "Could not create checkout session.",
   "billing.error.portalFailed": "Could not open billing portal.",
   "billing.external.checkoutOpened":
     "Checkout opened in your browser. Come back here when you're done.",
@@ -1545,7 +1550,6 @@ const en: Record<string, string> = {
   "billing.plan.free.feature.ownMail": "Send your own mail",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/mo",
-  "billing.plan.pro.trialNote": "7-day free trial · cancel anytime before it ends and pay nothing",
   "billing.plan.pro.limit": "A higher daily AI allowance (resets 00:00 UTC)",
   "billing.plan.pro.feature.everythingFree": "Everything in Free, plus:",
   "billing.plan.pro.feature.replyDrafts": "Reply drafts you approve and send",
@@ -1553,12 +1557,14 @@ const en: Record<string, string> = {
   "billing.plan.pro.feature.aiBudget": "A larger daily AI budget",
   "billing.plan.pro.feature.byok": "Bring your own AI key",
   "billing.plan.enterprise.name": "For companies",
-  "billing.plan.enterprise.price": "Let's talk",
+  "billing.plan.enterprise.price": "Contact us by email",
   "billing.plan.enterprise.feature.everythingPro": "Everything in Pro, for each person",
   "billing.plan.enterprise.feature.selfHost": "Run it on your own servers, under AGPL-3.0",
-  "billing.faq.trial.q": "How does the 7-day free trial work?",
-  "billing.faq.trial.a":
-    'Starting Pro costs $0 today and unlocks everything in Pro immediately. The first charge of {price} happens when the 7-day trial ends. Cancel anytime before then from "Manage subscription" and you pay nothing.',
+  "billing.faq.charge.q": "When do I pay?",
+  "billing.faq.charge.a": "{price} on the day you get Pro, then once a month until you cancel.",
+  "billing.faq.trialEnd.q": "What happens when my free days of Pro end?",
+  "billing.faq.trialEnd.a":
+    "Nothing is charged, and you never gave a card. Your account becomes Free by itself. Klorn goes on sorting your mail and writing the morning briefing; reply drafts and automatic replies stop. Nothing is deleted.",
   "billing.faq.freeVsPro.q": "What is the difference between Free and Pro?",
   "billing.faq.freeVsPro.a":
     "Free sorts and explains: Klorn sorts the mail of one mail account on any provider into lanes with the reason on every message, writes the morning briefing, reads your calendar, and answers in the assistant, within a daily AI allowance that resets at 00:00 UTC. Pro adds the parts with a real AI bill behind them: reply drafts you approve and send, more than one mail account, a larger daily AI budget, and your own AI key.",
@@ -1566,7 +1572,7 @@ const en: Record<string, string> = {
     "Free also sends the mail you write yourself, to up to 50 people in 24 hours.",
   "billing.faq.enterprise.q": "What do companies get?",
   "billing.faq.enterprise.a":
-    "Everything in Pro for each person, and Klorn on your own servers under AGPL-3.0 if you need it. Pricing is being set with our first company customers — contact us.",
+    "Everything in Pro for each person, and Klorn on your own servers under AGPL-3.0 if you need it. Write to us by email.",
   "billing.faq.manage.q": "How do I cancel or manage my subscription?",
   "billing.faq.manage.a":
     '"Cancel subscription" on this page ends the subscription at the end of the period you already paid for — Pro keeps working until that date, you are not charged again, and nothing is deleted. Until it takes effect you can undo it with "Keep subscription". "Manage subscription" opens the billing portal of Paddle, our merchant of record, for payment method changes and invoice downloads.',
@@ -2369,6 +2375,8 @@ const en: Record<string, string> = {
   "proFeature.threadBrief": "Pro adds why this mail came now and your history with the sender.",
   "proFeature.chatModel": "Free talks in Claude Haiku. Claude Sonnet and Opus are part of Pro.",
   "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
+  "dailyCap.trial":
+    "The AI rests until tomorrow: today's share of your free Pro days is used up. Your mail goes on being sorted.",
   "dailyCap.paid":
     "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
   "proMoment.aiAllowance.title": "Today's free AI allowance is used up",
@@ -2376,10 +2384,7 @@ const en: Record<string, string> = {
     "AI features such as the assistant and summaries pause until {time}. Pro has a larger daily AI budget.",
   "proMoment.aiAllowance.bodyNoTime":
     "AI features such as the assistant and summaries pause until the allowance resets at 00:00 UTC. Pro has a larger daily AI budget.",
-  "proOffer.trialLine":
-    "Pro is {price}/month after a {days}-day free trial. Cancel before the trial ends and you pay nothing.",
   "proOffer.priceLine": "Pro is {price}/month. Cancel anytime.",
-  "proOffer.startTrial": "Start {days}-day free trial",
   "proOffer.starting": "Opening checkout…",
   "proOffer.seePro": "See what Pro adds",
   "proOffer.draftReply": "Draft reply · Pro",
@@ -2392,6 +2397,12 @@ const en: Record<string, string> = {
     "After that, Pro renews unless you cancel in Billing before then.",
   "proMoment.trialEnding.cancelled":
     "Your cancellation is set: Pro features stop then and you won't be charged.",
+  "proMoment.trialBegun.title": "You have Pro free until {time}",
+  "proMoment.trialBegun.titleNoTime": "You have Pro free for now",
+  "proMoment.trialBegun.body":
+    "Every account gets this once. No card is needed and nothing is charged. After that your account is Free again.",
+  "proMoment.trialEnding.free":
+    "Nothing is charged. Your account becomes Free, and Klorn goes on sorting your mail.",
   "proMoment.trialEnding.manage": "Open Billing",
   "imapConnect.firstSync.started": "Fetching your mail now. It shows up in Mail shortly.",
   "imapConnect.firstSync.delayed": "First mail from this account can take up to ~5 minutes.",
@@ -3089,16 +3100,14 @@ const en: Record<string, string> = {
   "subscription.title": "Subscription",
   "subscription.active": "Active — thanks for supporting Klorn.",
   "subscription.restore": "Restore purchase",
-  "subscription.trialTerms": "7 days free, then {price}/month. Cancel anytime.",
   "subscription.starting": "Starting...",
   "subscription.toast.checkoutFailed": "Could not start checkout. Please try again.",
   "subscription.toast.unavailable": "Subscriptions aren't available right now.",
   "subscription.toast.purchaseFailed": "Could not complete the purchase. Please try again.",
   "subscription.toast.noPurchase": "No previous purchase found.",
-  "paywall.title": "Start your 7-day free trial",
+  "paywall.title": "Get Klorn Pro",
   "paywall.body":
     "Klorn Pro is your AI email firewall — it sorts what reaches you. Mail Klorn sends waits for your approval, unless you turn on automatic replies.",
-  "paywall.startTrial": "Start free trial",
   "paywall.refunds": "Refunds",
   "paywall.valueProp.interrupt": "Only get interrupted by mail that actually matters",
   "paywall.valueProp.noise":

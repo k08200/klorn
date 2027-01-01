@@ -1,7 +1,7 @@
 // In-app Pro moments (paid-launch plan B1, B3, B4): the once-a-day banner when
 // a Free user's daily AI allowance is used up, the "Draft reply · Pro" entry in
-// the reader, and the second-mailbox gate's direct trial offer. One offer line
-// (price from lib/pricing.ts, trial length from the API's TRIAL_DAYS) serves all
+// the reader, and the second-mailbox gate's direct offer. One offer line
+// (price from lib/pricing.ts) serves all
 // three. Run from the api suite because the web package has no unit-test runner.
 import { afterEach, describe, expect, it } from "vitest";
 import en from "../../../web/src/lib/locales/en";
@@ -11,16 +11,14 @@ import { PRO_PRICE_NATIVE, PRO_PRICE_WEB } from "../../../web/src/lib/pricing";
 import {
   allowanceBannerNeedsRead,
   allowanceResetTime,
-  canStartWebTrial,
+  canStartWebCheckout,
   isFreeUser,
   markAllowanceBannerSeen,
   nextAllowanceReset,
   parseAiAllowance,
-  parseTrialDays,
+  proOfferLine,
   readAllowanceBannerSeen,
   shouldShowAllowanceBanner,
-  startTrialLabel,
-  trialOfferLine,
 } from "../../../web/src/lib/pro-moments";
 
 const RESETS = "2026-12-09T00:00:00.000Z";
@@ -140,50 +138,25 @@ describe("allowanceResetTime", () => {
   });
 });
 
-describe("the offer line: price from lib/pricing.ts, trial length from the API", () => {
-  it("quotes the web price and the API's trial length", () => {
-    expect(trialOfferLine(7, false)).toEqual({
-      key: "proOffer.trialLine",
-      vars: { price: PRO_PRICE_WEB, days: "7" },
-    });
-  });
-
-  it("quotes the store price inside the native app", () => {
-    expect(trialOfferLine(7, true).vars.price).toBe(PRO_PRICE_NATIVE);
-  });
-
-  it("promises no trial when the API says there is none or did not say", () => {
-    expect(trialOfferLine(0, false)).toEqual({
+describe("the offer line: the price from lib/pricing.ts, and no trial", () => {
+  it("quotes the web price, or the store price inside the native app", () => {
+    expect(proOfferLine(false)).toEqual({
       key: "proOffer.priceLine",
       vars: { price: PRO_PRICE_WEB },
     });
-    expect(trialOfferLine(null, false).key).toBe("proOffer.priceLine");
-  });
-
-  it("labels the button with the trial only when there is one", () => {
-    expect(startTrialLabel(14)).toEqual({ key: "proOffer.startTrial", vars: { days: "14" } });
-    expect(startTrialLabel(null)).toEqual({ key: "proFeature.upgrade", vars: {} });
-  });
-
-  it("reads trialDays from the status payload, refusing anything that is not a whole day count", () => {
-    expect(parseTrialDays(7)).toBe(7);
-    expect(parseTrialDays(0)).toBe(0);
-    expect(parseTrialDays(-1)).toBeNull();
-    expect(parseTrialDays(2.5)).toBeNull();
-    expect(parseTrialDays("7")).toBeNull();
-    expect(parseTrialDays(undefined)).toBeNull();
+    expect(proOfferLine(true).vars.price).toBe(PRO_PRICE_NATIVE);
   });
 });
 
-describe("canStartWebTrial", () => {
+describe("canStartWebCheckout", () => {
   it("is the web with checkout configured (or an older API that did not say)", () => {
-    expect(canStartWebTrial({ native: false, webCheckoutAvailable: true })).toBe(true);
-    expect(canStartWebTrial({ native: false, webCheckoutAvailable: undefined })).toBe(true);
+    expect(canStartWebCheckout({ native: false, webCheckoutAvailable: true })).toBe(true);
+    expect(canStartWebCheckout({ native: false, webCheckoutAvailable: undefined })).toBe(true);
   });
 
   it("is never the native app (App Store 3.1.1) or a server without web checkout", () => {
-    expect(canStartWebTrial({ native: true, webCheckoutAvailable: true })).toBe(false);
-    expect(canStartWebTrial({ native: false, webCheckoutAvailable: false })).toBe(false);
+    expect(canStartWebCheckout({ native: true, webCheckoutAvailable: true })).toBe(false);
+    expect(canStartWebCheckout({ native: false, webCheckoutAvailable: false })).toBe(false);
   });
 });
 
@@ -191,9 +164,7 @@ const NEW_KEYS = [
   "proMoment.aiAllowance.title",
   "proMoment.aiAllowance.body",
   "proMoment.aiAllowance.bodyNoTime",
-  "proOffer.trialLine",
   "proOffer.priceLine",
-  "proOffer.startTrial",
   "proOffer.starting",
   "proOffer.seePro",
   "proOffer.draftReply",
@@ -220,7 +191,7 @@ describe("copy: en, ko and zh carry every key, with the same placeholders", () =
     });
   }
 
-  it("quotes no price or trial length of its own: both come in as {price} and {days}", () => {
+  it("quotes no price or trial length of its own: the price comes in as {price}", () => {
     for (const table of Object.values(TABLES)) {
       for (const key of NEW_KEYS) {
         expect(table[key], key).not.toMatch(/\$\s?\d|\d+\s?-?\s?(day|일|天)/);
