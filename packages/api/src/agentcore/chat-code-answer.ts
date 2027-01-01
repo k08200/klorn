@@ -70,6 +70,7 @@ const WORDS = {
     until: (a: string, b: string) => `${a} to ${b}`,
     noneForMe: "Nobody is waiting for you right now.",
     forMe: (n: number) => (n === 1 ? "One thing waits for you." : `${n} things wait for you.`),
+    olderForMe: "Older mail that may still need your answer:",
     partly: "Some of it could not be read just now, so there may be more.",
     noneForThem:
       "You are not waiting for anybody: every mail you sent in the last 30 days has an answer.",
@@ -88,6 +89,7 @@ const WORDS = {
     until: (a: string, b: string) => `${a}~${b}`,
     noneForMe: "지금 답을 기다리는 사람은 없습니다.",
     forMe: (n: number) => `처리할 것이 ${n}개 있습니다.`,
+    olderForMe: "전에 온 메일 중 아직 답장이 필요할 수 있는 것입니다.",
     partly: "일부는 지금 읽지 못해서 더 있을 수 있습니다.",
     noneForThem: "기다리는 답장이 없습니다. 최근 30일 동안 보낸 메일에 모두 답이 왔습니다.",
     forThem: (n: number) => `보낸 메일 중 ${n}개에 아직 답이 없습니다.`,
@@ -104,6 +106,7 @@ const WORDS = {
     until: (a: string, b: string) => `${a}–${b}`,
     noneForMe: "现在没有人在等你回复。",
     forMe: (n: number) => `有 ${n} 件事等你处理。`,
+    olderForMe: "较早的邮件中可能还需要你回复的：",
     partly: "有一部分暂时无法读取，可能还有更多。",
     noneForThem: "你没有在等任何回复：最近 30 天发出的邮件都已收到回复。",
     forThem: (n: number) => `你发出的邮件中有 ${n} 封还没有回复。`,
@@ -157,6 +160,41 @@ async function calendar(plan: QuestionPlan, language: PlanLanguage, deps: CodeAn
   return joined(w.on(days, events.length), list(lines));
 }
 
+const OLDER_DAYS = 30;
+const MAX_OLDER = 8;
+
+/** Mail from before Home's window that still asks for an answer: Home no longer shows it. */
+async function olderUnanswered(userId: string, now: Date, shown: ReadonlySet<string>) {
+  const rows = await prisma.emailMessage.findMany({
+    where: {
+      userId,
+      needsReply: true,
+      repliedAt: null,
+      listUnsubscribeUrl: null,
+      listUnsubscribeMailto: null,
+      receivedAt: { gte: new Date(now.getTime() - OLDER_DAYS * 86_400_000) },
+      NOT: { labels: { hasSome: ["SPAM", "TRASH"] } },
+    },
+    orderBy: { receivedAt: "desc" },
+    take: 60,
+    select: { id: true, threadId: true, receivedAt: true },
+  });
+  const threads = [...new Set(rows.flatMap((m) => (m.threadId ? [m.threadId] : [])))];
+  const sent = await prisma.sentMessage.findMany({
+    where: { userId, threadId: { in: threads } },
+    select: { threadId: true, sentAt: true },
+  });
+  const seen = new Set<string>();
+  return rows
+    .filter((m) => {
+      const thread = m.threadId ?? m.id;
+      if (shown.has(m.id) || seen.has(thread)) return false;
+      seen.add(thread);
+      return !sent.some((s) => s.threadId === m.threadId && s.sentAt > m.receivedAt);
+    })
+    .map((m) => m.id);
+}
+
 async function waitingForMe(language: PlanLanguage, deps: CodeAnswerDeps) {
   const { items, incomplete } = await buildNeedsYou(
     deps.userId,
@@ -164,14 +202,16 @@ async function waitingForMe(language: PlanLanguage, deps: CodeAnswerDeps) {
     { now: deps.now, language, ownQueue: true },
   );
   const w = WORDS[language];
-  if (items.length === 0) return incomplete.length > 0 ? null : w.noneForMe;
+  const older = await olderUnanswered(deps.userId, deps.now, new Set(items.map((i) => i.sourceId)));
+  if (items.length + older.length === 0) return incomplete.length > 0 ? null : w.noneForMe;
   const shown = items.slice(0, MAX_LINES);
+  const olderShown = older.slice(0, MAX_OLDER);
   const mails = new Map(
     (
-      await storedMailLines(
-        deps.userId,
-        shown.filter((i) => i.from).map((i) => i.sourceId),
-      )
+      await storedMailLines(deps.userId, [
+        ...shown.filter((i) => i.from).map((i) => i.sourceId),
+        ...olderShown,
+      ])
     ).map((m) => [m.key, m.line]),
   );
   const refs = deps.cite([...mails.values()]);
@@ -181,10 +221,17 @@ async function waitingForMe(language: PlanLanguage, deps: CodeAnswerDeps) {
     const why = plain(item.why, 120);
     return `${who}${plain(item.title)}${why ? ` (${why})` : ""}${refOf.get(item.sourceId) ?? ""}`;
   });
+  const olderLines = olderShown.flatMap((id) => {
+    const mail = mails.get(id);
+    return mail ? [`${nameOf(mail.from)}: ${plain(mail.subject)}${refOf.get(id) ?? ""}`] : [];
+  });
   return joined(
-    w.forMe(items.length),
+    items.length > 0 && w.forMe(items.length),
     list(lines),
     items.length > shown.length && w.more(items.length - shown.length),
+    olderLines.length > 0 && w.olderForMe,
+    list(olderLines),
+    older.length > olderShown.length && w.more(older.length - olderShown.length),
     incomplete.length > 0 && w.partly,
   );
 }
@@ -216,7 +263,9 @@ async function unread(plan: QuestionPlan, language: PlanLanguage, deps: CodeAnsw
     NOT: { labels: { hasSome: ["SPAM", "TRASH"] } },
     receivedAt: {
       ...(plan.after ? { gte: localDateTimeToUtc(plan.after, "00:00", deps.timeZone) } : {}),
-      ...(plan.before ? { lt: localDateTimeToUtc(addDaysToDateKey(plan.before, 1), "00:00", deps.timeZone) } : {}),
+      ...(plan.before
+        ? { lt: localDateTimeToUtc(addDaysToDateKey(plan.before, 1), "00:00", deps.timeZone) }
+        : {}),
     },
   };
   const [total, newest] = await Promise.all([

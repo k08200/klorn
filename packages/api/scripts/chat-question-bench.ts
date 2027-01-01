@@ -16,12 +16,17 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { google } from "googleapis";
 
 process.env.TOKEN_ENCRYPTION_KEY ||= randomBytes(32).toString("base64");
+// One made-up user asks everything at once; --cap is the limit here.
+process.env.LLM_USER_RPM = "500";
+process.env.DAILY_COST_CAP_CENTS = "300";
+process.env.GLOBAL_DAILY_COST_CAP_CENTS = "300";
 process.env.JWT_SECRET ||= randomBytes(32).toString("hex");
 process.env.GOOGLE_CLIENT_ID ||= "made-up";
 process.env.GOOGLE_CLIENT_SECRET ||= "made-up";
 
 const host = new URL(process.env.DATABASE_URL ?? "postgresql://missing").hostname;
-if (host !== "localhost" && host !== "127.0.0.1") throw new Error("only a database on this machine");
+if (host !== "localhost" && host !== "127.0.0.1")
+  throw new Error("only a database on this machine");
 
 const { prisma } = await import("../src/db.js");
 const { encryptToken } = await import("../src/crypto-tokens.js");
@@ -29,6 +34,7 @@ const { runChatTurn } = await import("../src/agentcore/chat-engine.js");
 const { findEvidence } = await import("../src/agentcore/chat-evidence.js");
 const { OPEN_PLAN } = await import("../src/agentcore/chat-plan.js");
 const { localDateKey, addDaysToDateKey, localDateTimeToUtc } = await import("../src/time-zone.js");
+const { CURATED_MODEL_IDS } = await import("../src/llm/model-catalog.js");
 const set = await import("./chat-question-set.js");
 
 const arg = (name: string, fallback = "") =>
@@ -42,6 +48,8 @@ const WAYS = {
   "new-sonnet": { finder: true, model: "claude-sonnet-5-6" },
   "new-opus": { finder: true, model: "claude-opus-5-6" },
 } as const;
+// A pick outside today's list would be ignored.
+(CURATED_MODEL_IDS as string[]).push("claude-sonnet-5-6", "claude-opus-5-6");
 type Way = keyof typeof WAYS;
 
 const now = new Date();
@@ -212,6 +220,21 @@ async function fill() {
         listUnsubscribeUrl: m.bulk ? "https://shop.example/u" : null,
       })),
   });
+  const waiting = await prisma.emailMessage.findMany({
+    where: { userId, needsReply: true },
+    select: { id: true, subject: true, receivedAt: true },
+  });
+  await prisma.attentionItem.createMany({
+    data: waiting.map((m) => ({
+      userId,
+      source: "EMAIL" as const,
+      sourceId: m.id,
+      type: "REPLY_NEEDED" as const,
+      tier: "QUEUE" as const,
+      title: m.subject ?? "",
+      surfacedAt: m.receivedAt,
+    })),
+  });
   await prisma.sentMessage.createMany({
     data: mails
       .filter((m) => m.sent)
@@ -267,24 +290,49 @@ const asked = all
 /** The words of the question itself and its translation stand in for the model's plan. */
 const WORDS_OF: Record<string, { words?: string[][]; people?: string[][] }> = {
   "en-en-invoice": { people: [["Dana", "다나"]], words: [["invoice", "청구서", "发票"]] },
-  "ko-ko-deposit": { words: [["보증금", "deposit", "押金"], ["임대", "lease", "租"]] },
+  "ko-ko-deposit": {
+    words: [
+      ["보증금", "deposit", "押金"],
+      ["임대", "lease", "租"],
+    ],
+  },
   "en-ko-rent": { people: [["Minsu Kim", "Minsu", "김민수"]], words: [["rent", "월세", "租金"]] },
   "ko-en-launch": { people: [["프리야", "Priya"]], words: [["launch", "출시", "发布"]] },
-  "ko-zh-flight": { words: [["flight", "비행기", "항공", "航班"], ["Shanghai", "상하이", "上海"]] },
+  "ko-zh-flight": {
+    words: [
+      ["flight", "비행기", "항공", "航班"],
+      ["Shanghai", "상하이", "上海"],
+    ],
+  },
   "zh-en-invoice": { people: [["Dana"]], words: [["发票", "invoice", "청구서"]] },
   "zh-zh-insurance": { words: [["保险", "insurance", "보험"]] },
   "en-zh-insurance": { words: [["insurance", "보험", "保险"]] },
   "en-old": { words: [["wifi", "wi-fi", "guest network", "와이파이", "无线"]] },
-  "none-wedding": { words: [["wedding", "결혼", "婚礼"], ["Busan", "부산", "釜山"]] },
+  "none-wedding": {
+    words: [
+      ["wedding", "결혼", "婚礼"],
+      ["Busan", "부산", "釜山"],
+    ],
+  },
   "none-salary": { people: [["민수", "Minsu"]], words: [["연봉", "salary", "年薪"]] },
   "none-refund": { words: [["退款", "refund", "환불"]] },
   replied: { people: [["Priya", "프리야"]], words: [["launch", "출시", "发布"]] },
   promised: { people: [["프리야", "Priya"]] },
-  compare: { words: [["brochure", "브로슈어", "宣传册"], ["quote", "견적", "报价"]] },
+  compare: {
+    words: [
+      ["brochure", "브로슈어", "宣传册"],
+      ["quote", "견적", "报价"],
+    ],
+  },
   "why-more": { people: [["Dana", "다나"]], words: [["invoice", "청구서", "发票"]] },
   draft: { people: [["이서연", "Seoyeon"]] },
   event: { people: [["이서연", "Seoyeon"]], words: [["interview", "인터뷰", "采访"]] },
-  "follow-up": { words: [["임대", "lease"], ["월세", "rent"]] },
+  "follow-up": {
+    words: [
+      ["임대", "lease"],
+      ["월세", "rent"],
+    ],
+  },
 };
 
 async function searchOnly() {

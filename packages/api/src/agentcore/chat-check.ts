@@ -111,7 +111,9 @@ export function unfounded(reply: string, basis: string): string[] {
   const known = figuresOf(basis);
   const knownDays = new Set([...known.dates].flatMap((d) => d.split("|")));
   return [
-    ...[...said.dates].filter((d) => !d.split("|").some((x) => knownDays.has(x))).map((d) => `date ${d}`),
+    ...[...said.dates]
+      .filter((d) => !d.split("|").some((x) => knownDays.has(x)))
+      .map((d) => `date ${d}`),
     ...[...said.times]
       .filter((t) => !known.times.has(t))
       .map((t) => `time ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`),

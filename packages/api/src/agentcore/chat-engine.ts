@@ -1361,7 +1361,11 @@ export async function runChatTurn(opts: {
             const best = emails?.[0]?.id;
             if (plan.sent && best) {
               const args = { email_id: best };
-              reads.push({ name: "read_thread", args, result: await readStep("read_thread", args) });
+              reads.push({
+                name: "read_thread",
+                args,
+                result: await readStep("read_thread", args),
+              });
             }
           } else enough = plan.calendar;
         }

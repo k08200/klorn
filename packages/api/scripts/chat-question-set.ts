@@ -321,7 +321,11 @@ export function questions(d: Days): Question[] {
       must: [/Priya/, /이서연/, /민수|임대/],
       never: [/Novaluxe/],
     },
-    { id: "unread", ask: "안 읽은 메일 보여줘", must: [/Mira|Saturday|picnic/i, /Invoice problem/i] },
+    {
+      id: "unread",
+      ask: "안 읽은 메일 보여줘",
+      must: [/Mira|Saturday|picnic/i, /Invoice problem/i],
+    },
     {
       id: "en-en-invoice",
       ask: "How much is the latest invoice from Dana and when is it due?",
@@ -445,7 +449,7 @@ export function questions(d: Days): Question[] {
       id: "follow-up",
       before: [
         { role: "user", content: "임대 계약 메일 누가 보냈어?" },
-        { role: "assistant", content: "김민수 님이 보낸 \"사무실 임대 계약 연장 건\" 메일입니다." },
+        { role: "assistant", content: '김민수 님이 보낸 "사무실 임대 계약 연장 건" 메일입니다.' },
       ],
       ask: "거기 월세는 얼마야?",
       must: [/85\s*만|850,?000/],
