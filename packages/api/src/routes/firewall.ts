@@ -220,7 +220,7 @@ function laneWriteLimiter(app: FastifyInstance) {
     const body: LaneOverrideErrorResponse = {
       ok: false,
       code: "rate_limited",
-      message: "Too many lane changes. Try again shortly.",
+      message: "Too many changes. Try again shortly.",
     };
     return reply.code(429).send(body);
   };
