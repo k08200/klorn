@@ -8,7 +8,7 @@
 
 import type { MailState } from "@klorn/contract";
 import { owesMoney, paidIn } from "./money.js";
-import { holdsIn, type OwnWords, plainWords } from "./own-words.js";
+import { holdsIn, type OwnWords, plainWords, questionsIn } from "./own-words.js";
 
 export interface Point {
   /** Who has to answer or do it. */
@@ -19,6 +19,8 @@ export interface Point {
 export interface PointsAnswer {
   /** What is still open after the mail. */
   open: Point[];
+  /** How many it says are answered or withdrawn. */
+  closed: number;
   next: "owner" | "them" | "nobody";
   /** Copied from the mail. */
   words: string;
@@ -41,11 +43,13 @@ export function parsePoints(said: Record<string, unknown>): PointsAnswer | null 
   const points = said.points.slice(0, MOST_POINTS).map(pointOf);
   // One that cannot be read might be the one still open.
   if (points.includes(null)) return null;
+  const open = points
+    .flatMap((one) => one ?? [])
+    .filter(({ now }) => now !== "answered" && now !== "withdrawn")
+    .map(({ by, what }) => ({ by, what }));
   return {
-    open: points
-      .flatMap((one) => one ?? [])
-      .filter(({ now }) => now !== "answered" && now !== "withdrawn")
-      .map(({ by, what }) => ({ by, what })),
+    open,
+    closed: points.length - open.length,
     next: said.next as PointsAnswer["next"],
     words: typeof said.words === "string" ? said.words.trim().slice(0, 300) : "",
   };
@@ -91,9 +95,19 @@ export function afterOwnReading(
 ): MailState | null {
   // Their word stands until they did it, whatever a reading says.
   if (words?.kind === "promise") return null;
-  const turn = turnOf(answer, text);
+  const asks = words?.kind === "asks";
+  const owes = answer.open.some(({ by }) => by === "owner");
+  const over = answer.next === "nobody" && answer.open.length === 0;
+  // The rules see nothing open in it either, and what was asked is accounted for: one of several
+  // is not enough. Then no words are needed as proof.
+  const plain =
+    (words?.kind === "tells" || words?.kind === "confirms") &&
+    answer.closed >= Math.min(2, questionsIn(lastMail));
+  const turn = over && plain ? "done" : turnOf(answer, text);
+  // Whoever asks back waits for the answer. And theirs is only what it names as theirs.
+  if (turn === "mine") return asks ? "waiting" : owes ? "mine" : null;
   if (turn !== "done") return turn;
   // A bill is settled by paying it.
   if (before.state === "mine" && owesMoney(before.reason, lastMail) && !paidIn(text)) return "mine";
-  return words?.kind === "asks" || holdsIn(text) ? "waiting" : "done";
+  return asks || holdsIn(text) ? "waiting" : "done";
 }

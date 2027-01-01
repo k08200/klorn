@@ -51,6 +51,8 @@ interface Judged extends Expected {
   given: string;
   reason: string | null;
   rang: boolean;
+  /** What the model said of the mail, and what code had to go by. */
+  said?: string;
 }
 
 const arg = (name: string, fallback = "") =>
@@ -96,6 +98,9 @@ if (exportTo) writeFileSync(exportTo, "");
 const LETTERS_PER_TOKEN = 2.8;
 const ANSWER_TOKENS = 250;
 
+/** The answer about the mail at hand, for the list of misses. */
+let said = "";
+
 /** What a run without the model answers for the mail at hand. */
 let reading: object = { state: "mine", situation: 1 };
 
@@ -126,6 +131,7 @@ resetReadings(async (params) => {
     const { prompt_tokens = 0, completion_tokens = 0 } = answer.usage ?? {};
     // Full price: what the provider's cache saves comes off this.
     spentUsd += estimateModelCostUsd(params.model, prompt_tokens, completion_tokens);
+    said = answer.choices[0]?.message?.content ?? "";
     return answer;
   } catch (err) {
     failures += 1;
@@ -168,11 +174,13 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
       judged.push({
         ...expected,
         box: box.id,
+        said: expected.after ? said : undefined,
         ...(await shownAt(userId, thread, new Date(expected.now))),
       });
     const open = [...box.expect];
     for (const mail of box.mails) {
       const at = new Date(mail.at);
+      said = "";
       // Moments without a mail that lie before this one.
       for (const expected of open.filter((one) => one.after === null && new Date(one.now) < at)) {
         open.splice(open.indexOf(expected), 1);
@@ -266,10 +274,13 @@ for (let run = 1; run <= RUNS && !stopped; run++) {
   console.log(`  the owner's shown as to read: ${hidden.filter((o) => o.given === "see").length}`);
   console.log(`  a ring missed: ${byMail.filter((one) => one.ring && !one.rang).length}`);
   console.log(`  rang for nothing: ${byMail.filter((one) => !one.ring && one.rang).length}`);
-  for (const one of wrong) {
+  const rings = byMail.filter((one) => one.ring !== one.rang && !wrong.includes(one));
+  for (const one of [...wrong, ...rings]) {
     console.log(
-      `  ${one.box} ${one.after ?? one.now} (${one.situation ?? "time"}): ${one.state}, given ${one.given} (${one.reason})`,
+      `  ${one.box} ${one.after ?? one.now} (${one.situation ?? "time"}): ${one.state}, given ${one.given} (${one.reason})${one.ring === one.rang || !one.after ? "" : one.ring ? ", did not ring" : ", rang"}`,
     );
+    // Made-up mail only: what was said shows whether the reading or a guard was wrong.
+    if (RUN && one.after) console.log(`    said: ${one.said?.replace(/\s+/g, " ") || "not asked"}`);
   }
 }
 const out = arg("out");

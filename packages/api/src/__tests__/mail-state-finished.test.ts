@@ -153,4 +153,56 @@ describe("the points of a matter", () => {
         .state,
     ).not.toBe("done");
   });
+
+  it("needs no proof for an own mail in which the rules see nothing open, and asks beat a point", () => {
+    const own = (text: string, answer: ReturnType<typeof nobody>) =>
+      answer &&
+      afterOwnReading(answer, {
+        text,
+        words: readOwnWords(text, at, "Asia/Seoul"),
+        before: { state: "mine", reason: "s79" },
+        lastMail: "Where is the key? When do you come?",
+      });
+    const answered = { ...open("owner"), now: "answered" };
+    expect(own("Under the red pot. On the 8th.", nobody("", [answered, answered]))).toBe("done");
+    // Two were asked, and it speaks of one.
+    expect(own("Under the red pot.", nobody("", [answered]))).toBeNull();
+    expect(own("Under the red pot, but I don't know the day yet.", nobody(""))).toBeNull();
+    expect(own("Under the red pot. Which door is it?", nobody("", [open("owner")]))).toBe(
+      "waiting",
+    );
+    expect(own("Under the red pot.", nobody("", [open("owner")]))).toBe("mine");
+    const onlySaid = parsePoints({ points: [], next: "owner", words: "" });
+    expect(own("Under the red pot.", onlySaid)).toBeNull();
+  });
+
+  const incoming = (body: string, points: ReturnType<typeof nobody>, settled: object) =>
+    checkFinished({ state: "mine", reason: "s79", ring: false, ...settled } as never, {
+      before: { state: "waiting", reason: "asked" },
+      subject: "",
+      body,
+      at,
+      timeZone: "Asia/Seoul",
+      outsider: false,
+      points,
+    });
+
+  it("a mail that asks for something is never over, whatever was settled before it", () => {
+    const body = "We take the boots back. Please put them outside the door.";
+    const over = nobody("We take the boots back");
+    expect(incoming(body, over, {}).state).toBe("mine");
+    expect(incoming(body, over, { state: "waiting", reason: "s7" }).state).toBe("waiting");
+    expect(incoming("The boots came back.", nobody("The boots came back"), {}).state).toBe("done");
+    // An answer that left something out is the user's to ask again.
+    const half = nobody("", [open("them")]);
+    expect(incoming("The bench is yours.", half, { reason: "s6" }).state).toBe("mine");
+  });
+
+  it("rings when it asks for something by today or tomorrow", () => {
+    const rings = (body: string) => incoming(body, null, {}).ring;
+    expect(rings("Please choose a time by tomorrow.")).toBe(true);
+    expect(rings("Please choose a time within three weeks.")).toBe(false);
+    expect(rings("Please choose a time. We will send the list tomorrow.")).toBe(false);
+    expect(rings("The shop is open tomorrow.")).toBe(false);
+  });
 });
