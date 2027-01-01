@@ -4,7 +4,6 @@
  */
 
 import type { FastifyInstance } from "fastify";
-import { bootSchedulerDelayMs } from "../boot-stagger.js";
 import { startSendQueue, stopSendQueue } from "../mail/send-queue.js";
 import { closeAllClients, dropAllClients, getClientCount } from "../websocket.js";
 import { openDoor } from "./door.js";
@@ -29,7 +28,6 @@ export const EXIT_LIMIT_WITH_ROLE_MS = 120_000;
 const FOR_REQUESTS_MS = 40_000;
 
 let handOver: HandOver | null = null;
-let bootTimer: NodeJS.Timeout | undefined;
 
 export async function startBackgroundWork(options: {
   startRole: StartRole | null;
@@ -44,12 +42,7 @@ export async function startBackgroundWork(options: {
     // per-send timers. Not an agent loop: it only sends what a user already
     // sent. Never rejects.
     startSendQueue();
-    // Background schedulers start 30–45 s after listen, once the previous
-    // instance of a deploy has stopped and released its pool (boot-stagger.ts).
-    // Each scheduler keeps its own interval.
-    const bootDelayMs = bootSchedulerDelayMs();
-    console.log(`[STARTUP] background schedulers start in ${Math.round(bootDelayMs / 1000)}s`);
-    bootTimer = setTimeout(() => void startSchedulers({ brake }), bootDelayMs);
+    void startSchedulers({ brake });
     return;
   }
   let lease: LiveLease | null = null;
@@ -91,7 +84,6 @@ export async function beforeExit(): Promise<void> {
  */
 async function endWork(): Promise<void> {
   refuseNewWrites();
-  clearTimeout(bootTimer);
   setRole("stopping");
   stopSendQueue();
   stopSchedulers();

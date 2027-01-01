@@ -382,7 +382,7 @@ try {
   // write check reads instead of the database. Always on: the check runs on
   // every fenced write, background agents or not. It starts at listen, NOT in
   // the schedulers' boot timer: it is a safety control, one small read every 30 s,
-  // and an empty snapshot for 30–45 s would leave the first fenced writes to
+  // and an empty snapshot until the first round would leave the first fenced writes to
   // the stale-refresh fallback and the DB trigger alone.
   import("./privacy/data-wipe-fence.js")
     .then(({ startDataWipeRefresh }) => {

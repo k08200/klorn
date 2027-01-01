@@ -27,6 +27,7 @@ const m = vi.hoisted(() => ({
   checkAutoReplyRules: vi.fn(async () => null),
   sendPushNotification: vi.fn(async () => ({})),
   sendSms: vi.fn(async () => ({})),
+  openUserIds: vi.fn(() => [] as string[]),
   overrides: new Map<string, (...args: unknown[]) => unknown>(),
   calls: [] as Array<{ key: string; args: unknown[] }>,
 }));
@@ -69,6 +70,7 @@ vi.mock("../notify/sms.js", async (importOriginal) => ({
 vi.mock("../websocket.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../websocket.js")>()),
   pushNotification: vi.fn(),
+  openUserIds: m.openUserIds,
 }));
 vi.mock("../sentry.js", () => ({ captureError: m.captureError, initSentry: vi.fn() }));
 vi.mock("../billing/stripe.js", async (importOriginal) => ({
@@ -280,6 +282,55 @@ describe("no primary Google token: the linked inbox is the user's mailbox", () =
         tags: expect.objectContaining({ scope: "automation.linked-only-sync" }),
       }),
     );
+  });
+});
+
+describe("before the first round over all users", () => {
+  const AWAY = "user-away";
+
+  it("checks the mail of a user who has Klorn open, once; everybody else at the first round", async () => {
+    const config = (userId: string) => ({
+      userId,
+      emailAutoClassify: true,
+      timezone: "Asia/Seoul",
+    });
+    override("automationConfig.findMany", (arg) => {
+      const only = (arg as { where: { userId?: { in: string[] } } }).where.userId?.in;
+      return [USER, AWAY].filter((id) => !only || only.includes(id)).map(config);
+    });
+    override("user.findMany", () => [USER, AWAY].map((id) => ({ id, plan: "PRO", role: "USER" })));
+    override("userToken.findMany", () => [{ userId: USER }, { userId: AWAY }]);
+    vi.resetModules();
+    const scheduler = await import("../automation-scheduler.js");
+    vi.useFakeTimers({ now: NOW });
+    const checked = () =>
+      m.syncEmails.mock.calls.filter((c) => c[3] === undefined).map(([userId]) => userId);
+    scheduler.startAutomationScheduler(60_000);
+    try {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(m.calls).toEqual([]);
+      m.openUserIds.mockReturnValue([USER]);
+      await vi.advanceTimersByTimeAsync(6_000);
+      await vi.waitFor(() => expect(checked()).toEqual([USER]));
+      // Snoozed mail that is due comes back meanwhile, whoever it belongs to.
+      expect(m.calls.map((c) => c.key)).toContain("attentionItem.updateMany");
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(checked()).toEqual([USER]);
+      await vi.advanceTimersByTimeAsync(5_000);
+      await vi.waitFor(() => expect(checked()).toContain(AWAY));
+    } finally {
+      scheduler.stopAutomationScheduler();
+    }
+  });
+
+  it("nothing starts after a stop that came first", async () => {
+    vi.resetModules();
+    const scheduler = await import("../automation-scheduler.js");
+    vi.useFakeTimers({ now: NOW });
+    scheduler.startAutomationScheduler(60_000);
+    scheduler.stopAutomationScheduler();
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(m.calls).toEqual([]);
   });
 });
 

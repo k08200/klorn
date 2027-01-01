@@ -2,6 +2,7 @@
  * The exit of the only process (API_START_ROLE unset): what runs may end first,
  * and nothing new begins meanwhile.
  */
+import { connect } from "node:net";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,13 +64,12 @@ describe("the exit without a role", () => {
     expect(over).toBe(true);
   });
 
-  it("goes at once when nothing runs, and a start not yet due never comes", async () => {
+  it("goes at once when nothing runs, and stops the background work first", async () => {
     await start();
     void beforeExit();
     await vi.advanceTimersByTimeAsync(500);
     expect(calls.at(-1)).toBe("connections closed");
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(calls).not.toContain("schedulers on");
+    expect(calls.lastIndexOf("schedulers on")).toBeLessThan(calls.indexOf("schedulers off"));
   });
 
   it("does not wait for ever, says what it cuts off, and fits in the hosts' 30 s", async () => {
@@ -127,6 +127,19 @@ describe("somebody presses Send in the last seconds", () => {
     expect(answer.status).toBe(200);
     expect(await answer.json()).toEqual({ sent: true });
     expect(mails).toEqual(["early"]);
+  });
+
+  it("a connection on which nothing was ever asked does not hold the exit", async () => {
+    const { app } = await server();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const { port } = app.server.address() as { port: number };
+    const spare = connect(port, "127.0.0.1");
+    const gone = new Promise((resolve) => spare.once("close", resolve));
+    await new Promise((resolve) => spare.once("connect", resolve));
+    const orderedAt = performance.now();
+    await closeServer(app);
+    expect(performance.now() - orderedAt).toBeLessThan(3_000);
+    await gone;
   });
 
   it("after the order: refused before anything began, and sent once when pressed again", async () => {

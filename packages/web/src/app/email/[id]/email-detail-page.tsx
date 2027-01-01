@@ -684,7 +684,7 @@ function EmailDetailView() {
           includeBriefAttachment,
         }),
       });
-      setGmailDraftUrl(data.url ?? "https://mail.google.com/mail/u/0/#drafts");
+      setGmailDraftUrl(data.url ?? "https://mail.google.com/mail/#drafts");
       setEmail((prev) =>
         prev?.candidateIntake
           ? {
