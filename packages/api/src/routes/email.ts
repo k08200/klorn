@@ -104,6 +104,7 @@ import {
   parseMailQuery,
   resolveAccountOperators,
 } from "../mail/mail-local-search.js";
+import { keptMailRefs } from "../mail/mail-page-refs.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { MAIL_V3_FLAGS, mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { getMeetingContext } from "../mail/meeting-context.js";
@@ -1062,22 +1063,38 @@ export async function emailRoutes(app: FastifyInstance) {
       } else if (inbox && inbox !== "all") {
         where.linkedInboxAccountId = inbox;
       }
+      const readPage = () =>
+        prisma.emailMessage.findMany({
+          where,
+          select: { id: true, updatedAt: true },
+          // Mail v2's All view (MAIL_V2 on and `tier=ALL`) breaks a timestamp
+          // tie by id, as the lane pages and the reader's previous / next do,
+          // so the list and the reader agree on the order. Without the lane
+          // parameter the ordering is what it always was.
+          orderBy:
+            lane === "ALL" ? [{ receivedAt: "desc" }, { id: "desc" }] : { receivedAt: "desc" },
+          skip: (pageNum - 1) * pageSize,
+          take: pageSize,
+        });
+      // An open list asks for the same page every minute. Only the plain views: what
+      // the others filter by is not compared.
+      const plainView = (!filter || filter === "unread") && !category && !search;
+      const readRefs = () =>
+        plainView
+          ? keptMailRefs(
+              uid,
+              {
+                unread: filter === "unread",
+                inbox: !inbox || inbox === "all" ? undefined : inbox,
+                byId: lane === "ALL",
+                skip: (pageNum - 1) * pageSize,
+                take: pageSize,
+              },
+              readPage,
+            )
+          : readPage();
       const listPage = async (): Promise<[EmailListRow[], number]> => {
-        const [refs, count] = await Promise.all([
-          prisma.emailMessage.findMany({
-            where,
-            select: { id: true, updatedAt: true },
-            // Mail v2's All view (MAIL_V2 on and `tier=ALL`) breaks a timestamp
-            // tie by id, as the lane pages and the reader's previous / next do,
-            // so the list and the reader agree on the order. Without the lane
-            // parameter the ordering is what it always was.
-            orderBy:
-              lane === "ALL" ? [{ receivedAt: "desc" }, { id: "desc" }] : { receivedAt: "desc" },
-            skip: (pageNum - 1) * pageSize,
-            take: pageSize,
-          }),
-          prisma.emailMessage.count({ where }),
-        ]);
+        const [refs, count] = await Promise.all([readRefs(), prisma.emailMessage.count({ where })]);
         const byId = await listedMails.readAt(
           uid,
           refs.map((ref) => ({ key: ref.id, version: updatedAtVersion(ref) })),
