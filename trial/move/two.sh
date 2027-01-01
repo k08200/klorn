@@ -12,6 +12,7 @@ sb() { docker exec -i -e PGPASSWORD=made-up supabase psql -h 127.0.0.1 -U owner_
 own() { docker exec -i -u postgres klorn-db psql -d klorn -X -qAt -v ON_ERROR_STOP=1 "$@"; }
 
 step "images and nets"
+setfacl -b -k /opt; umask 022 # GitHub's /opt gives new files wider rights than the umask says
 PG=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$DBT/compose.yml")
 docker pull -q $I & docker pull -q "$PG" & docker pull -q caddy:2.10-alpine & docker pull -q node:22-alpine & docker pull -q docker:28-dind & wait
 W=$(mktemp -d); cp "$T/break.js" "$W/"; U=$(docker inspect -f '{{.Config.User}}' $I)
