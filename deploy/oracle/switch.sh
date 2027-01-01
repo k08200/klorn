@@ -80,7 +80,7 @@ no_dump() {
 # wait for it. Calm is two looks in a row with little steal (time the host did not
 # give) and a low load. Never fails: after CALM seconds the switch goes on anyway.
 calm() {
-	local run x x2 p= good=0 end=$((SECONDS + CALM)) a b c d l
+	local run x x2 p='' good=0 end=$((SECONDS + CALM)) a b c d l
 	run=$(v "$1" RUN)
 	while :; do
 		x=$(timeout 15 ${run:-env} cat /proc/stat /proc/loadavg 2>/dev/null | awk '$1=="cpu"{for(i=2;i<=9;i++)n+=$i; s=$9} NF==5&&$4~"/"{l=$1} END{if(n&&l!="")print n,s,l}')
