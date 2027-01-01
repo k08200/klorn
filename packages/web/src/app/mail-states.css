@@ -450,7 +450,7 @@
   }
   @media (width < 52.5rem) {
     .ms-open {
-      padding-top: 12px;
+      padding-top: 20px;
     }
   }
   .ms-card,
@@ -474,12 +474,6 @@
     margin-left: -4px;
     border-color: transparent;
     border-radius: 22px;
-    background: var(--ph-paper);
-  }
-  /* The button is the pill: the one the menu draws inside it would be a second frame. */
-  .ms-card-top button:not([role]) > span:first-child,
-  .ms-foot button:not([role]) > span:first-child {
-    border-color: transparent;
     background: none;
   }
   .ms-card-state,
@@ -612,17 +606,6 @@
     line-height: 20px;
     color: var(--ph-ink-2);
   }
-  .ms-reply-actions > button[aria-disabled="true"] {
-    color: var(--ph-ink-2);
-    background: var(--ph-tint);
-    box-shadow: none;
-    cursor: not-allowed;
-  }
-  .ms-reply-actions > button:first-child:not([aria-disabled="true"]) {
-    color: #fff;
-    background: var(--lg-tint, #1d4fd7);
-    box-shadow: var(--lg-tint-rim, none);
-  }
   .ms-foot {
     position: fixed;
     inset-inline: 0;
@@ -712,7 +695,7 @@
 }
 /* One blue button at a time: while a reply lies ready, sending that one is it. */
 :root
-  .ms-open:has(.ms-reply-actions)
+  .ms-open:has(.ms-reply-actions, .ms-card-caution)
   :is([data-float="group"], [data-float="bar"])
   > button:first-child {
   color: var(--lg-clear-ink, inherit) !important;
@@ -721,7 +704,7 @@
 }
 /* The mail's own words pass under this bar: dense enough that its labels stay clear. */
 :root .ms-open .ms-foot[data-float="bar"]::before {
-  background: color-mix(in srgb, var(--ph-paper) 95%, transparent);
+  background: color-mix(in srgb, var(--ph-paper) 99%, transparent);
 }
 /* The subject starts below the bar, so nothing has to dissolve under it. */
 :root .ms-open [data-float="nav"]::before {
@@ -730,4 +713,26 @@
 /* Rows run on under the glass bar at the foot, whole: no fade (founder, 2027-01-01). */
 :root:has(.ms-mail, .ms-open) :is([data-testid="bottom-tabs"], [data-float="bar"])::after {
   content: none !important;
+}
+/* One pill: the button around it is only the 44 px to press. */
+:root .ms-card-top button:not([role]) {
+  background: none !important;
+  box-shadow: none !important;
+}
+:root .ms-card-top button:not([role]) > span:first-child {
+  border-color: transparent;
+  border-radius: 18px;
+  background: var(--ph-paper);
+}
+:root .ms-foot button:not([role]) > span:first-child {
+  border-color: transparent;
+  background: none;
+}
+/* Off, and it looks it, until every blank is filled. */
+:root .ms-open .ms-reply-actions > button[aria-disabled="true"] {
+  color: var(--ph-ink-2) !important;
+  background: var(--ph-tint) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
 }
