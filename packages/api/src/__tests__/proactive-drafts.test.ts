@@ -181,35 +181,62 @@ describe("runProactiveDrafts — scope", () => {
     expect(state.attentionQueries).toEqual([]);
   });
 
-  it("looks only at the user's OPEN PUSH email items (legacy CALL folds in)", async () => {
+  it("asks first for fresh, unanswered, never-attempted mail that needs a reply, without a limit", async () => {
     await runProactiveDrafts("u1", async () => "x", NOW);
-    expect(state.attentionQueries[0]).toMatchObject({
-      where: { userId: "u1", source: "EMAIL", status: "OPEN", tier: { in: ["PUSH", "CALL"] } },
-      select: { sourceId: true },
-    });
-  });
-
-  it("then only fresh, unanswered, never-attempted mail that needs a reply — two, newest first", async () => {
-    await runProactiveDrafts("u1", async () => "x", NOW);
-    expect(state.emailQueries[0]).toMatchObject({
+    expect(state.emailQueries[0]).toEqual({
       where: {
         userId: "u1",
-        id: { in: ["e1", "e2", "e3"] },
         needsReply: true,
         repliedAt: null,
         proactiveDraftAt: null,
         receivedAt: { gte: new Date(NOW.getTime() - 6 * 60 * 60 * 1000) },
       },
+      select: { id: true },
       orderBy: { receivedAt: "desc" },
-      take: 2,
     });
   });
 
-  it("no PUSH item means no email query and no LLM call", async () => {
+  it("then only which of those are the user's OPEN PUSH items (legacy CALL folds in)", async () => {
+    await runProactiveDrafts("u1", async () => "x", NOW);
+    expect(state.attentionQueries[0]).toEqual({
+      where: {
+        userId: "u1",
+        source: "EMAIL",
+        sourceId: { in: ["e2", "e3"] },
+        status: "OPEN",
+        tier: { in: ["PUSH", "CALL"] },
+      },
+      select: { sourceId: true },
+    });
+  });
+
+  it("drafts the two newest PUSH mails, however much other mail is newer", async () => {
+    state.emails = ["q1", "q2", "q3", "p1", "q4", "p2", "p3"].map((id) => ({ id }));
+    state.pushIds = ["p3", "p1", "p2"];
+    const drafted: string[] = [];
+    await runProactiveDrafts(
+      "u1",
+      async (_userId, emailId) => {
+        drafted.push(emailId);
+        return "x";
+      },
+      NOW,
+    );
+    expect(drafted).toEqual(["p1", "p2"]);
+  });
+
+  it("no such mail (most ticks) means no second query and no LLM call", async () => {
+    state.emails = [];
+    const draftFor = vi.fn(async () => "draft");
+    expect(await runProactiveDrafts("u1", draftFor, NOW)).toBe(0);
+    expect(state.attentionQueries).toEqual([]);
+    expect(draftFor).not.toHaveBeenCalled();
+  });
+
+  it("no PUSH item means no LLM call", async () => {
     state.pushIds = [];
     const draftFor = vi.fn(async () => "draft");
     expect(await runProactiveDrafts("u1", draftFor, NOW)).toBe(0);
-    expect(state.emailQueries).toEqual([]);
     expect(draftFor).not.toHaveBeenCalled();
   });
 
