@@ -34,6 +34,8 @@ export interface ProviderAvailability {
    * send) reaches the provider.
    */
   readOnly: boolean;
+  /** false = an answer cannot leave from it. Optional on the wire: an older server sends none. */
+  canSend?: boolean;
   /** A second account of this provider is synced, not only stored. */
   additionalAccounts: boolean;
 }

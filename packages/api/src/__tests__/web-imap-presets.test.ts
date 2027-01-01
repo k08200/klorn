@@ -254,9 +254,12 @@ describe("imapConnectFailureCopy", () => {
   it("names all three Naver steps in every locale", () => {
     const TWO_STEP = { en: "two-step", ko: "2단계 인증", zh: "两步验证" };
     for (const [locale, table] of Object.entries(LOCALES)) {
-      const help = (table as Record<string, string>)["imap.naver.help.before"];
-      expect(help, locale).toContain("IMAP/SMTP");
-      expect(help, locale).toContain(TWO_STEP[locale as keyof typeof TWO_STEP]);
+      const words = table as Record<string, string>;
+      expect(words["imap.naver.help.step1"], locale).toContain("IMAP/SMTP");
+      expect(words["imap.naver.help.step2"], locale).toContain(
+        TWO_STEP[locale as keyof typeof TWO_STEP],
+      );
+      expect(words["imap.naver.help.step3"], locale).toBeTruthy();
     }
   });
 });

@@ -109,8 +109,16 @@
     padding-top: clamp(16px, 3vh, 38px);
   }
   .auth-frame header {
-    text-align: center;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     margin-bottom: clamp(12px, 2vh, 24px);
+  }
+  .auth-frame header select {
+    position: absolute;
+    right: 0;
   }
   .glass-logo {
     font-size: 30px;

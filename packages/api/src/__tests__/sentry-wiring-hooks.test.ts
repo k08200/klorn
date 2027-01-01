@@ -30,7 +30,7 @@ let capture: SentryCapture;
 
 beforeAll(() => {
   capture = initCapturingSentry({
-    ...buildSentryInitOptions(TEST_SENTRY_DSN, "test"),
+    ...buildSentryInitOptions(TEST_SENTRY_DSN, "test", 1),
     beforeSend: undefined,
     beforeSendTransaction: undefined,
   });

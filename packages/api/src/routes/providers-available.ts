@@ -81,6 +81,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
       provider: "GOOGLE",
       calendar: true,
       readOnly: false,
+      canSend: true,
       additionalAccounts: facts.multiInboxSync,
     },
   ];
@@ -89,6 +90,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
       provider: "OUTLOOK",
       calendar: facts.outlookCalendar,
       readOnly: false,
+      canSend: true,
       additionalAccounts: true,
     });
   }
@@ -96,6 +98,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
     provider: "NAVER",
     calendar: facts.caldavCalendar,
     readOnly: !(imapWrites || facts.imapSend),
+    canSend: facts.imapSend,
     additionalAccounts: true,
   });
   if (facts.icloudInbox) {
@@ -103,6 +106,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
       provider: "ICLOUD",
       calendar: facts.caldavCalendar,
       readOnly: !(imapWrites || facts.imapSend),
+      canSend: facts.imapSend,
       additionalAccounts: true,
     });
   }
@@ -113,6 +117,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
         provider,
         calendar: false,
         readOnly: !(imapWrites || facts.imapSend),
+        canSend: facts.imapSend,
         additionalAccounts: true,
       });
     }
@@ -122,6 +127,7 @@ export function availableProviders(facts: ProviderFacts): ProviderAvailability[]
       provider: "IMAP",
       calendar: false,
       readOnly: !imapWrites,
+      canSend: false,
       additionalAccounts: true,
     });
   }

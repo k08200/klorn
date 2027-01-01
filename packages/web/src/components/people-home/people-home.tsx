@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Fragment, Suspense, useEffect } from "react";
 import { useRefreshOnNewMail } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { PHONE_QUERY } from "../../lib/shell-v3";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
 import { ChecklistBlock } from "../checklist/home-block";
@@ -50,6 +52,7 @@ export function PeopleHome() {
   const router = useRouter();
   const people = usePeopleHome();
   const scam = useReportScam(people);
+  const phone = useMediaQuery(PHONE_QUERY);
   useRefreshOnNewMail();
 
   if (!people) return null;
@@ -67,6 +70,20 @@ export function PeopleHome() {
     );
   }
   const { selected } = people;
+  // On a phone the notice would push the open mail's answer off the screen: it comes after it.
+  // Keyed siblings, so the move never asks for its state again.
+  const alerts = (
+    <div key="alerts" className="ph-banners empty:hidden">
+      <AlertHealthBanner place="today" />
+    </div>
+  );
+  const sheet = (
+    <Fragment key="sheet">
+      {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
+      {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
+      {!selected && <QuietSheet people={people} />}
+    </Fragment>
+  );
   return (
     <div className="ph-home" data-testid="people-home">
       <Suspense fallback={null}>
@@ -74,16 +91,13 @@ export function PeopleHome() {
       </Suspense>
       <div className="ph-banners empty:hidden">
         <UnsentMail />
-        <AlertHealthBanner place="today" />
         <AiAllowanceBanner />
         <TrialEndingBanner />
         <MailTidyNotice summary quiet />
         {scam.notice}
       </div>
       <ChecklistBlock brief={selected !== null && selected !== undefined} />
-      {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
-      {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
-      {!selected && <QuietSheet people={people} />}
+      {phone && selected ? [sheet, alerts] : [alerts, sheet]}
       <BillRows />
       <CouponRows />
       <UndoSendToast />

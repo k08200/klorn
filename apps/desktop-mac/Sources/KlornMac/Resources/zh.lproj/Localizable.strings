@@ -348,7 +348,9 @@
 
 /* Meeting <-> calendar cross-reference (2026-08-13) */
 "meeting.alternatives" = "双方都有空：%@";
-"meeting.banner.soon" = "%d 分钟后";
+"meeting.banner.soon" = "%d分钟后";
+"meeting.banner.person" = "1人";
+"meeting.banner.people" = "%d人";
 "banner.action.reply" = "回复";
 "banner.action.later" = "稍后";
 "banner.action.done" = "完成";

@@ -349,6 +349,8 @@
 /* Meeting <-> calendar cross-reference (2026-08-13) */
 "meeting.alternatives" = "함께 가능한 시간: %@";
 "meeting.banner.soon" = "%d분 후";
+"meeting.banner.person" = "1명";
+"meeting.banner.people" = "%d명";
 "banner.action.reply" = "답장";
 "banner.action.later" = "나중에";
 "banner.action.done" = "완료";

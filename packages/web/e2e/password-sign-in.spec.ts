@@ -119,7 +119,9 @@ test("/me fails once: still signed in, and the page heals by itself", async ({
   consoleGuard.allow(/status of 503/);
   await visitor(page, "fails");
   await enter(page, "/login?next=/email");
-  await expect(page.getByRole("heading", { level: 1, name: /Waking/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Connecting to Klorn again/ }),
+  ).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("klorn-token"))).toBe("new-token");
   await expect(frame(page)).toBeVisible({ timeout: 10_000 });
   await expect(page).toHaveURL(/\/email/);

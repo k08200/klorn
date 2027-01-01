@@ -14,6 +14,7 @@
 
 import type {
   DesktopAlertKind,
+  DesktopMeetingToast,
   NotificationCenterFields,
   NotificationPresentation,
   NotificationRow,
@@ -59,6 +60,8 @@ async function addNotification(
     alert?: DesktopAlertKind;
     /** NT0 structured fields for the live frame (first-party: carried as given). */
     presentation?: NotificationPresentation;
+    /** The OS banner's words on the live frame; the bell row keeps its own. */
+    toast?: DesktopMeetingToast;
   },
 ): Promise<{ id: string }> {
   // Persist to DB
@@ -86,6 +89,7 @@ async function addNotification(
     createdAt: entry.createdAt.toISOString(),
     ...(notif.alert ? { alert: notif.alert } : {}),
     ...(notif.presentation ?? {}),
+    ...(notif.toast ? { toast: notif.toast } : {}),
   });
   return { id: entry.id };
 }
@@ -303,6 +307,7 @@ async function checkUpcomingMeetings() {
 
             // NT0 meet: the join link and how many people are invited, never who.
             const presentation = meetingPresentation(meeting.meetingLink, meeting.attendeeCount);
+            const copy = await meetingStartCopy(userId, meeting, minutesUntil, presentation);
             // The bell row keeps the join link: the web bell validates it and
             // opens it outside the app (lib/notification-target.ts).
             const bellRow = await addNotification(userId, {
@@ -314,6 +319,8 @@ async function checkUpcomingMeetings() {
               // the same "meeting" gate as the web push below.
               ...(await desktopAlertTag(userId, "meeting")),
               presentation,
+              // The desktop shell and an open tab say what the device push says.
+              ...(pushPresentationOpenTo(userId) ? { toast: copy } : {}),
             });
 
             // Also send the device push, which opens the event's page. AWAIT
@@ -325,7 +332,6 @@ async function checkUpcomingMeetings() {
             // bypasses that opt-out).
             try {
               const { sendPushNotification } = await import("./notify/push.js");
-              const copy = await meetingStartCopy(userId, meeting, minutesUntil, presentation);
               await sendPushNotification(
                 userId,
                 {

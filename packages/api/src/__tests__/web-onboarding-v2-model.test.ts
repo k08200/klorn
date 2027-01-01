@@ -116,6 +116,8 @@ describe("providerTiles", () => {
     expect(icloud.noteKeys).toEqual(["onboardingV2.tile.readOnly"]);
     const writable = providerTiles([available({ provider: "NAVER", readOnly: false })], []);
     expect(writable[0].noteKeys).toEqual([]);
+    const noSend = available({ provider: "NAVER", readOnly: false, canSend: false });
+    expect(providerTiles([noSend], [])[0].noteKeys).toEqual(["onboardingV2.tile.noSend"]);
   });
 
   it("claims a calendar only in Google's scope line, whatever the server reports", () => {

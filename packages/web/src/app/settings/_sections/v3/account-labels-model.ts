@@ -53,10 +53,14 @@ export function fallbackAccountName(provider: InboxProvider, email: string | nul
   return PROVIDER_NAMES[provider] ?? provider;
 }
 
-/** One row per connected mailbox, primary first, as the server lists them. */
+/**
+ * One row per connected mailbox, primary first, as the server lists them. The
+ * primary address of a person who never connected Google (`canSend: false`) is
+ * their sign-in, not a mailbox: nothing to name.
+ */
 export function accountLabelRows(inboxes: readonly InboxOption[]): AccountLabelRow[] {
   return inboxes
-    .filter((inbox) => inbox.kind === "primary" || inbox.id)
+    .filter((inbox) => (inbox.kind === "primary" ? inbox.canSend !== false : inbox.id))
     .map((inbox) => ({
       inbox: inbox.kind === "primary" || !inbox.id ? "primary" : inbox.id,
       email: inbox.email,
