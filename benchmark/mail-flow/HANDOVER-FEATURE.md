@@ -124,3 +124,16 @@ in the branch: its code refuses both kinds (`NOT_PASSED`).
   to be taken over with them (`stateFor`, `toAsk`, `QUESTION`, `LEARNED`). It needs one table of lessons
   (account, address, situation, signs, state, time), two ways in (the answer in the notice, a move), and `unsure` from two readings that differ.
 - `letter.mjs` goes with the next version of the reply rules, after a test on unseen mail.
+
+## The learning on the four states' own code (2027-01-01)
+
+1. Four states: branch `claude/lane-benchmark-states-learn`, commits `d72d2490a` and `21c3c9e08`, on top of `d1d4cf711`. Replies: `c2fa09ada` on top of `843701fbe`.
+2. In: a move (`POST /:id/state`, already there), also "mine" said of mail that is mine. Out: state and reason (`learned:…`, in words by `whyLine`). New files `learning.ts` (pure) and `learning-words.ts`; `learned.ts` rewritten; the seam is `settleMatter`, `moveMatter`, `whyLine`.
+3. It replaces a fault: a move of a mail that had been placed by learning kept the reason "learned" and taught nothing, so the same error came back for ever. A learned move could also put away a matter that was still open.
+4. Bounds: never put away by learning are warnings, mail that rings, safety and money, what is still open, and mail that asks or names money or a day when the moved one did not. Somebody the user writes to goes to "see" only by a move about that person, never to "done". Codes ring, so they stay as they are.
+5. "Done" on mail that was theirs to do teaches nothing: it says that it was done.
+6. Needed from you, screens and routes: the question in a notice (`questionsToAsk`, which needs how many were asked today; the answer is the move); the list (`learnedThings`), forgetting a line (`forgetLearned`), and "not like this" on a mail (`takeBackLearned`). Undo of a move already takes back its lesson.
+7. Needed from you, schema, not urgent: a table of lessons. Now a matter holds only its last one, packed into `movedReason`, and a conversation whose sender changes carries the lesson to the new sender.
+8. Mail placed by the backfill teaches nothing when moved: it has no situation.
+9. Measured on unseen mail: nothing of this. Simulated only: five made-up tastes, twenty years each, at most 1 in 100 wrong in the last three months. Tests: 343 pass with Postgres, types clean.
+10. Whole suite without Postgres: 11 tests fail on `d1d4cf711` itself and the same 11 here (attention-calendar-visibility, attention-snooze, email-list-timing, purge-user-data, web-due-chip-model, web-mail-actions, web-mail-cleanup-surfaces, web-mail-v3-surfaces).
