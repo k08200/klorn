@@ -15,7 +15,25 @@ const judgeEmailMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", async () => {
   const { fakePrismaClient } = await import("./helpers/fake-db.js");
-  const prisma = fakePrismaClient(() => dbHolder.current as FakeDb);
+  const fake = fakePrismaClient(() => dbHolder.current as FakeDb);
+  /** The aging sweep's page statement (values: the cursor twice, the page size, the folders); its SQL has a Postgres test. */
+  const $queryRaw = async ({ values }: { values: unknown[] }) => {
+    const folders = values[3] as string[];
+    const { attentionItem, emailMessage } = (dbHolder.current as FakeDb).tables;
+    const page = attentionItem.filter((i) => i.status === "OPEN" && i.source === "EMAIL");
+    const live = (i: Row) =>
+      emailMessage.some(
+        (e) =>
+          e.id === i.sourceId &&
+          e.userId === i.userId &&
+          (e.labels as string[]).some((l) => folders.includes(l)),
+      );
+    const actedIds = page.filter((i) => !live(i)).map((i) => i.id);
+    return [{ read: page.length, lastId: page.at(-1)?.id ?? null, actedIds }];
+  };
+  const prisma = new Proxy(fake as object, {
+    get: (target, key) => (key === "$queryRaw" ? $queryRaw : Reflect.get(target, key)),
+  });
   return { prisma, db: prisma };
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));

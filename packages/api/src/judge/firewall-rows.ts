@@ -17,6 +17,7 @@ import {
 } from "../mail/firewall-account-facts.js";
 import { senderLabelsFor, type UserLabelCategory } from "../mail/sender-labels.js";
 import { senderEmail } from "../notify/notification-format.js";
+import { withoutHiddenCalendarItems } from "../pim/attention-calendar-visibility.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { type DueInputsResult, dueInputsFor, isDueHorizonOpenTo } from "./v3/due-source.js";
 import { FIREWALL_V3_SELECT } from "./v3/firewall-v3.js";
@@ -221,19 +222,23 @@ async function load(
 ): Promise<{ answer: FirewallRows; whole: boolean }> {
   let whole = true;
   /** A chip's source that cannot be read shows no chip: never a 500, and not kept. */
-  const orElse = async <T>(what: string, scope: string, fallback: T, read: () => Promise<T>) => {
+  const orElse = async <T>(scope: string, fallback: T, read: () => Promise<T>) => {
     try {
       return await read();
     } catch (err) {
       whole = false;
-      captureDbFailure(`[FIREWALL] ${what} read failed`, err, {
+      captureDbFailure("[FIREWALL] a part of the list not read", err, {
         tags: { scope: `firewall.${scope}` },
       });
       return fallback;
     }
   };
 
-  const items = await readItems(userId, policyUser, previous?.items);
+  // An event of a calendar that is switched off is not shown.
+  const items = await withoutHiddenCalendarItems(
+    userId,
+    await readItems(userId, policyUser, previous?.items),
+  );
   const actionIds = items.filter((r) => r.source === "PENDING_ACTION").map((r) => r.sourceId);
   // Gives us toolName / toolArgs to render in the card.
   const pendingActions = actionIds.length
@@ -267,7 +272,7 @@ async function load(
 
   const [linkedAccounts, withAttachment, trust, replied, owner, userLabels, due] =
     await Promise.all([
-      orElse("linked accounts", "linkedAccounts", null, async () => {
+      orElse("linkedAccounts", null, async () => {
         if (!linkedIds.length) return new Map<string, LinkedAccountFact>();
         const rows = await prisma.linkedInboxAccount.findMany({
           where: { userId, id: { in: linkedIds } },
@@ -275,7 +280,7 @@ async function load(
         });
         return new Map(rows.map((a) => [a.id, { provider: a.provider, email: a.email }]));
       }),
-      orElse("attachment", "attachments", null, async () => {
+      orElse("attachments", null, async () => {
         if (!pageMailIds.length) return new Set<string>();
         const groups = await prisma.emailAttachment.groupBy({
           by: ["emailId"],
@@ -283,12 +288,10 @@ async function load(
         });
         return new Set(groups.map((g) => g.emailId));
       }),
-      orElse("trust", "trust", new Map<string, TrustScoreResult>(), () =>
-        readTrustScores(userId, senders),
-      ),
+      orElse("trust", new Map<string, TrustScoreResult>(), () => readTrustScores(userId, senders)),
       // Reply history of the senders ("replied N times" / "first contact"). null
       // also nulls repliedCount: rowSignalFor treats a missing fact as no claim.
-      orElse("row signals", "rowSignals", null, async () => {
+      orElse("rowSignals", null, async () => {
         if (!senders.length) return null;
         const rows = await prisma.contactEngagementScore.findMany({
           where: { userId, contactEmail: { in: senders } },
@@ -298,7 +301,7 @@ async function load(
       }),
       // Declared company domains: the 회사 chip is a recorded fact, never a
       // guess. The own address is the primary account's label on the badge.
-      orElse("company domains", "companyDomains", null, () =>
+      orElse("companyDomains", null, () =>
         prisma.user.findUnique({
           where: { id: userId },
           select: { companyDomains: true, email: true },
@@ -306,7 +309,7 @@ async function load(
       ),
       // The user's own corrections ("this sender is a customer"): the top of
       // the evidence ladder.
-      orElse("sender labels", "senderLabels", new Map<string, UserLabelCategory>(), () =>
+      orElse("senderLabels", new Map<string, UserLabelCategory>(), () =>
         senderLabelsFor(userId, senders),
       ),
       dueIds ? dueInputsFor(userId, dueIds) : null,
