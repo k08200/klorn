@@ -283,7 +283,7 @@ Nothing here blocks phase 2; each has a default that phase 2 will follow.
 # no key needed
 cd packages/api && pnpm eval:lanes --pipeline=keyword --out=/tmp/lane/keyword.1.json
 # in CI (uses the repository's provider key; about $1.6)
-gh workflow run eval.yml --ref <branch> -f lane_bench=full
+gh workflow run eval-by-hand.yml --ref <branch> -f lane_bench=full
 # tables
 pnpm eval:lanes:report --dir=<run files> [--split=dev|heldout]
 ```
