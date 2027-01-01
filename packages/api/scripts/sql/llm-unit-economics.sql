@@ -113,7 +113,7 @@ SELECT days AS window_days, plan,
 FROM ud GROUP BY days, plan
 ORDER BY days, plan;
 
--- 3. Pro margin. Net price = $29.99 - 5% - $0.50 (Paddle) = $27.99 a month
+-- 3. Pro margin. Net price = $19.99 - 5% - $0.50 (Paddle) = $18.49 a month
 --    (keep in step with ADVERTISED_PRO_PRICE_WEB). "observed" scales each Pro
 --    user's real spend in the window to 30 days.
 WITH win AS (
