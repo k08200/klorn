@@ -23,7 +23,8 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { checkFinished } from "./finished.js";
 import { readMail, senderCheckOf, settleMatter, stateInputFor, textOf } from "./intake.js";
 import { beforeOf } from "./matters.js";
-import { parseStateAnswer, stateRequest } from "./prompt.js";
+import { isFresh, type OwnJob, readOwn } from "./own-reading.js";
+import { ownRequest, parseOwnAnswer, parseStateAnswer, stateRequest } from "./prompt.js";
 import { settleAnswer } from "./settle.js";
 
 export const MAX_TRIES = 3;
@@ -40,7 +41,9 @@ interface Job {
   since: Date;
 }
 
-let waiting: Job[] = [];
+type Waiting = Job | { own: OwnJob; userId: string; matterId: string };
+
+let waiting: Waiting[] = [];
 let working = false;
 let completeForTests: Complete | undefined;
 
@@ -50,8 +53,16 @@ export function forgetReadings(userId: string): void {
 }
 
 export function queueReading(userId: string, matterId: string, since = new Date()): void {
-  if (waiting.length >= MAX_WAITING || waiting.some((job) => job.matterId === matterId)) return;
+  const queued = waiting.some((job) => !("own" in job) && job.matterId === matterId);
+  if (waiting.length >= MAX_WAITING || queued) return;
   waiting.push({ userId, matterId, since });
+  void work();
+}
+
+/** A mail of the user's own, already placed by the rules (own-reading.ts). */
+export function queueOwnMail(own: OwnJob): void {
+  if (waiting.length >= MAX_WAITING || !isFresh(own)) return;
+  waiting.push({ own, userId: own.userId, matterId: own.matterId });
   void work();
 }
 
@@ -61,7 +72,7 @@ async function work(): Promise<void> {
   try {
     for (let job = waiting.shift(); job; job = waiting.shift()) {
       if (!mayStartBackgroundWork()) return;
-      await track("mail-state", readOne(job));
+      await track("mail-state", "own" in job ? readOwnOne(job.own) : readOne(job));
     }
   } finally {
     working = false;
@@ -102,23 +113,10 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       return;
     }
     if (!(await leavesRoomForSorting(userId))) return await backInLine(userId, matterId);
-    const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
-    const [credentials, input] = await Promise.all([
-      getUserLlmCredentials(userId),
-      stateInputFor(userId, matter, mail),
-    ]);
-    const complete =
-      completeForTests ??
-      ((await import("../llm/openai.js")).createCompletion as unknown as Complete);
+    const input = await stateInputFor(userId, matter, mail);
     let content: string;
     try {
-      const response = await complete(stateRequest(input), {
-        userId,
-        credentials,
-        priority: "background",
-        request: { maxRetries: 1, signal: AbortSignal.timeout(ANSWER_MS) },
-      });
-      content = response.choices[0]?.message?.content ?? "";
+      content = await answerTo(userId, stateRequest(input));
     } catch (err) {
       // Nothing was sent and nothing is wrong: it waits for the next sweep.
       if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) {
@@ -143,8 +141,9 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       at: mail.receivedAt,
       timeZone: input.timeZone,
       outsider,
+      points: answer.points,
     });
-    await settleMatter(userId, matterId, mail, finding, "model");
+    await settleMatter(userId, matterId, mail, finding, "model", answer.points?.open ?? null);
   } catch (err) {
     logDbFailure("[MAIL-STATE] mail not read", err, { ids: { userId, matterId } });
     captureDbFailure("[MAIL-STATE] mail not read", err, {
@@ -152,6 +151,37 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       extra: { userId, matterId },
     });
   }
+}
+
+/** One try: whatever goes wrong, the place the rules gave stands. */
+async function readOwnOne(job: OwnJob): Promise<void> {
+  const { userId, matterId } = job;
+  try {
+    if (!fourStatesOpenTo(userId) || !(await accountAllowsWork(userId, new Date()))) return;
+    if (!(await leavesRoomForSorting(userId))) return;
+    await readOwn(job, async (input) => parseOwnAnswer(await answerTo(userId, ownRequest(input))));
+  } catch (err) {
+    if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) return;
+    logLlmFailure("[MAIL-STATE] own mail not read", err);
+    captureDbFailure("[MAIL-STATE] own mail not read", err, {
+      tags: { scope: "mail-state.own" },
+      extra: { userId, matterId },
+    });
+  }
+}
+
+async function answerTo(userId: string, request: Parameters<Complete>[0]): Promise<string> {
+  const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
+  const complete =
+    completeForTests ??
+    ((await import("../llm/openai.js")).createCompletion as unknown as Complete);
+  const response = await complete(request, {
+    userId,
+    credentials: await getUserLlmCredentials(userId),
+    priority: "background",
+    request: { maxRetries: 1, signal: AbortSignal.timeout(ANSWER_MS) },
+  });
+  return response.choices[0]?.message?.content ?? "";
 }
 
 /** Behind what other users have waiting, until a later sweep. */

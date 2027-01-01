@@ -27,6 +27,7 @@ CREATE TABLE "MailMatter" (
     "comesBackAt" TIMESTAMP(3),
     "laterUntil" TIMESTAMP(3),
     "ring" BOOLEAN NOT NULL DEFAULT false,
+    "open" JSONB,
     "refs" TEXT[],
     "address" TEXT,
     "lastEmailId" TEXT NOT NULL,

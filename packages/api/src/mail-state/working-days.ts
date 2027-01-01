@@ -8,13 +8,13 @@ import {
 /** How long an answer may take before the matter is the owner's again (HANDOVER-STATES.md 8). */
 export const ANSWER_DAYS = 3;
 
-/** The next working morning after a day somebody named for something to come. */
+/** The morning after a day somebody named for something to come, a Saturday as well. */
 export const morningAfter = (day: Date, timeZone: string): Date =>
-  afterWorkingDays(day, timeZone, 1);
+  localDateTimeToUtc(addDaysToDateKey(localDateKey(day, timeZone), 1), "09:00", timeZone);
 
 /**
- * When the user asks again: the next working day when it was urgent, the working day before
- * the last day a mail named (the next one when that is too near), else after ANSWER_DAYS.
+ * When the user asks again: the next working day when it was urgent, after ANSWER_DAYS
+ * else, and already the working day before the last day a mail named when that is sooner.
  */
 export function answerDue(
   sentAt: Date,
@@ -23,11 +23,11 @@ export function answerDue(
 ): Date {
   const next = afterWorkingDays(sentAt, timeZone, 1);
   if (matter.ring) return next;
-  if (matter.dueAt && matter.dueAt > sentAt) {
-    const before = workingDayBefore(matter.dueAt, timeZone);
-    return before > next ? before : next;
-  }
-  return afterWorkingDays(sentAt, timeZone);
+  const late = afterWorkingDays(sentAt, timeZone);
+  if (!matter.dueAt || matter.dueAt <= sentAt) return late;
+  const before = workingDayBefore(matter.dueAt, timeZone);
+  // A day far off is often only what the mail is about, and no reason to wait longer.
+  return before > late ? late : before > next ? before : next;
 }
 
 function workingDayBefore(due: Date, timeZone: string): Date {

@@ -99,6 +99,16 @@ const ANSWER_TOKENS = 250;
 /** What a run without the model answers for the mail at hand. */
 let reading: object = { state: "mine", situation: 1 };
 
+/** The points of a perfect reading: one open point for whoever has to move. */
+const pointsFor = (state: string, body: string) => {
+  const by = state === "mine" ? "owner" : state === "waiting" ? "them" : null;
+  return {
+    points: by ? [{ by, what: "it", now: "open" }] : [],
+    next: by ?? "nobody",
+    words: body.trim().split("\n")[0].slice(0, 80),
+  };
+};
+
 resetReadings(async (params) => {
   calls += 1;
   if (exportTo) appendFileSync(exportTo, `${JSON.stringify(params)}\n`);
@@ -169,6 +179,8 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
         await judge(expected, threadOf(box, expected, at));
       }
       if (mail.dir === "out") {
+        const known = box.expect.find((one) => one.after === mail.id);
+        if (EXPECTED && known) reading = pointsFor(known.state, mail.body);
         await recordSentMessage(userId, {
           gmailId: mail.id,
           threadId: mail.thread,
@@ -179,6 +191,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
           origin: "user",
           text: mail.body,
         });
+        await readingsDone();
       } else {
         const { id } = await prisma.emailMessage.create({
           data: {
@@ -210,6 +223,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
             state: known.state,
             send: "none",
             ring: known.ring,
+            ...pointsFor(known.state, mail.body),
           };
         }
         await noteNewMail(userId, id);

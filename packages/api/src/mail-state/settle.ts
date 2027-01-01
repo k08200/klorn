@@ -11,6 +11,7 @@
  */
 
 import type { MailState } from "@klorn/contract";
+import type { PointsAnswer } from "./points.js";
 import { GROUPS, type TableState } from "./standard.js";
 
 export type SenderCheck = "pass" | "fail" | "none";
@@ -23,6 +24,7 @@ export interface StateAnswer {
   /** The id the prompt gave an open matter ("M1"), or null. */
   matter: string | null;
   why: string;
+  points: PointsAnswer | null;
 }
 
 export interface Settled {

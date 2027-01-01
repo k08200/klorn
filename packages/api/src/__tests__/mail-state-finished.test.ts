@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkFinished, type Standing } from "../mail-state/finished.js";
+import { readOwnWords } from "../mail-state/own-words.js";
+import { afterOwnReading, parsePoints, turnOf } from "../mail-state/points.js";
 
 const at = new Date("2027-05-04T10:00:00+09:00");
 
@@ -86,5 +88,69 @@ describe("a booking that is no parcel", () => {
       outsider: false,
     };
     expect(checkFinished(done, evidence).state).toBe(state);
+  });
+});
+
+describe("the points of a matter", () => {
+  const nobody = (words: string, points: object[] = []) =>
+    parsePoints({ points, next: "nobody", words });
+  const open = (by: "owner" | "them") => ({ by, what: "the key", now: "open" });
+
+  it("is over only with words that stand in the mail, and with no point left", () => {
+    const body = "The key is at the desk.\n\nOn Mon, Ana wrote:\n> Nobody has to do anything";
+    const turn = (answer: ReturnType<typeof nobody>) => answer && turnOf(answer, body);
+    expect(turn(nobody("the key is at the desk"))).toBe("done");
+    expect(turn(nobody("The key was handed over"))).toBeNull();
+    expect(turn(nobody("Nobody has to do anything"))).toBeNull();
+    expect(turn(nobody(""))).toBeNull();
+    expect(turn(nobody("The key is at the desk", [open("owner")]))).toBe("mine");
+    expect(turn(nobody("The key is at the desk", [open("them")]))).toBe("waiting");
+  });
+
+  it("a point that cannot be read makes the whole answer useless", () => {
+    expect(
+      parsePoints({ points: [{ by: "me", what: "x" }], next: "nobody", words: "x" }),
+    ).toBeNull();
+    expect(parsePoints({ next: "nobody", words: "x" })).toBeNull();
+  });
+
+  it.each([
+    ["done", "The key is at the desk, take it any time.", "s79", "Where is the key?"],
+    [null, "The key is at the desk. I'll send the list by Friday.", "s79", "Where is the key?"],
+    ["waiting", "The key is at the desk. Could you bring the lamp?", "s79", "Where is the key?"],
+    ["waiting", "The key is at the desk, I'm not sure about the lamp.", "s79", "Where is the key?"],
+    ["mine", "The bill has come, all fine.", "s79", "Amount due: $80. Payment due 20 May."],
+    ["mine", "The bill has come, all fine.", "pay", ""],
+    ["done", "The bill is paid, receipt attached.", "s79", "Amount due: $80. Payment due 20 May."],
+  ] as const)("the user's own mail, read as over: %s for %s", (state, text, reason, lastMail) => {
+    const answer = nobody(text.slice(0, 20));
+    const words = readOwnWords(text, at, "Asia/Seoul");
+    const before = { state: "mine" as const, reason };
+    expect(answer && afterOwnReading(answer, { text, words, before, lastMail })).toBe(state);
+  });
+
+  it.each([
+    ["done", "waiting", "asked", "done", "Sold it on Sunday to a neighbour."],
+    ["waiting", "waiting", "asked", "done", "We could not find it yet.", "them"],
+    ["mine", "mine", "promised", "done", "Thanks, all settled here."],
+    ["mine", "mine", "pay", "done", "Thanks, all settled here."],
+    ["mine", "waiting", "asked", "waiting", "And where do you live?", "owner"],
+  ] as const)("an incoming mail: %s after %s (%s)", (expected, state, reason, settled, body, by?) => {
+    const evidence = {
+      before: { state, reason },
+      subject: "",
+      body,
+      at,
+      timeZone: "Asia/Seoul",
+      outsider: false,
+      points: nobody(body.slice(0, 15), by ? [open(by)] : []),
+    };
+    const given = { state: settled, reason: settled === "done" ? "s28" : "s7", ring: false };
+    expect(checkFinished(given, evidence).state).toBe(expected);
+    // By a mail that came in from elsewhere nothing of it is closed.
+    expect(
+      checkFinished({ ...given, state: "done", reason: "s28" }, { ...evidence, outsider: true })
+        .state,
+    ).not.toBe("done");
   });
 });
