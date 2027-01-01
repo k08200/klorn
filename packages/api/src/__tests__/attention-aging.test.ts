@@ -9,17 +9,46 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+type Item = { id: string; userId: string; sourceId: string };
+type Mail = { id: string; userId: string; labels: string[] };
+
 const m = vi.hoisted(() => ({
   captureError: vi.fn(),
-  attentionFindMany: vi.fn(),
+  attentionFindMany: vi.fn(async (_args: unknown): Promise<Item[]> => []),
   attentionUpdateMany: vi.fn(async () => ({ count: 0 })),
-  emailFindMany: vi.fn(async () => []),
+  emailFindMany: vi.fn(async (_args: unknown): Promise<Mail[]> => []),
 }));
 
 vi.mock("../db.js", () => {
+  /** The page statement (values: the cursor twice, the page size, the folders); its SQL has a Postgres test. */
+  const $queryRaw = async ({
+    values,
+  }: {
+    values: [string | null, string | null, number, string[]];
+  }) => {
+    const [after, , take, folders] = values;
+    const items = await m.attentionFindMany({
+      where: { status: "OPEN", source: "EMAIL", ...(after ? { id: { gt: after } } : {}) },
+      orderBy: { id: "asc" },
+      take,
+    });
+    const mails = await m.emailFindMany({
+      where: {
+        id: { in: items.map((i) => i.sourceId) },
+        userId: { in: [...new Set(items.map((i) => i.userId))] },
+      },
+    });
+    const live = ({ userId, sourceId }: Item) =>
+      mails.some(
+        (e) =>
+          e.id === sourceId && e.userId === userId && e.labels.some((l) => folders.includes(l)),
+      );
+    const actedIds = items.filter((i) => !live(i)).map((i) => i.id);
+    return [{ read: items.length, lastId: items.at(-1)?.id ?? null, actedIds }];
+  };
   const prisma = {
-    attentionItem: { findMany: m.attentionFindMany, updateMany: m.attentionUpdateMany },
-    emailMessage: { findMany: m.emailFindMany },
+    $queryRaw,
+    attentionItem: { updateMany: m.attentionUpdateMany },
   };
   return { prisma, db: prisma };
 });

@@ -10,7 +10,7 @@
 -- (privacy/data-wipe-fence.ts FENCED_MODELS).
 --
 -- If it fails on lock_timeout, Prisma records the migration as failed: run
--- `prisma migrate resolve --rolled-back 20261231040000_mail_matter` and redeploy.
+-- `prisma migrate resolve --rolled-back 20270101120000_mail_matter` and redeploy.
 SET LOCAL lock_timeout = '5s';
 
 -- CreateTable

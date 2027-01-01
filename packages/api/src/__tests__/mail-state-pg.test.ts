@@ -322,6 +322,17 @@ describePg("the four states on Postgres", () => {
     expect(await counts("primary")).toMatchObject({ mine: 1, waiting: 0 });
   });
 
+  it("the plain list, kept in memory while nothing changes, shows a move at once", async () => {
+    const id = await arrives({}, says(1, "mine", "tap"));
+    const shown = async () =>
+      (await call("GET", "?page=1")).json().emails.find((one: { id: string }) => one.id === id)
+        ?.mailState?.state;
+    expect(await shown()).toBe("mine");
+    expect(await shown()).toBe("mine");
+    await call("POST", `/${id}/state`, { state: "waiting" });
+    expect(await shown()).toBe("waiting");
+  });
+
   it("a hand move and its undo, on the older clients' item as well", async () => {
     const id = await arrives({}, says(1, "mine", "tap"));
     const moved = await call("POST", `/${id}/state?lang=ko`, { state: "done" });

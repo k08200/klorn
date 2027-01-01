@@ -328,7 +328,6 @@ describe("every AttentionItem reader is accounted for", () => {
     "agentcore/evening-review.ts", // today's EMAIL items: tier and status only
     "agentcore/proactive-actions.ts", // one waiting mail's EMAIL item: its short reason only
     "context/meeting-prep.ts", // EMAIL items of named mails: status only (still open?)
-    "judge/attention-aging.ts",
     "judge/attention-by-email.ts", // one mail's EMAIL item: id and status only
     "judge/calibration-snapshot.ts",
     "judge/email-lanes.ts",
@@ -363,7 +362,11 @@ describe("every AttentionItem reader is accounted for", () => {
     "mail/mail-actions.ts", // EMAIL items of the caller's acted-on mails: tier only (ledger priorTier)
   ];
   // Show items of every source, so they drop the ones whose calendar event is hidden.
-  const FILTERS_CALENDAR_ITEMS = ["pim/briefing-structure.ts", "pim/inbox-summary.ts"];
+  const FILTERS_CALENDAR_ITEMS = [
+    "judge/firewall-rows.ts",
+    "pim/briefing-structure.ts",
+    "pim/inbox-summary.ts",
+  ];
 
   it("finds the readers (so this guard cannot pass by scanning nothing)", () => {
     expect(readers.length).toBeGreaterThan(10);

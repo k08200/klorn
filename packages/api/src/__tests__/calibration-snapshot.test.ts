@@ -14,6 +14,7 @@ const feedbackFindMany = vi.hoisted(() => vi.fn());
 const snapshotUpsert = vi.hoisted(() => vi.fn());
 const snapshotFindUnique = vi.hoisted(() => vi.fn());
 const snapshotUpdate = vi.hoisted(() => vi.fn());
+const snapshotFindMany = vi.hoisted(() => vi.fn(async (): Promise<{ userId: string }[]> => []));
 const captureErrorMock = vi.hoisted(() => vi.fn());
 const runCorrectionEvalMock = vi.hoisted(() => vi.fn());
 const decisionLabelFindMany = vi.hoisted(() => vi.fn());
@@ -25,6 +26,7 @@ vi.mock("../db.js", () => ({
     calibrationSnapshot: {
       upsert: snapshotUpsert,
       findUnique: snapshotFindUnique,
+      findMany: snapshotFindMany,
       update: snapshotUpdate,
     },
     decisionLabel: { findMany: decisionLabelFindMany },
@@ -257,6 +259,24 @@ describe("runDailyCalibrationSnapshots", () => {
     // u1 failed but u2 was still processed.
     expect(snapshotUpsert).toHaveBeenCalledTimes(2);
     expect(captureErrorMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a start later in the day counts only those without today's snapshot", async () => {
+    attentionGroupBy.mockResolvedValueOnce([{ userId: "user-a" }, { userId: "user-b" }]);
+    attentionFindMany.mockResolvedValue([]);
+    feedbackFindMany.mockResolvedValue([]);
+    snapshotFindMany.mockResolvedValueOnce([{ userId: "user-a" }]);
+
+    expect(await runDailyCalibrationSnapshots(NOW)).toEqual({ dayCounted: true });
+
+    expect(snapshotFindMany).toHaveBeenCalledWith({
+      where: { dayKey: "2026-06-13" },
+      select: { userId: true },
+    });
+    expect(snapshotUpsert.mock.calls.map(([args]) => args.create.userId)).toEqual(["user-b"]);
+
+    attentionGroupBy.mockResolvedValueOnce([]);
+    expect(await runDailyCalibrationSnapshots(NOW)).toEqual({ dayCounted: false });
   });
 
   it("does nothing when no user has recent items", async () => {

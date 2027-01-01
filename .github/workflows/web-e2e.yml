@@ -19,16 +19,8 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/web-e2e.yml"
-  push:
-    branches: [main]
-    paths:
-      - "packages/web/**"
-      - "packages/contract/**"
-      - "apps/desktop-win/src-tauri/src/bridge.js"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".github/workflows/web-e2e.yml"
+  # web-e2e-main.yml, for what came to main unchecked.
+  workflow_call:
 
 concurrency:
   group: web-e2e-${{ github.ref }}
@@ -41,13 +33,19 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  e2e:
-    name: Playwright (server build)
+  # In parts beside each other: as one job the suite took more than 20 minutes.
+  # Playwright divides the tests itself (fullyParallel), each is in exactly one part.
+  e2e-part:
+    name: Specs
     # Pinned for the reason mobile.yml gives: Playwright ships no Chromium for
     # ubuntu-latest's 26.04 image yet.
     runs-on: ubuntu-24.04
-    # The suite has grown past 20 minutes; the limit is there for a hung run.
-    timeout-minutes: 35
+    # The limit is there for a hung run.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,13 +74,14 @@ jobs:
       - name: Run the specs
         run: >-
           pnpm --filter @klorn/web exec playwright test
+          --shard=${{ matrix.part }}/${{ strategy.job-total }}
           --forbid-only --retries=0 --trace=retain-on-failure --reporter=github,list
       # The repo is public, so these are too: screenshots and traces of pages
       # fed only by the specs' own mock data.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: web-e2e-failures
+          name: web-e2e-failures-${{ matrix.part }}
           path: packages/web/test-results/
           if-no-files-found: ignore
           retention-days: 3

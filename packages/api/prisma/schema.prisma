@@ -220,6 +220,7 @@ model User {
   mailMatters                MailMatter[]
   mailMatterThreads          MailMatterThread[]
   mailStateLessons           MailStateLesson[]
+  sweepPasses                SweepPass[]
   keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
 }
@@ -3864,6 +3865,21 @@ model WebhookEvent {
 
   // Userless range for the retention sweep (WHERE processedAt < cutoff).
   @@index([processedAt])
+}
+
+/// When a sweep over one user's mail last finished (sweep-pass.ts), so that a
+/// server that starts again goes on from there instead of reading it all anew.
+model SweepPass {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Which sweep, e.g. "ask-commitments".
+  sweep     String
+  /// Rows written before this were looked at by a pass that succeeded.
+  startedAt DateTime
+  /// When the last pass over every row began, changed or not.
+  fullAt    DateTime
+
+  @@id([userId, sweep])
 }
 
 // One row per in-process scheduler loop ("automation", "autonomous-agent"): a

@@ -15,7 +15,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("../db.js", () => ({ prisma: db }));
 const captureDbFailure = vi.hoisted(() => vi.fn());
-vi.mock("../report-db-failure.js", () => ({ captureDbFailure }));
+vi.mock("../report-db-failure.js", () => ({ captureDbFailure, logDbFailure: vi.fn() }));
 
 import {
   DUE_HORIZON_FLAG,

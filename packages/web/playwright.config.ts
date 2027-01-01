@@ -7,6 +7,11 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: 1,
+  // Every test stands alone, so the tests of one file run beside each other and CI's
+  // parts hold the same number of tests, however long a file is.
+  fullyParallel: true,
+  // Playwright takes half the processors by itself, but a page under test mostly waits.
+  ...(process.env.CI ? { workers: 4 } : {}),
   use: {
     baseURL,
     screenshot: "only-on-failure",

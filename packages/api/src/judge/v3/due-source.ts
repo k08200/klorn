@@ -22,6 +22,7 @@ import type { DueSource } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { featureOpenTo } from "../../config.js";
 import { prisma } from "../../db.js";
+import { keptAnswer, questionKey, rowsVersion } from "../../kept-answers.js";
 import { captureDbFailure } from "../../report-db-failure.js";
 import { DEFAULT_TIME_ZONE, normalizeTimeZone } from "../../time-zone.js";
 import { toLiveTier } from "../tiers.js";
@@ -142,9 +143,40 @@ export interface DueInputsResult {
   timeZone: string;
 }
 
+interface DueRows {
+  entries: [emailId: string, DueInputs][];
+  timeZone: string;
+}
+
+/** Everything the due sources of these mails are made of. */
+function dueVersions(userId: string, ids: readonly string[]): Prisma.Sql[] {
+  const wanted = Prisma.sql`ANY(${[...ids]}::text[])`;
+  const mail = [Prisma.sql`e."id"`, Prisma.sql`e."threadId"`, Prisma.sql`e."linkedInboxAccountId"`];
+  return [
+    rowsVersion(
+      Prisma.sql`"EmailMessage" e WHERE e."userId" = ${userId} AND e."id" = ${wanted}`,
+      mail,
+    ),
+    rowsVersion(
+      Prisma.sql`"AttentionFacts" f
+        WHERE f."userId" = ${userId} AND f."source" = 'EMAIL' AND f."sourceId" = ${wanted}`,
+      [Prisma.sql`f."id"`, Prisma.sql`f."updatedAt"`],
+    ),
+    // Open ones of any thread: a promise that closes or goes changes it too.
+    rowsVersion(
+      Prisma.sql`"Commitment" c LEFT JOIN "EmailMessage" e
+        ON e."id" = c."sourceId" AND e."userId" = ${userId}
+        WHERE c."userId" = ${userId} AND c."status" = 'OPEN' AND c."sourceType" = 'EMAIL'`,
+      [Prisma.sql`c."id"`, Prisma.sql`c."updatedAt"`, ...mail],
+    ),
+    Prisma.sql`SELECT "timezone" FROM "AutomationConfig" WHERE "userId" = ${userId}`,
+  ];
+}
+
 /**
  * The fallback due sources for a page of the user's mail, in at most five
- * small queries, all scoped by userId. Fail-soft like the lane chips: a failed
+ * small queries, all scoped by userId, and none while nothing in them changed:
+ * an open list asks for the same page every minute (kept-answers.ts). Fail-soft like the lane chips: a failed
  * read shows no deadline (and reports it); it never fails the list.
  */
 export async function dueInputsFor(
@@ -155,63 +187,13 @@ export async function dueInputsFor(
   if (emailIds.length === 0) return empty;
   const ids = [...new Set(emailIds)];
   try {
-    const [config, facts, mails] = await Promise.all([
-      prisma.automationConfig.findUnique({ where: { userId }, select: { timezone: true } }),
-      mailFacts.read(userId, ids),
-      prisma.emailMessage.findMany({
-        where: { userId, id: { in: ids } },
-        select: { id: true, threadId: true, linkedInboxAccountId: true },
-      }),
-    ]);
-    const threadIds = [...new Set(mails.flatMap((m) => (m.threadId ? [m.threadId] : [])))];
-    const commitments =
-      threadIds.length === 0
-        ? []
-        : await prisma.commitment.findMany({
-            where: {
-              userId,
-              status: "OPEN",
-              sourceType: "EMAIL",
-              owner: { in: [...USER_OWED] },
-              dueAt: { not: null },
-              threadId: { in: threadIds },
-              sourceId: { not: null },
-            },
-            select: {
-              threadId: true,
-              dueAt: true,
-              evidenceText: true,
-              dueText: true,
-              sourceId: true,
-            },
-            orderBy: { dueAt: "asc" },
-            take: COMMITMENT_READ_LIMIT,
-          });
-    const sourceIds = [...new Set(commitments.flatMap((c) => (c.sourceId ? [c.sourceId] : [])))];
-    const sources =
-      sourceIds.length === 0
-        ? []
-        : await prisma.emailMessage.findMany({
-            where: { userId, id: { in: sourceIds } },
-            select: { id: true, linkedInboxAccountId: true },
-          });
-    const commitmentDue = earliestCommitmentDueByThread(
-      commitments,
-      new Map(sources.map((s) => [s.id, s.linkedInboxAccountId])),
-    );
-    const askBySource = new Map([...facts].map(([id, row]) => [id, earliestAskDue(row.facts)]));
-    const byEmail = new Map<string, DueInputs>(
-      mails.map((m) => [
-        m.id,
-        {
-          ask: askBySource.get(m.id) ?? null,
-          commitment: m.threadId
-            ? (commitmentDue.get(threadKey(m.linkedInboxAccountId, m.threadId)) ?? null)
-            : null,
-        },
-      ]),
-    );
-    return { byEmail, timeZone: normalizeTimeZone(config?.timezone) };
+    const { entries, timeZone } = await keptAnswer<DueRows>({
+      userId,
+      name: `due-inputs:${questionKey(ids)}`,
+      versions: dueVersions(userId, ids),
+      load: async () => ({ whole: true, answer: await readDueInputs(userId, ids) }),
+    });
+    return { byEmail: new Map(entries), timeZone };
   } catch (err) {
     captureDbFailure("[judge-v3] due inputs read failed", err, {
       tags: { scope: "judge-v3-due-inputs" },
@@ -219,6 +201,64 @@ export async function dueInputsFor(
     });
     return empty;
   }
+}
+
+async function readDueInputs(userId: string, ids: string[]): Promise<DueRows> {
+  const [config, facts, mails] = await Promise.all([
+    prisma.automationConfig.findUnique({ where: { userId }, select: { timezone: true } }),
+    mailFacts.read(userId, ids),
+    prisma.emailMessage.findMany({
+      where: { userId, id: { in: ids } },
+      select: { id: true, threadId: true, linkedInboxAccountId: true },
+    }),
+  ]);
+  const threadIds = [...new Set(mails.flatMap((m) => (m.threadId ? [m.threadId] : [])))];
+  const commitments =
+    threadIds.length === 0
+      ? []
+      : await prisma.commitment.findMany({
+          where: {
+            userId,
+            status: "OPEN",
+            sourceType: "EMAIL",
+            owner: { in: [...USER_OWED] },
+            dueAt: { not: null },
+            threadId: { in: threadIds },
+            sourceId: { not: null },
+          },
+          select: {
+            threadId: true,
+            dueAt: true,
+            evidenceText: true,
+            dueText: true,
+            sourceId: true,
+          },
+          orderBy: { dueAt: "asc" },
+          take: COMMITMENT_READ_LIMIT,
+        });
+  const sourceIds = [...new Set(commitments.flatMap((c) => (c.sourceId ? [c.sourceId] : [])))];
+  const sources =
+    sourceIds.length === 0
+      ? []
+      : await prisma.emailMessage.findMany({
+          where: { userId, id: { in: sourceIds } },
+          select: { id: true, linkedInboxAccountId: true },
+        });
+  const commitmentDue = earliestCommitmentDueByThread(
+    commitments,
+    new Map(sources.map((s) => [s.id, s.linkedInboxAccountId])),
+  );
+  const askBySource = new Map([...facts].map(([id, row]) => [id, earliestAskDue(row.facts)]));
+  const entries = mails.map((m): [string, DueInputs] => [
+    m.id,
+    {
+      ask: askBySource.get(m.id) ?? null,
+      commitment: m.threadId
+        ? (commitmentDue.get(threadKey(m.linkedInboxAccountId, m.threadId)) ?? null)
+        : null,
+    },
+  ]);
+  return { entries, timeZone: normalizeTimeZone(config?.timezone) };
 }
 
 /**
