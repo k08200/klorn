@@ -34,7 +34,7 @@ on:
 
 concurrency:
   group: deploy-api-oracle-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   amd64:
