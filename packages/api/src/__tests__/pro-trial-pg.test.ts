@@ -149,6 +149,26 @@ describePg("the trial of Pro", () => {
     expect(sent[0].text).toContain("nothing is charged");
   });
 
+  it("starts at the next opening after the database failed in the middle of a start", async () => {
+    const user = await account();
+    // The address is claimed first, then the account is written: fail between the two.
+    const fail = `trial_fail_${RUN}`;
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION ${fail}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'gone'; END $$`,
+    );
+    try {
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER ${fail} BEFORE UPDATE ON "User" FOR EACH ROW WHEN (OLD."id" = '${user.id}') EXECUTE FUNCTION ${fail}()`,
+      );
+      expect(await startTrialOrReport(user)).toBeNull();
+      expect(await stored(user.id)).toBeNull();
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP FUNCTION ${fail}() CASCADE`);
+    }
+    expect((await startTrialOrReport(user))?.getTime()).toBeGreaterThan(Date.now());
+    expect(await effectivePlan({ id: user.id, plan: "FREE" })).toBe("PRO");
+  });
+
   it("starts only where the flag is open", async () => {
     const mine = await account();
     const other = await account();
