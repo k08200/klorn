@@ -23,7 +23,6 @@
 import { useRouter } from "next/navigation";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
-import { ChecklistBlock } from "../../components/checklist/home-block";
 import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
@@ -111,9 +110,6 @@ export function TodayV3View() {
       <TodayV3Header time={time} needsYou={needsYou.data} />
       <MailTidyNotice summary />
       <DueSoonGroup accounts={accounts.accounts} />
-      <div className="ck-card empty:hidden">
-        <ChecklistBlock />
-      </div>
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />
       <TrialEndingBanner />

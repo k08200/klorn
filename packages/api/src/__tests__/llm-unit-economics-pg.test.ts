@@ -141,12 +141,12 @@ describePg("LLM unit economics against Postgres", () => {
   it("works out the Pro margin from paying Pro users only", async () => {
     const report = await loadUnitEconomicsReport(7, NOW);
     expect(report.proMargin).toMatchObject({
-      netMonthlyUsd: 18.49,
-      everyDay: { meanUsd: 3.49, p90Usd: 3.49, maxUsd: 3.49 }, // $0.50 × 30 = $15
+      netMonthlyUsd: 27.99,
+      everyDay: { meanUsd: 12.99, p90Usd: 12.99, maxUsd: 12.99 }, // $0.50 × 30 = $15
       coversP90: true,
     });
     // Observed: $1.50 in 7 days → $6.43 a month.
-    expect(report.proMargin?.observed?.meanUsd).toBeCloseTo(18.49 - 1.5 * (30 / 7), 3);
+    expect(report.proMargin?.observed?.meanUsd).toBeCloseTo(27.99 - 1.5 * (30 / 7), 3);
   });
 
   it("returns aggregates only: no user id anywhere in the report", async () => {

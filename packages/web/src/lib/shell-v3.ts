@@ -16,7 +16,6 @@ export interface ShellV3User {
   shellV3?: boolean;
   unifiedHome?: boolean;
   files?: boolean;
-  checklist?: boolean;
   role?: string;
 }
 

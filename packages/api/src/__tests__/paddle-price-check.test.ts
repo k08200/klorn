@@ -16,7 +16,7 @@ function paddlePrice(over: Record<string, unknown> = {}) {
     status: "active",
     unit_price: { amount: "3000", currency_code: "USD" },
     billing_cycle: { interval: "month", frequency: 1 },
-    trial_period: null,
+    trial_period: { interval: "day", frequency: 7 },
     tax_mode: "account_setting",
     ...over,
   };
@@ -83,13 +83,13 @@ describe("comparePaddlePrice", () => {
     expect(result.problems.join(" ")).toContain("EUR");
   });
 
-  // The free days are Klorn's own, before any checkout. createPaddleCheckout sends
+  // Every price surface says "7-day Pro trial". createPaddleCheckout sends
   // only price_id and quantity, so the trial exists on the price object or it
   // does not exist at all, and the first charge lands immediately.
-  it("catches a price created with a trial", () => {
+  it("catches a price created without the 7-day trial", () => {
     const result = comparePaddlePrice({
       advertised: "$30",
-      price: paddlePrice({ trial_period: { interval: "day", frequency: 7 } }),
+      price: paddlePrice({ trial_period: null }),
     });
     expect(result.ok).toBe(false);
     expect(result.problems.join(" ")).toMatch(/trial/i);
@@ -128,7 +128,7 @@ describe("comparePaddlePrice", () => {
       price: paddlePrice({
         status: "archived",
         unit_price: { amount: "899", currency_code: "EUR" },
-        trial_period: { interval: "day", frequency: 7 },
+        trial_period: null,
       }),
     });
     expect(result.problems.length).toBeGreaterThanOrEqual(4);
@@ -200,7 +200,7 @@ describe("amount formatting and precision", () => {
     expect(result.problems.join(" ")).not.toContain("$29.5 ");
   });
 
-  it("counts a one-week trial as seven days, which is not none", () => {
+  it("accepts a one-week trial as seven days", () => {
     const result = comparePaddlePrice({
       advertised: "$29.99",
       price: paddlePrice({
@@ -208,7 +208,7 @@ describe("amount formatting and precision", () => {
         trial_period: { interval: "week", frequency: 1 },
       }),
     });
-    expect(result.ok).toBe(false);
+    expect(result.ok).toBe(true);
   });
 
   it("rejects fractional minor units rather than rounding them away", () => {

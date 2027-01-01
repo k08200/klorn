@@ -27,8 +27,8 @@ import { expectationForPlanPrice, PLAN_PRICES } from "./plan-prices.js";
 /** Minor units per major unit. Paddle returns amounts as integer cents. */
 const CENTS_PER_DOLLAR = 100;
 
-/** No price carries a trial: the free days are Klorn's own (pro-trial.ts), before any checkout. */
-const EXPECTED_TRIAL_DAYS = 0;
+/** Every price surface promises this; the trial lives on the price object. */
+const EXPECTED_TRIAL_DAYS = 7;
 
 /** Paddle is not on the request path here; do not wait on it for long. */
 const FETCH_TIMEOUT_MS = 10_000;
@@ -137,7 +137,7 @@ export function compareProPaddlePrice(opts: {
     ...result,
     note:
       `it is the new ${formatCents(next.cents)} price, without a trial, while the pages ` +
-      `still say ${opts.advertised}: publish the new pages now`,
+      `still say ${opts.advertised} and promise ${EXPECTED_TRIAL_DAYS} free days: publish the new pages now`,
   };
 }
 

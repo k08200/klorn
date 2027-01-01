@@ -49,9 +49,6 @@ model User {
   anthropicApiKey            String?
   /// Legacy BYOK slot, encrypted: clear-only, no new writes.
   geminiApiKey               String?
-  /// When the one trial of Pro ends (billing/pro-trial.ts, PRO_TRIAL_ENABLED).
-  /// null = never had one; 1970 = used up without having run.
-  proTrialEndsAt             DateTime?
   // Naver IMAP connection (Korean ICP support).
   // OAuth is intentionally skipped — Naver issues a separate "외부 메일
   // 가져오기 비밀번호" the user generates in their Naver settings; we
@@ -220,9 +217,6 @@ model User {
   mailTidyShadows            MailTidyShadow[]
   mailTidySenders            MailTidySender[]
   keptCoupons                KeptCoupon[]
-  mailMatters                MailMatter[]
-  mailMatterThreads          MailMatterThread[]
-  mailStateLessons           MailStateLesson[]
   sweepPasses                SweepPass[]
   keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
@@ -1105,92 +1099,6 @@ model MailTidySender {
   @@index([lastMailAt]) // the retention sweep's range scan
 }
 
-/// One matter and its state (mail-state/, FOUR_STATES_ENABLED): whose move it is. A
-/// matter is one conversation of one mail account, or several joined by the same order or
-/// case number. A mail has no state of its own; it shows the one of its matter.
-model MailMatter {
-  id                   String    @id @default(uuid())
-  userId               String
-  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// The connected account of its last mail; null for the primary one.
-  linkedInboxAccountId String?
-  /// new (not read yet) | mine | waiting | see | done
-  state                String    @db.VarChar(8)
-  /// model | rule | reply | user
-  source               String    @db.VarChar(8)
-  /// A key of mail-state/why.ts.
-  reason               String    @db.VarChar(24)
-  /// Words of the mail that say so.
-  quote                String?   @db.VarChar(300)
-  dueAt                DateTime?
-  /// Waiting on the user's own mail: when it went out, and when the matter is theirs again.
-  sentAt               DateTime?
-  comesBackAt          DateTime?
-  /// Put off by the user until then.
-  laterUntil           DateTime?
-  /// The model said its last mail is worth ringing for (settle.ts).
-  ring                 Boolean   @default(false)
-  /// What is open in it, each with who owes it, in the model's few words (mail-state/points.ts).
-  open                 Json?
-  /// Order and case numbers its mails name (mail-state/refs.ts).
-  refs                 String[]
-  /// The sender of its last mail, lowercased.
-  address              String?
-  lastEmailId          String
-  lastMailAt           DateTime
-  /// Its last mail still has to be read by the model, and how often that failed.
-  pending              Boolean   @default(false)
-  tries                Int       @default(0)
-  /// Where the user put it by hand.
-  movedTo              String?   @db.VarChar(8)
-  /// The columns the last hand move replaced, for its undo.
-  undo                 Json?
-  undoToken            String?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-
-  threads MailMatterThread[]
-  // MailMatter_refs_idx (GIN) and MailMatter_pending_idx (partial) live in the migration alone.
-
-  @@index([userId, state, lastMailAt])
-  @@index([userId, address])
-}
-
-/// What one move by hand teaches about later mail (mail-state/learned.ts), or, with `stops`,
-/// the user's no to what was learned: it then never starts by itself again.
-model MailStateLesson {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// The mail that was moved; the last move of one mail counts. Null on a stop.
-  emailId   String?
-  address   String
-  /// The situation ("s79") or "unsure".
-  kind      String   @db.VarChar(8)
-  state     String   @db.VarChar(8)
-  /// What the mail had: asks, money, a day, a known sender (learning.ts SIGNS), as bits.
-  signs     Int      @default(0) @db.SmallInt
-  /// address | company | everybody: where the lesson ended, seen from `address`.
-  stops     String?  @db.VarChar(9)
-  createdAt DateTime @default(now())
-
-  @@index([userId, kind, createdAt])
-}
-
-/// The conversations of a matter. threadKey = account id, ":", provider thread id
-/// (mail-state/matters.ts threadKeyOf); the id is unique inside one mailbox only.
-model MailMatterThread {
-  id        String     @id @default(uuid())
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  threadKey String
-  matterId  String
-  matter    MailMatter @relation(fields: [matterId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, threadKey])
-  @@index([matterId])
-}
-
 /// A coupon, credit or gift a mail gave the user (mail/kept-coupons.ts), kept so it
 /// is not forgotten: on Home until it is done or its last day has passed, with one
 /// reminder before that. No mail text beyond the code; the mail may be gone.
@@ -1304,46 +1212,11 @@ model Task {
   description String?
   status      TaskStatus @default(TODO)
   priority    Priority   @default(MEDIUM)
-  /// The instant it is due. A whole-day task holds 23:59 of its day in the user's zone.
   dueDate     DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  // The checklist (CHECKLIST_ENABLED, pim/checklist/).
-  /// Work or personal; null on rows from before the checklist (read as the
-  /// default of the user's own address, pim/checklist/area.ts).
-  area            TaskArea?
-  /// What the person set, on their own clock: "2027-01-05T09:00", or
-  /// "2027-01-05" for a whole day. dueDate and remindAt are worked out from it
-  /// and again when their zone changes. Null: dueDate is a fixed instant.
-  dueLocal        String?   @db.VarChar(16)
-  /// The zone dueDate and remindAt were worked out in.
-  dueZone         String?   @db.VarChar(64)
-  /// When the next notification rings; null = none to come. Only the checklist
-  /// sets it, so a task made any other way never rings.
-  remindAt        DateTime?
-  /// remindAt on the person's own clock; null = a fixed instant ("in an hour").
-  remindLocal     String?   @db.VarChar(16)
-  doneAt          DateTime?
-  /// The mail it was added from. No foreign key: the task outlives its mail.
-  sourceEmailId   String?
-  sourceThreadId  String?
-  /// The linked inbox that mail lives in; null = the primary account.
-  sourceAccountId String?
-  /// "Not yet" to "Is this done?": only a mail sent after it asks again.
-  notYetAt        DateTime?
-  /// The promise this item stands for. One item per promise.
-  commitmentId    String?     @unique
-  commitment      Commitment? @relation(fields: [commitmentId], references: [id], onDelete: SetNull)
-
   @@index([userId, status, dueDate])
-  // Two partial indexes live in the migration only (20270101010000_checklist):
-  // Task_remind_due_idx (the ring sweep).
-}
-
-enum TaskArea {
-  WORK
-  PERSONAL
 }
 
 enum TaskStatus {
@@ -3106,13 +2979,6 @@ model FreeSendSlot {
   @@index([userId, createdAt])
 }
 
-/// An address that had its trial of Pro, as a keyed hash (billing/pro-trial-start.ts).
-/// Belongs to no user: it outlives the account, so a new sign-up gets no second one.
-model TrialClaim {
-  key       String   @id
-  createdAt DateTime @default(now())
-}
-
 /// A standing, user-made decision about whether a sender may reach them.
 ///
 /// Written by the screener (first-contact gate). BLOCK also creates a
@@ -3259,8 +3125,6 @@ model Commitment {
   completionSuggestedAt DateTime?
 
   path CommitmentPath?
-  /// Its item on the checklist, once the user confirmed it.
-  task Task?
 
   @@unique([userId, dedupKey])
   @@index([userId, status, dueAt])

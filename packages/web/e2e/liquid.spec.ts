@@ -87,7 +87,7 @@ const SETTINGS: Record<string, unknown> = {
 async function open(
   page: Page,
   path: string,
-  { glass = true, dark = false, lang = "ko" as "ko" | "en", entitled = false } = {},
+  { glass = true, dark = false, lang = "ko" as "ko" | "en" } = {},
 ) {
   const six = new Date();
   six.setHours(18, 0, 0, 0);
@@ -135,7 +135,7 @@ async function open(
       ...Array.from({ length: 25 }, (_, i) => listMail(`m-${i}`, `납품 일정과 견적 확인 ${i + 1}`)),
     ],
     (call) => {
-      if (call.path === "/api/auth/me") return { body: { user: { ...me, entitled } } };
+      if (call.path === "/api/auth/me") return { body: { user: me } };
       if (call.method === "GET" && call.path in SETTINGS) return { body: SETTINGS[call.path] };
       if (call.path === "/api/calendar/calendars") {
         return { body: { accounts: [], defaultRef: null } };
@@ -620,9 +620,7 @@ for (const dark of [false, true]) {
     ]) {
       await look(kind);
     }
-    // The ready answers are a plan's own; they come without a tap.
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await open(page, "/today", { dark, entitled: true });
+    await page.locator(".ph-primary").first().click();
     await expect(page.locator(".ph-choice").first()).toBeVisible();
     for (const kind of [".ph-choice", ".ph-pill", ".ph-second", ".ph-file"]) await look(kind);
     await page.getByTestId("people-account-menu").click();
@@ -832,8 +830,8 @@ test("a phone's tab bar: the list runs behind it, its last row and Send stay fre
   // A page left while it still loads reports the cut requests as errors.
   // The end of the list asks for the pages of its rows, long after the first quiet.
   await page.waitForTimeout(1_500);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await open(page, "/today", { entitled: true });
+  await page.goto("/today");
+  await page.locator(".ph-primary").first().click();
   await page.locator(".ph-choice").first().click();
   const send = page.locator(".ph-send .ph-primary").first();
   await expect(send).toBeVisible();
@@ -1141,8 +1139,8 @@ for (const [size, width, height] of [
 ] as const) {
   test(`under a notice: Send on Home stays free, ${size}`, async ({ page }) => {
     const { card, box } = await homeUnderNotice(page, width, height);
-    await page.getByRole("button", { name: "직접 쓰기" }).click();
-    await page.locator(".ph-send-box").fill("네, 45일로 바꾸는 데 동의합니다.");
+    await page.getByRole("button", { name: "답 추천받기" }).click();
+    await page.locator(".ph-choice").first().click();
     const send = page.locator(".ph-send > .ph-actions");
     await expect(send).toBeVisible();
     await page.waitForTimeout(400);

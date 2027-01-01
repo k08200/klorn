@@ -13,7 +13,6 @@ import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn } from "../../lib/mail-state";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 
@@ -115,21 +114,18 @@ export function useAnswerChoices(
 ) {
   const { locale } = useT();
   const { user } = useAuth();
-  // With the states what only the user knows comes as an open field (lib/open-fields.ts).
-  const fields = fourStatesOn(user) ? "&fields=1" : "";
   const caution = useCaution(emailId);
   // A mail Home opened by itself shows its answers too, on a plan that has them.
   // The server keeps them for hours, so coming back costs no second call. A
   // suspicious mail is never read for answers unasked.
   const byItself = user?.entitled === true && caution.data?.caution === null;
-  // Free has no ready answers: "Draft reply" writes one there instead.
-  const enabled = !held && user?.entitled !== false && (userOpened || byItself);
+  const enabled = !held && (userOpened || byItself);
   const query = useQuery({
     queryKey: ["people-home", "answers", emailId, locale],
     queryFn: async () => {
       try {
         return await apiFetch<AnswerChoicesResponse>(
-          `${path(emailId)}/answer-choices?lang=${encodeURIComponent(locale)}${fields}`,
+          `${path(emailId)}/answer-choices?lang=${encodeURIComponent(locale)}`,
           { method: "POST" },
         );
       } catch (err) {

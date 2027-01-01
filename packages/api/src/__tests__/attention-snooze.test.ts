@@ -28,7 +28,7 @@ describe("snoozeAttentionItem", () => {
     expect(res).toEqual({ ok: false, reason: "not_found" });
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: "i1", userId: "u1" },
-      select: { id: true, source: true, sourceId: true },
+      select: { id: true },
     });
     expect(update).not.toHaveBeenCalled();
   });

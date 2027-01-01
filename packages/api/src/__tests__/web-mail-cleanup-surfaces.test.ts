@@ -66,10 +66,10 @@ describe("flag off: the list and reader are as before", () => {
 describe("the reader's Delete button (from 768px)", () => {
   it("stands in the action row, and More there does not repeat it", () => {
     const actions = read("[id]/_v2/reader-actions.tsx");
-    const row = functionBody(actions, "LaneActionsRow");
+    const row = functionBody(actions, "ReaderActionsRow");
     expect(row).toMatch(/onClick=\{props\.onDelete\}/);
     // Only where the row has no room for the button does More take Delete in.
-    expect(row).toMatch(/sections=\{\[few \? more : rowMore\]\}/);
+    expect(row).toMatch(/sections=\{\[few \? fewMore : rowMore\]\}/);
     // The phone has no such button: its More keeps Delete.
     expect(functionBody(actions, "ReaderPhoneMore")).toMatch(
       /sections=\{\[remind, lanes, more\]\}/,
@@ -148,7 +148,7 @@ describe("WCAG 2.2 AA targets and names", () => {
 
   it("the reader's phone bottom bar stays exactly three buttons", () => {
     const actions = read("[id]/_v2/reader-actions.tsx");
-    const bar = functionBody(actions, "LaneBottomBar");
+    const bar = functionBody(actions, "ReaderBottomBar");
     expect(bar.match(/<Button\b/g)?.length).toBe(3);
     expect(bar).not.toMatch(/mailEntries|onMailEntry|onDelete/);
   });

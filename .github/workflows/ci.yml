@@ -141,10 +141,6 @@ jobs:
       - name: Price consistency
         run: node .github/scripts/check-price-consistency.mjs
 
-      # The pages promise the same free days of Pro as the server gives.
-      - name: Trial length
-        run: node .github/scripts/set-trial-length.mjs
-
       # sitemap.xml is hand-maintained and had drifted both ways at once: it
       # submitted three noindex redirect stubs while omitting all ten /vs/*
       # and /open-source/ pages (#1219), whose only purpose is being found.

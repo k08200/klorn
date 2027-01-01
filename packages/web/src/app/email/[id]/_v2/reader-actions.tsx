@@ -18,16 +18,14 @@
  * where the sender-block and unsubscribe PRs add theirs.
  */
 
-import type { LiveTier, MailState, ShownMailState } from "@klorn/contract";
+import type { LiveTier } from "@klorn/contract";
 import { useEffect, useRef, useState } from "react";
-import { useAddMailToChecklist } from "../../../../components/checklist/use-add-mail";
-import { Icon, Icons } from "../../../../components/icons";
-import { useStateItems } from "../../../../components/mail-state/matter-actions";
 import Button from "../../../../components/ui/button";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
 import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
+import { isFreeUser } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
 import {
   ArchiveIcon,
@@ -58,6 +56,8 @@ export interface ReaderActionsProps {
   onReplyAll?: () => void;
   /** Absent when this mail cannot be forwarded: nothing is shown then. */
   onForward?: () => void;
+  onDraft: () => void;
+  drafting: boolean;
   onArchive: () => void;
   onDelete: () => void;
   /** MAIL_CLEANUP: the mail's clean-up entries; absent (the lone Delete) while off. */
@@ -70,11 +70,6 @@ export interface ReaderActionsProps {
   unsubscribeInHeader: boolean;
   onRemind: (key: ReminderKey) => void;
   onMoveLane: (lane: LiveTier) => void;
-  /**
-   * FOUR_STATES_ENABLED: Done moves the matter to Done and leaves the mailbox as it is;
-   * Archive is an entry in More. The lanes are not offered.
-   */
-  states?: { current: ShownMailState | null; move: (state: MailState) => void };
 }
 
 const ICON_WHEN_NARROW = "@max-xl:w-9 @max-xl:gap-0 @max-xl:px-0 @max-xl:pointer-coarse:w-11";
@@ -104,11 +99,6 @@ function useReaderMenus(props: ReaderActionsProps) {
       },
     })),
   };
-
-  const stateItems = useStateItems();
-  const move: MenuSection = props.states
-    ? stateItems(props.states.current, props.states.move)
-    : lanes;
 
   const remind: MenuSection = {
     id: "remind",
@@ -143,20 +133,9 @@ function useReaderMenus(props: ReaderActionsProps) {
         },
       ];
 
-  const checklist = useAddMailToChecklist();
   const more: MenuSection = {
     id: "more",
     items: [
-      ...(checklist
-        ? [
-            {
-              id: "checklist",
-              label: t("checklist.mail.add"),
-              disabled: isDemo || checklist.busy,
-              onSelect: () => void checklist.add(email.id),
-            },
-          ]
-        : []),
       ...(props.onReplyAll
         ? [
             {
@@ -175,17 +154,6 @@ function useReaderMenus(props: ReaderActionsProps) {
               disabled: isDemo || props.accountNeedsReconnect,
               hint: props.accountNeedsReconnect ? t("forward.reconnect") : undefined,
               onSelect: props.onForward,
-            },
-          ]
-        : []),
-      ...(props.states
-        ? [
-            {
-              id: "archive",
-              label: t("mailV2.row.archive"),
-              disabled: isDemo || props.accountNeedsReconnect || !idle,
-              hint: props.accountNeedsReconnect ? t("mailV2.reader.reconnectToArchive") : undefined,
-              onSelect: props.onArchive,
             },
           ]
         : []),
@@ -220,7 +188,7 @@ function useReaderMenus(props: ReaderActionsProps) {
   // From 768px Forward and Delete are buttons of their own, so More does not repeat them.
   const rowMore: MenuSection = {
     ...more,
-    items: props.states ? more.items : more.items.filter((item) => !ROW_BUTTONS.has(item.id)),
+    items: more.items.filter((item) => !ROW_BUTTONS.has(item.id)),
   };
 
   const deleteBlocked = entriesBlocked ? t(entriesBlocked) : null;
@@ -231,7 +199,7 @@ function useReaderMenus(props: ReaderActionsProps) {
       : null;
   const hint = (label: string, key: string) => (props.keyboardTriage ? `${label} (${key})` : label);
 
-  return { lanes, move, remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint };
+  return { lanes, remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint };
 }
 
 const FORWARD_REASON_ID = "reader-forward-reason";
@@ -284,103 +252,34 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
 
 /**
  * From 768px: the actions in a row under the header (Reader.dc): Reply as the
- * one primary, then Forward (only when offered), Later, Done
+ * one primary, then Forward (only when offered), Draft with Klorn, Later, Done
  * and Delete as secondary, then the overflow. Done is the archive; Later sets a
  * reminder.
  */
 export function ReaderActionsRow(props: ReaderActionsProps) {
-  return props.states ? <StateActions {...props} place="row" /> : <LaneActionsRow {...props} />;
-}
-
-/** With the four states: Reply, Done, Later and More, above the mail or at the phone's foot. */
-function StateActions(props: ReaderActionsProps & { place: "row" | "bar" }) {
-  const { t } = useT();
-  const { move, remind, more, hint } = useReaderMenus(props);
-  const { states, isDemo, place } = props;
-  const bar = place === "bar";
-  const size = bar ? "lg" : "md";
-  const done = states?.current === "done";
-  const buttons = (
-    <>
-      <Button
-        variant="primary"
-        size={size}
-        icon={<ReplyIcon />}
-        title={hint(t("keys.reply"), "R")}
-        onClick={props.onReply}
-      >
-        {t("keys.reply")}
-      </Button>
-      <Button
-        variant="secondary"
-        size={size}
-        icon={<Icon icon={done ? Icons.undo : Icons.done} size={20} />}
-        title={isDemo ? t("keys.reason.demo") : done ? undefined : hint(t("state.name.done"), "E")}
-        disabled={isDemo}
-        onClick={() => states?.move(done ? "mine" : "done")}
-      >
-        {t(done ? "state.name.mine" : "state.name.done")}
-      </Button>
-      <Menu
-        label={t("mailV2.list.remind")}
-        variant="secondary"
-        side={bar ? "top" : undefined}
-        sections={[remind]}
-      >
-        <span className="ms-foot-word">
-          <ClockIcon />
-          {t("mailV2.reader.later")}
-        </span>
-      </Menu>
-      <Menu
-        label={t("mailV2.more.label")}
-        variant="secondaryIcon"
-        align="end"
-        side={bar ? "top" : undefined}
-        tall
-        scroll
-        sections={[move, more]}
-      >
-        <MoreIcon />
-      </Menu>
-    </>
-  );
-  if (bar) {
-    return (
-      // biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that
-      <div
-        role="toolbar"
-        aria-label={t("mailV2.reader.actions")}
-        data-float="bar"
-        className="ms-foot rail:hidden"
-      >
-        {buttons}
-      </div>
-    );
-  }
-  return (
-    <div data-float="row" className="max-rail:hidden">
-      {/* biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that */}
-      <div
-        role="toolbar"
-        aria-label={t("mailV2.reader.actions")}
-        data-float="group"
-        className="flex items-center gap-2"
-      >
-        {buttons}
-      </div>
-    </div>
-  );
-}
-
-function LaneActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
   const { remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint } =
     useReaderMenus(props);
+  // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
+  // the click opens the trial offer in the reply area.
   const { user } = useAuth();
+  const draftPro = isFreeUser(user);
+  const draftLabel = t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn");
   const forwardBlocked = props.accountNeedsReconnect ? t("forward.reconnect") : null;
   const row = useRef<HTMLDivElement>(null);
   const few = useNarrow(row, user?.liquidGlass === true);
+  const fewMore: MenuSection = {
+    ...more,
+    items: [
+      {
+        id: "draft",
+        label: draftLabel,
+        disabled: props.isDemo || props.drafting,
+        onSelect: props.onDraft,
+      },
+      ...more.items,
+    ],
+  };
   return (
     // The row is as wide as the reader column, not the window: below 36rem Forward
     // and Delete show their icons alone and no key is drawn, so it stays one
@@ -419,6 +318,16 @@ function LaneActionsRow(props: ReaderActionsProps) {
           <span id={FORWARD_REASON_ID} className="sr-only">
             {forwardBlocked}
           </span>
+        )}
+        {!few && (
+          <Button
+            variant="secondary"
+            disabled={props.isDemo}
+            loading={props.drafting}
+            onClick={props.onDraft}
+          >
+            {draftLabel}
+          </Button>
         )}
         <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
           {t("mailV2.reader.later")}
@@ -462,7 +371,7 @@ function LaneActionsRow(props: ReaderActionsProps) {
           label={t("mailV2.more.label")}
           variant="secondaryIcon"
           align="end"
-          sections={[few ? more : rowMore]}
+          sections={[few ? fewMore : rowMore]}
         >
           <MoreIcon />
         </Menu>
@@ -481,10 +390,6 @@ const QUICK_LATER: ReminderKey = "later-today";
  * today, POST /api/email/:id/later); the other times are in More.
  */
 export function ReaderBottomBar(props: ReaderActionsProps) {
-  return props.states ? <StateActions {...props} place="bar" /> : <LaneBottomBar {...props} />;
-}
-
-function LaneBottomBar(props: ReaderActionsProps) {
   const { t } = useT();
   const { archiveBlocked, idle } = useReaderMenus(props);
   const laterBlocked = props.isDemo ? t("keys.reason.demo") : null;

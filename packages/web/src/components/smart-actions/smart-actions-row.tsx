@@ -1,12 +1,9 @@
 "use client";
 
-// The two things to do with one mail — "Draft reply" and "Add to calendar" — on
-// a briefing pick and in the mail reader, for every plan. In the reader
-// (`onDraft`) the draft goes into the reader's own reply box, the one place a
-// reply is written; on a briefing pick it opens a card of its own. "Add to
-// calendar" stands there only for a mail that names a day or a time, and only
-// while the server opened smart actions to this user (SMART_ACTIONS_ENABLED).
-// Nothing happens without a tap.
+// The smart actions for one mail — "Draft reply" and "Add to calendar" — on a
+// briefing pick and in the mail reader. Rendered only while the server opened
+// them to this user (`user.smartActions`, SMART_ACTIONS_ENABLED); otherwise
+// nothing at all. Each opens its card inline; nothing happens without a tap.
 //
 // All card state belongs to ONE mail: the panels are keyed by the mail id, so
 // moving to the next mail (the reader stays mounted) or a pick changing under
@@ -21,55 +18,36 @@ import Button from "../ui/button";
 import { smartActionsVisible } from "./model";
 import { SmartEventCard } from "./smart-event-card";
 import { SmartReplyCard } from "./smart-reply-card";
-import { useCalendarOffered } from "./use-calendar-offered";
 
 type Panel = "reply" | "event";
 
-interface RowProps {
-  emailId: string;
-  /** The reader's own draft action; absent = the draft opens in a card here. */
-  onDraft?: () => void;
-  drafting?: boolean;
-  disabled?: boolean;
-  /** A reply is offered beside this row already. */
-  calendarOnly?: boolean;
-}
-
-function SmartActionsPanels({ emailId, onDraft, drafting, disabled, calendarOnly }: RowProps) {
+function SmartActionsPanels({ emailId }: { emailId: string }) {
   const { t } = useT();
-  const calendar = useCalendarOffered(emailId);
   const [open, setOpen] = useState<Panel | null>(null);
   const [opened, setOpened] = useState<ReadonlySet<Panel>>(() => new Set());
-  if (calendarOnly && !calendar) return null;
 
   const toggle = (panel: Panel) => {
     setOpened((prev) => (prev.has(panel) ? prev : new Set([...prev, panel])));
     setOpen((prev) => (prev === panel ? null : panel));
   };
-  const card = (panel: Panel) => ({
-    variant: open === panel ? ("primary" as const) : ("secondary" as const),
-    "aria-expanded": open === panel,
-    onClick: () => toggle(panel),
-  });
+  const buttons: ReadonlyArray<{ panel: Panel; labelKey: string }> = [
+    { panel: "reply", labelKey: "smartActions.draftReply" },
+    { panel: "event", labelKey: "smartActions.addToCalendar" },
+  ];
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {!calendarOnly && (
+        {buttons.map(({ panel, labelKey }) => (
           <Button
-            className={TOUCH}
-            disabled={disabled}
-            {...(onDraft
-              ? { variant: "secondary" as const, loading: drafting, onClick: onDraft }
-              : card("reply"))}
+            key={panel}
+            variant={open === panel ? "primary" : "secondary"}
+            size="sm"
+            aria-expanded={open === panel}
+            onClick={() => toggle(panel)}
           >
-            {t("smartActions.draftReply")}
+            {t(labelKey)}
           </Button>
-        )}
-        {calendar && (
-          <Button className={TOUCH} {...card("event")}>
-            {t("smartActions.addToCalendar")}
-          </Button>
-        )}
+        ))}
       </div>
       {opened.has("reply") && (
         <div hidden={open !== "reply"}>
@@ -85,16 +63,19 @@ function SmartActionsPanels({ emailId, onDraft, drafting, disabled, calendarOnly
   );
 }
 
-/** 44px wherever a finger is used, and on every phone-wide window. */
-const TOUCH = "max-rail:min-h-11 pointer-coarse:min-h-11";
-
-export function SmartActionsRow({ className = "", ...row }: RowProps & { className?: string }) {
+export function SmartActionsRow({
+  emailId,
+  className = "",
+}: {
+  emailId: string;
+  className?: string;
+}) {
   const { t } = useT();
   const { user } = useAuth();
-  if (!row.onDraft && !smartActionsVisible(user, row.emailId)) return null;
+  if (!smartActionsVisible(user, emailId)) return null;
   return (
     <div role="group" aria-label={t("smartActions.label")} className={className}>
-      <SmartActionsPanels key={row.emailId} {...row} />
+      <SmartActionsPanels key={emailId} emailId={emailId} />
     </div>
   );
 }

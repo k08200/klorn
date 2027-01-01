@@ -37,17 +37,6 @@ describe("parseMailQuery — list operators", () => {
     expect(parsed.ignored).toEqual(["lane:auto", "lane:call", "lane:vip", "has:drive"]);
   });
 
-  it("reads the four states only for whom they are open, and a lane keeps its own words", () => {
-    const q = 'state:"내 일" lane:끝 상태:기다림 state:done lane:queue state:push';
-    const open = parseMailQuery(q, NOW, { listOperators: true, states: true });
-    expect(open.states).toEqual(["mine", "done", "waiting"]);
-    expect(open.lanes).toEqual(["QUEUE"]);
-    expect(open.ignored).toEqual(["state:push"]);
-    const closed = parseMailQuery(q, NOW, { listOperators: true });
-    expect(closed.states).toEqual([]);
-    expect(closed.ignored).toHaveLength(5);
-  });
-
   it("without the option the three are ignored exactly as before (the assistant's path)", () => {
     const parsed = parseMailQuery("account:work has:attachment lane:push invoice", NOW);
     expect(parsed.accounts).toEqual([]);

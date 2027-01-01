@@ -396,50 +396,6 @@
     background: #c0203a;
     font-weight: 600;
   }
-  /* With the states the strip is the list: every word of it stands, on as many lines. */
-  .ph-crowd[data-states]:not([data-compact]) {
-    height: auto;
-    min-height: 216px;
-    padding-bottom: 8px;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-scroll {
-    padding-bottom: 16px;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-group::before {
-    height: 100%;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-faces {
-    gap: 8px;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-person {
-    width: 152px;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-tile {
-    width: 152px;
-    height: auto;
-  }
-  .ph-crowd[data-states]:not([data-compact]) :is(.ph-name, .ph-topic, .ph-when, .ph-reason) {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: break-word;
-    text-wrap: balance;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-person-text:lang(ko) {
-    word-break: keep-all;
-  }
-  .ph-crowd[data-states]:not([data-compact]) .ph-topic {
-    line-height: 20px;
-  }
-  .ph-reason {
-    display: block;
-    margin-top: 4px;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--ph-frame-ink-2);
-  }
-  .ph-crowd[data-compact] .ph-reason {
-    display: none;
-  }
   .ph-face {
     display: grid;
     flex: none;

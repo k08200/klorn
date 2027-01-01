@@ -14,7 +14,6 @@ import { needsYouRootKey, useNeedsYou } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn } from "../../lib/mail-state";
 import {
   type Clock,
   looseDeadlines,
@@ -62,9 +61,8 @@ export function usePeople(
   const { user, hasMailSource } = useAuth();
   const enabled = active && user !== null && hasMailSource !== false;
   const { locale } = useT();
-  const states = fourStatesOn(user);
   const needsYou = useNeedsYou(locale, user !== null);
-  const dueSoon = useDueSoon(enabled && !states && user?.dueDigest === true);
+  const dueSoon = useDueSoon(enabled && user?.dueDigest === true);
   const waitingOn = useWaitingOn(enabled);
 
   const dueLoading = dueSoon.isLoading;
@@ -87,18 +85,11 @@ export function usePeople(
     const due = (dueSoon.data?.items ?? []).filter(
       ({ emailId }) => emailId === null || !hidden.has(emailId) || open.has(emailId),
     );
-    // With the states a matter brings its own day; a second source would differ from Mail.
-    const waiting = peopleWaiting(items, states ? [] : due, clock);
+    const waiting = peopleWaiting(items, due, clock);
     return {
       waiting,
-      // With the states, whoever did not answer in time is the user's own matter again.
-      awaited: peopleAwaited(waitingOn.data?.items ?? []).filter(
-        ({ address, sent }) =>
-          !states ||
-          sent.some((mail) => mail.late === true) ||
-          !waiting.some((person) => person.address === address),
-      ),
-      deadlines: states ? [] : looseDeadlines(due, waiting),
+      awaited: peopleAwaited(waitingOn.data?.items ?? []),
+      deadlines: looseDeadlines(due, waiting),
       others: otherNeeds(items),
       loading,
       /** The order will not change by itself any more: every ranked source is here. */
@@ -122,7 +113,6 @@ export function usePeople(
     clock,
     dueLoading,
     active,
-    states,
   ]);
   return { ...people, retry };
 }

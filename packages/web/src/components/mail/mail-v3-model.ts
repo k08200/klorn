@@ -292,6 +292,27 @@ export function laneCycleKey(event: {
 
 // ── W3 reader Brief ─────────────────────────────────────────────────────────
 
+export type SuggestedReply = SuggestedRepliesResponse["replies"][number];
+const TONE_ORDER: Record<SuggestedReply["tone"], number> = { accept: 0, decline: 1, info: 2 };
+export const SUGGESTED_REPLY_MAX = 3;
+
+/** The chips to show: trimmed, non-empty, distinct, in tone order, at most three. */
+export function suggestedReplyChips(
+  response: Pick<SuggestedRepliesResponse, "replies"> | null | undefined,
+): SuggestedReply[] {
+  const seen = new Set<string>();
+  const out: SuggestedReply[] = [];
+  const replies = Array.isArray(response?.replies) ? response.replies : [];
+  for (const reply of [...replies].sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone])) {
+    const text = typeof reply?.text === "string" ? reply.text.trim() : "";
+    if (!text || seen.has(text.toLowerCase()) || !(reply.tone in TONE_ORDER)) continue;
+    seen.add(text.toLowerCase());
+    out.push({ tone: reply.tone, text });
+    if (out.length === SUGGESTED_REPLY_MAX) break;
+  }
+  return out;
+}
+
 export interface BriefWhy {
   kind: "quote" | "judgment";
   text: string;
@@ -305,7 +326,8 @@ export interface ReaderBrief {
 
 /**
  * The Brief's own parts (§7.3). Anything missing is left out, and with no
- * summary and no reason there is no Brief at all — never an empty box.
+ * summary and no reason there is no Brief at all — never an empty box. The
+ * suggested replies load on demand and are not part of this decision.
  */
 export function readerBrief(input: {
   summary: string | null | undefined;
@@ -449,6 +471,10 @@ export function cancelOutcome(status: number): CancelOutcome {
 
 export function cancelHeldSendPath(outboxId: string): string {
   return `/api/email/outbox/${encodeURIComponent(outboxId)}/cancel`;
+}
+
+export function suggestedRepliesPath(emailId: string): string {
+  return `/api/email/${encodeURIComponent(emailId)}/suggested-replies`;
 }
 
 /** The HTTP status in an apiFetch error ("API 409: …"); null for anything else. */

@@ -24,6 +24,11 @@ export function maySendOwnMail(user: Sender): boolean {
   return user?.canSendOwnMail !== false;
 }
 
+/** On Free, and the server lets them send: what drafts for them stays Pro. */
+export function sendsOnFree(user: Sender): boolean {
+  return user?.entitled === false && user.canSendOwnMail === true;
+}
+
 /** The fields of a refused send that decide what is said. */
 export interface SendRefusal {
   code?: unknown;

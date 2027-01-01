@@ -545,23 +545,6 @@ describe.skipIf(!PG_URL)("a kept row", () => {
   it("is in the full export, and goes with the workspace reset", async () => {
     await keepCouponFrom(user, "m1", mail(), NOW);
     await keepBill("m1");
-    const open = [{ by: "them", what: "the delivery day" }];
-    const thread = { create: { userId: user, threadKey: "primary:t1" } };
-    await prisma.mailMatter.create({
-      data: {
-        userId: user,
-        state: "waiting",
-        source: "model",
-        reason: "owed",
-        lastEmailId: "m1",
-        lastMailAt: NOW,
-        open,
-        threads: thread,
-      },
-    });
-    await prisma.mailStateLesson.create({
-      data: { userId: user, address: "a@example.com", kind: "s79", state: "mine" },
-    });
     const app = Fastify();
     const { registerCoreRoutes } = await import("../routes/core.js");
     registerCoreRoutes(app);
@@ -569,16 +552,10 @@ describe.skipIf(!PG_URL)("a kept row", () => {
     expect(exported.json()).toMatchObject({
       keptCoupons: [{ code: "SORRY15", sender: "Northwind Support", lastDay: "2027-01-31" }],
       keptBills: [{ sender: "Northwind", amount: "90", previous: "40" }],
-      mailMatters: [{ state: "waiting", open }],
-      mailStateLessons: [{ kind: "s79", state: "mine" }],
     });
     const wiped = await app.inject({ method: "DELETE", url: "/api/user/me/data" });
     expect(wiped.statusCode).toBe(204);
     expect(await kept()).toEqual([0, 0]);
-    const of = { where: { userId: user } };
-    expect(await prisma.mailMatter.count(of)).toBe(0);
-    expect(await prisma.mailMatterThread.count(of)).toBe(0);
-    expect(await prisma.mailStateLesson.count(of)).toBe(0);
     await app.close();
   });
 

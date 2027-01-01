@@ -6,9 +6,7 @@
  */
 
 import { type AttentionSource, Prisma } from "@prisma/client";
-import { fourStatesOpenTo } from "../../config.js";
 import { db } from "../../db.js";
-import { captureDbFailure } from "../../report-db-failure.js";
 import type { FactsExtraction } from "./facts-extractor.js";
 import type { CertainPreFacts } from "./facts-merge.js";
 import {
@@ -83,28 +81,6 @@ export async function saveAttentionFacts(
     // path both wrote the same mail, the facts the policy used must survive.
     update: data.factsSource === "none" ? {} : update,
   });
-  if (data.factsSource !== "none") await noteAskOnMatter(userId, sourceId, input);
-}
-
-/** The day and the words of what is asked, on the matter of the mail (FOUR_STATES_ENABLED). */
-async function noteAskOnMatter(
-  userId: string,
-  emailId: string,
-  input: StoreFactsInput,
-): Promise<void> {
-  if (!fourStatesOpenTo(userId) || !input.extraction.facts) return;
-  try {
-    const [{ noteAsk }, { firstAsk }] = await Promise.all([
-      import("../../mail-state/matters.js"),
-      import("../../mail-state/stored.js"),
-    ]);
-    await noteAsk(userId, emailId, firstAsk(input.extraction.facts));
-  } catch (err) {
-    captureDbFailure("[JUDGE-V3] matter not told of its ask", err, {
-      tags: { scope: "mail-state.ask" },
-      extra: { userId, emailId },
-    });
-  }
 }
 
 /** The stored columns the live decision and replay read back. */

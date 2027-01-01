@@ -175,18 +175,6 @@ export function freeOwnSendOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
 }
 
-// Every account gets Pro once for PRO_TRIAL_DAYS days, without a card
-// (billing/pro-trial.ts). OFF by default, cohort-capable, read per call. It means
-// nothing while PAYWALL_ENABLED is off: everything is open then.
-export const PRO_TRIAL_FLAG = "PRO_TRIAL_ENABLED";
-export function proTrialOpenTo(userId: string): boolean {
-  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && featureOpenTo(userId, [PRO_TRIAL_FLAG]);
-}
-/** Open to anyone at all: for work that is not about one user. */
-export function proTrialLive(): boolean {
-  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && flagMode(PRO_TRIAL_FLAG) !== "off";
-}
-
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
 export type CohortRestriction =
   | { kind: "all" }
@@ -1058,21 +1046,6 @@ export function couponKeepLive(): boolean {
   return flagMode(COUPON_KEEP_FLAG) !== "off";
 }
 
-// The checklist (pim/checklist/): to do, doing, done, with a notification at the time
-// the person set. OFF by default (repo doctrine), cohort-capable, read per call. Off:
-// /api/checklist is a 404, `/me` reports `user.checklist: false`, no task rings, and the
-// old overdue and deadline alerts run as before.
-export const CHECKLIST_FLAG = "CHECKLIST_ENABLED";
-export function checklistReach(): CohortRestriction {
-  return cohortRestriction([CHECKLIST_FLAG]);
-}
-export function checklistOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, [CHECKLIST_FLAG]);
-}
-export function checklistLive(): boolean {
-  return flagMode(CHECKLIST_FLAG) !== "off";
-}
-
 // "₩84,000 more than last month" above a recurring bill that is clearly higher than
 // the user's own earlier ones (mail/bill-note.ts). OFF by default (repo doctrine),
 // cohort-capable, read per call. Off: no bill is read and no earlier mail is looked up.
@@ -1343,24 +1316,6 @@ export function homeQueueMineOpenTo(userId: string): boolean {
   return peopleHomeOpenTo(userId) && featureOpenTo(userId, HOME_QUEUE_MINE_FLAGS);
 }
 
-// The four states of a matter in place of the five lanes on every screen (mail-state/):
-// For you / Waiting / To read / Done. On: a new mail is read once more by the cheap model
-// for whose move it is, unless a rule already knows. The lanes stay inside and are not
-// touched. OFF by default (repo doctrine); `cohort` opens it only to
-// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
-export const FOUR_STATES_FLAG = "FOUR_STATES_ENABLED";
-export const FOUR_STATES_FLAGS = [FOUR_STATES_FLAG] as const;
-export function fourStatesOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, FOUR_STATES_FLAGS);
-}
-/** For everyone, so the pages before sign-in show them too. */
-export function fourStatesForAll(): boolean {
-  return flagMode(FOUR_STATES_FLAG) === "on";
-}
-export function fourStatesLive(): boolean {
-  return flagMode(FOUR_STATES_FLAG) !== "off";
-}
-
 // Notes above an opened mail about what it says that does not hold when checked
 // (mail/second-look.ts): no such file, no such meeting in the calendar, no such
 // request, an agreement only a stranger knows of, gift cards. Rules only, no
@@ -1447,16 +1402,9 @@ if (process.env.NODE_ENV === "production" && !PAYWALL_ENABLED) {
     "[PAYWALL] PAYWALL_ENABLED is not 'true' — all gated features are FREE. Set it at launch.",
   );
 }
-// A trial with a card, granted by the Stripe checkout (trial_period_days). None:
-// no price carries a trial, whoever comes to a checkout pays from that day on.
-export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 0);
-// How long the one trial of Pro without a card runs (PRO_TRIAL_ENABLED above). The
-// only place for the number: every text takes it from here or from the end date.
-// The public pages are static, so .github/scripts/set-trial-length.mjs writes them.
-export const PRO_TRIAL_DAYS = intEnv("PRO_TRIAL_DAYS", 14);
-export function checkoutTrialDays(userId: string): number {
-  return proTrialOpenTo(userId) ? 0 : TRIAL_DAYS;
-}
+// Length of the card-required free trial granted by checkout (Stripe
+// trial_period_days; the iOS IAP intro offer mirrors this at launch).
+export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 7);
 
 // ── Feedback adaptor ──────────────────────────────────────────────────
 export const FEEDBACK_DISMISS_THRESHOLD = intEnv("FEEDBACK_DISMISS_THRESHOLD", 4);
@@ -1490,12 +1438,8 @@ export const DAILY_COST_CAP_CENTS = intEnv("DAILY_COST_CAP_CENTS", 100);
 // the user is not entitled (free plan). This is the free tier's "daily N emails"
 // limit expressed as cost — ~10¢/day is roughly 50–100 gemini-flash
 // classifications, enough to feel Klorn sort + auto-handle your inbox before
-// the wall. Entitled users (paid/admin) keep DAILY_COST_CAP_CENTS.
+// the wall. Entitled users (paid/trial/admin) keep DAILY_COST_CAP_CENTS.
 export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10);
-
-// The same for an account in its trial of Pro (PRO_TRIAL_ENABLED): above Free, below
-// what a paying account may spend in a day.
-export const TRIAL_DAILY_COST_CAP_CENTS = intEnv("TRIAL_DAILY_COST_CAP_CENTS", 30);
 
 // Klorn Teams seat target (pricing-tiers.md: $0.80 / seat / day, POOLED across
 // the team). A seat holder's daily cap is the pool (seats x this) minus the

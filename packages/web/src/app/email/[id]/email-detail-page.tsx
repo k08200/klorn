@@ -1,11 +1,6 @@
 "use client";
 
-import type {
-  EmailUnsubscribeResponse,
-  MailState,
-  ReplyAllWire,
-  WebsiteFormSource,
-} from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire, WebsiteFormSource } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -23,7 +18,6 @@ import { SendWaiting } from "../../../components/mail/send-waiting";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
 import { ProTrialOffer } from "../../../components/pro-trial-offer";
-import { draftTomorrowKey } from "../../../components/smart-actions/draft-failure";
 import { SmartActionsRow } from "../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../components/toast";
 import { TrustBadgeChip } from "../../../components/trust-badge";
@@ -39,11 +33,9 @@ import { apiErrorField, apiErrorStatus, isEntitlementRefusal } from "../../../li
 import { textWait } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
-import { fourStatesOn } from "../../../lib/mail-state";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
-import { hasOpenField } from "../../../lib/open-fields";
-import { maySendOwnMail, sendRefusalOf } from "../../../lib/own-send";
+import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
@@ -70,12 +62,10 @@ import {
   readBatchHandoff,
   writeBatchHandoff,
 } from "../_v2/mail-cleanup-model";
-import { patchStates } from "../_v2/patch-states";
 import { postReminder } from "../_v2/post-reminder";
 import { REMINDER_LABEL_KEYS } from "../_v2/reminders";
 import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
-import { useStateMove } from "../_v2/use-state-move";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
 import { ForwardSheet } from "./_v2/forward-sheet";
@@ -322,9 +312,7 @@ function EmailDetailView() {
   const [error, setError] = useState<string | null>(null);
   // Which paid action a FREE user just tried (403 ENTITLEMENT_REQUIRED): the
   // upgrade notice renders next to it instead of the server's English refusal.
-  const [proGate, setProGate] = useState<"draft" | "send" | "summary" | null>(null);
-  const replyGateKey =
-    proGate === "draft" ? "proOffer.replyDrafts" : proGate === "send" ? "ownSend.pro" : null;
+  const [proGate, setProGate] = useState<"reply" | "summary" | null>(null);
   const ownSend = useOwnSend();
   const [reanalyzing, setReanalyzing] = useState(false);
   const [ocring, setOcring] = useState(false);
@@ -352,7 +340,7 @@ function EmailDetailView() {
   const [draftIntent, setDraftIntent] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [sendingDraft, setSendingDraft] = useState(false);
-  /** The `error` a failed Send or draft gave: said beside Send too, the page's own line is far above it. */
+  /** The `error` a failed Send gave: said beside Send too, the page's own line is far above it. */
   const [sendError, setSendError] = useState<string | null>(null);
   const [replySentCount, setReplySentCount] = useState(0);
   const [savingGmailDraft, setSavingGmailDraft] = useState(false);
@@ -589,8 +577,7 @@ function EmailDetailView() {
     });
   };
 
-  /** `wish`: one change to the draft ("shorter"), beside what they typed it should say. */
-  const generateReplyDraft = async (wish = "") => {
+  const generateReplyDraft = async () => {
     if (!id || drafting) return;
     if (!(await mayReplaceText())) return;
     const approved = typedText(draftRef.current);
@@ -600,7 +587,7 @@ function EmailDetailView() {
     try {
       const data = await apiFetch<ReplyDraft>(`/api/email/${id}/reply-draft`, {
         method: "POST",
-        body: JSON.stringify({ intent: [draftIntent.trim(), wish].filter(Boolean).join("\n") }),
+        body: JSON.stringify({ intent: draftIntent }),
       });
       // Gone to another mail: no question about this one over there.
       if (!mountedRef.current) return;
@@ -609,18 +596,14 @@ function EmailDetailView() {
       setDraft((open) => fillReply(open, data));
       setGmailDraftUrl(null);
     } catch (err) {
-      // Every plan drafts; only an API from before that, or a closed account, refuses.
+      // Paid-launch B3: the server decides (a stale `entitled` must not keep a
+      // new subscriber from drafting); its refusal opens the trial offer.
       if (isEntitlementRefusal(err)) {
-        setProGate("draft");
+        setProGate("reply");
         return;
       }
-      const tomorrow = draftTomorrowKey(err);
-      if (!tomorrow) captureClientError(err, { scope: "email.reply-draft", id });
-      const message = tomorrow
-        ? t(tomorrow)
-        : serverErrorMessage(err, t("emailDetail.error.replyDraft"));
-      setError(message);
-      setSendError(message);
+      captureClientError(err, { scope: "email.reply-draft", id });
+      setError(serverErrorMessage(err, t("emailDetail.error.replyDraft")));
     } finally {
       setDrafting(false);
     }
@@ -628,11 +611,6 @@ function EmailDetailView() {
 
   const sendReplyDraft = async () => {
     if (!id || !email || !draft || sendingDraft) return;
-    // Something is still the owner's to decide: it never goes out half filled.
-    if (states && hasOpenField(draft.body)) {
-      setError(t("state.reply.missing"));
-      return;
-    }
     if (!draft.files?.length && !(await mayGoWithout(draft.filesLost))) return;
     setSendingDraft(true);
     setError(null);
@@ -670,7 +648,7 @@ function EmailDetailView() {
     } catch (err) {
       void hapticWarning();
       if (isEntitlementRefusal(err)) {
-        setProGate("send");
+        setProGate("reply");
         return;
       }
       // Waiting for a turn, or a full day on Free, is no fault: no Sentry event.
@@ -717,7 +695,7 @@ function EmailDetailView() {
       );
     } catch (err) {
       if (isEntitlementRefusal(err)) {
-        setProGate("send");
+        setProGate("reply");
         return;
       }
       captureClientError(err, { scope: "email.reply-draft.gmail-draft", id });
@@ -1066,25 +1044,6 @@ function EmailDetailView() {
     onError: setError,
     onSettled: refreshList,
   });
-  const states = fourStatesOn(authUser);
-  const { applyState } = reader;
-  const showMove = useCallback(
-    (ids: ReadonlySet<string>, state: MailState) => {
-      const undoLists = patchStates(queryClient, ids, state);
-      const undoReader = applyState(state);
-      return () => {
-        undoReader();
-        undoLists();
-      };
-    },
-    [queryClient, applyState],
-  );
-  const stateMove = useStateMove({ apply: showMove, onError: setError, onSettled: refreshList });
-  const moveToState = (state: MailState) => {
-    if (!email) return;
-    const kept = reader.context?.mailState?.state === state;
-    stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state, kept);
-  };
   const isDemoMail = Boolean(email?.id.startsWith("demo-"));
   useDetailTriage({
     active: keyboardTriage && !mailV2,
@@ -1128,10 +1087,7 @@ function EmailDetailView() {
     newerId: reader.context?.newerId ?? null,
     open: openInReader,
     back: () => leave("/email"),
-    archive: () => (states ? moveToState("done") : void doneFromV2Reader()),
-    states: states
-      ? { undo: stateMove.notice ? () => void stateMove.undo() : null, move: moveToState }
-      : undefined,
+    archive: () => void doneFromV2Reader(),
     forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
@@ -1203,7 +1159,6 @@ function EmailDetailView() {
           reminderBusy={reminderBusy !== null}
           keyboardTriage={keyboardTriage}
           laneMove={laneMove}
-          states={states ? { mover: stateMove, move: moveToState } : null}
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
@@ -1270,7 +1225,10 @@ function EmailDetailView() {
                     ) : null,
                   reply: (layout) => (
                     <>
-                      {replyGateKey && <ProTrialOffer messageKey={replyGateKey} className="mb-3" />}
+                      <SmartActionsRow emailId={email.id} className="mb-3" />
+                      {proGate === "reply" && (
+                        <ProTrialOffer messageKey="proOffer.replyDrafts" className="mb-3" />
+                      )}
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
@@ -1329,21 +1287,17 @@ function EmailDetailView() {
                   analysis: (
                     <>
                       {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
-                      {/* Under a warning nothing offers to sum the mail up. */}
-                      {reader.context?.mailState?.caution !== true && (
-                        <KlornAnalysis
-                          quiet
-                          placed={Boolean(reader.context?.mailState)}
-                          summaryInBrief={mailV3 && !states}
-                          email={email}
-                          onReplyStateChange={doneFeedback.onReplyStateChange}
-                          onPriorityChange={(priority) =>
-                            setEmail((prev) => (prev ? { ...prev, priority } : prev))
-                          }
-                          onSummarize={summarize}
-                          summarizing={summarizing}
-                        />
-                      )}
+                      <KlornAnalysis
+                        quiet
+                        summaryInBrief={mailV3}
+                        email={email}
+                        onReplyStateChange={doneFeedback.onReplyStateChange}
+                        onPriorityChange={(priority) =>
+                          setEmail((prev) => (prev ? { ...prev, priority } : prev))
+                        }
+                        onSummarize={summarize}
+                        summarizing={summarizing}
+                      />
                     </>
                   ),
                   context: (
@@ -1510,16 +1464,7 @@ function EmailDetailView() {
                 disabled={email.id.startsWith("demo-")}
                 onCreate={createEmailReminder}
               />
-              <SmartActionsRow
-                emailId={email.id}
-                onDraft={() => {
-                  focusReplyEntry();
-                  void generateReplyDraft();
-                }}
-                drafting={drafting}
-                disabled={isDemoMail}
-                className="mt-3"
-              />
+              <SmartActionsRow emailId={email.id} className="mt-3" />
             </div>
           </header>
 
@@ -1527,7 +1472,9 @@ function EmailDetailView() {
             <ThreadContextPanel currentEmailId={email.id} thread={thread} />
           )}
 
-          {replyGateKey && <ProTrialOffer messageKey={replyGateKey} className="mt-5" />}
+          {proGate === "reply" && (
+            <ProTrialOffer messageKey="proOffer.replyDrafts" className="mt-5" />
+          )}
           <ReplyDraftBox
             draft={reply}
             canSend={canReply}
@@ -2011,9 +1958,6 @@ function buildQuickReplyIntents(
   return intents.slice(0, 4);
 }
 
-/** One-tap changes to a draft; each has a `.label` and an `.intent` text. */
-const DRAFT_CHANGES = ["shorter", "longer", "politer"] as const;
-
 function ReplyDraftBox({
   draft,
   intent,
@@ -2077,8 +2021,7 @@ function ReplyDraftBox({
   onSelectedAttachmentIdsChange: (ids: string[]) => void;
   onIncludeBriefAttachmentChange: (value: boolean) => void;
   onIntentChange: (value: string) => void;
-  /** Write the draft again, with one change when a wish is given. */
-  onGenerate: (wish?: string) => void;
+  onGenerate: () => void;
   onDraftChange: (draft: ReplyDraft) => void;
   onSaveGmailDraft: () => void;
   onSend: () => void;
@@ -2090,6 +2033,10 @@ function ReplyDraftBox({
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
   const replyUser = useAuth().user;
   const touchField = replyUser?.mailV2 === true ? " pointer-coarse:text-field" : "";
+  // Paid-launch B3: the entry says it is Pro before a Free user clicks it.
+  const draftLabelKey = isFreeUser(replyUser)
+    ? "proOffer.draftReply"
+    : "emailDetail.replyDraft.draftButton";
   const [mode, setMode] = useState<EmailWorkMode>("founder");
   const toggleAttachment = (attachmentId: string) => {
     onSelectedAttachmentIdsChange(
@@ -2107,11 +2054,7 @@ function ReplyDraftBox({
   // There is something to save in Gmail once there is text. A Gmail draft holds the
   // text and the sender alone: with more than that it would lose some.
   const gmailDraftOffered =
-    // Not on Free: they send the mail itself.
-    !isFreeUser(replyUser) &&
-    Boolean(draft?.body.trim()) &&
-    !recipients.everyone &&
-    files.length === 0;
+    Boolean(draft?.body.trim()) && !recipients.everyone && files.length === 0;
   const selectedCount = selectedAttachmentIds.length;
   const draftAttachmentCount = selectedCount + (includeBriefAttachment ? 1 : 0);
   const workModeOptions = buildWorkModeOptions(t);
@@ -2175,27 +2118,14 @@ function ReplyDraftBox({
               count: String(draftAttachmentCount),
             })
           : t("emailDetail.replyDraft.saveGmailDraft")}
+      {/* Free sends the mail itself; the Gmail draft stays Pro, and says so. */}
+      {sendsOnFree(replyUser) && " · Pro"}
     </button>
   );
 
-  // Changes to Klorn's draft, once there is one ("Draft reply" over the mail asks for it).
-  const draftChanges = draft?.filledBody ? (
+  // What Klorn's draft should say: under the text, so the first box is the one to write in.
+  const draftWishes = (
     <div className="border-t border-hairline pt-3">
-      <fieldset disabled={drafting} className="m-0 mb-3 flex flex-wrap gap-2 border-0 p-0">
-        <legend className="mb-1 text-role-caption font-medium text-ink-2">
-          {t("emailDetail.replyDraft.change")}
-        </legend>
-        {DRAFT_CHANGES.map((change) => (
-          <Button
-            key={change}
-            variant="chip"
-            className="pointer-coarse:min-h-11"
-            onClick={() => onGenerate(t(`emailDetail.replyDraft.${change}.intent`))}
-          >
-            {t(`emailDetail.replyDraft.${change}.label`)}
-          </Button>
-        ))}
-      </fieldset>
       <label
         htmlFor={REPLY_INTENT_INPUT_ID}
         className="mb-1 block text-role-caption font-medium text-ink-2"
@@ -2224,16 +2154,8 @@ function ReplyDraftBox({
       ) : (
         presetRows
       )}
-      <Button
-        variant="secondary"
-        className="pointer-coarse:min-h-11"
-        onClick={() => onGenerate()}
-        disabled={drafting}
-      >
-        {t("emailDetail.replyDraft.regenerate")}
-      </Button>
     </div>
-  ) : null;
+  );
 
   return (
     <section
@@ -2260,15 +2182,25 @@ function ReplyDraftBox({
                 ? "emailDetail.replyDraft.cannotSend"
                 : !maySendOwnMail(replyUser)
                   ? "ownSend.pro"
-                  : "emailDetail.replyDraft.subtitle",
+                  : isFreeUser(replyUser) && !sendsOnFree(replyUser)
+                    ? "proOffer.replyDrafts"
+                    : "emailDetail.replyDraft.subtitle",
             )}
           </p>
         </div>
-        {drafting && (
-          <p role="status" className="m-0 shrink-0 text-role-caption text-ink-2">
-            {t("emailDetail.replyDraft.drafting")}
-          </p>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onGenerate}
+          disabled={drafting}
+          className={inSheet ? "shrink-0 whitespace-nowrap" : "whitespace-nowrap"}
+        >
+          {drafting
+            ? t("emailDetail.replyDraft.drafting")
+            : draft?.filledBody
+              ? t("emailDetail.replyDraft.regenerate")
+              : t(draftLabelKey)}
+        </Button>
       </div>
       {/* At the top: below the text it is off screen when they come back to this reply. */}
       {onFilesChange && draft?.filesDropped && (
@@ -2363,7 +2295,7 @@ function ReplyDraftBox({
               <MailFileList files={files} onChange={onFilesChange} disabled={sending} />
             </div>
           )}
-          {draftChanges}
+          {draftWishes}
           {/* These ticks are for the Gmail draft alone: folded away with its button, so
               nothing ticked stands next to Send as if it would go along. */}
           {attachments.length > 0 && gmailDraftOffered && (
@@ -2488,6 +2420,7 @@ function ReplyDraftBox({
           </div>
         </div>
       )}
+      {!draft && draftWishes}
     </section>
   );
 }
@@ -2545,12 +2478,7 @@ function SummarizeButton({
   const { t } = useT();
   if (!onSummarize) return null;
   return (
-    <Button
-      variant="chip"
-      onClick={onSummarize}
-      disabled={summarizing}
-      className="ml-auto shrink-0 whitespace-nowrap"
-    >
+    <Button variant="chip" onClick={onSummarize} disabled={summarizing} className="ml-auto">
       {summarizing ? t("emailDetail.analysis.summarizing") : t("emailDetail.analysis.summarize")}
     </Button>
   );
@@ -2672,7 +2600,6 @@ function KlornAnalysis({
   summarizing,
   quiet = false,
   summaryInBrief = false,
-  placed = false,
   onReplyStateChange,
 }: {
   email: EmailDetail;
@@ -2689,8 +2616,6 @@ function KlornAnalysis({
   quiet?: boolean;
   /** MAIL_V3: the Brief on top of the mail shows the summary; this card does not repeat it. */
   summaryInBrief?: boolean;
-  /** Its state card says where it stands: "not read yet" below that would contradict it. */
-  placed?: boolean;
 }) {
   const { t } = useT();
   const hasAnything =
@@ -2739,7 +2664,6 @@ function KlornAnalysis({
     );
   }
 
-  if (!hasAnything && placed) return null;
   if (!hasAnything) {
     return (
       <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">

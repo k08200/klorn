@@ -18,7 +18,6 @@ import {
   deleteAttentionForCommitments,
   upsertAttentionForCommitment,
 } from "../judge/attention-mirror.js";
-import { promiseChanged, promiseDeleted } from "./checklist/promises.js";
 
 export interface CommitmentInput {
   title: string;
@@ -150,16 +149,11 @@ export async function updateCommitment(
   if (patch.status === "DONE") data.completedAt = new Date();
   const commitment = await prisma.commitment.update({ where: { id, userId }, data });
   await upsertAttentionForCommitment(commitment);
-  await promiseChanged(userId, id, { dueMoved: patch.dueAt !== undefined, title: patch.title });
   return commitment;
 }
 
-/**
- * Delete one of `userId`'s commitments, its checklist item and its queue mirror;
- * no-op for any other id.
- */
+/** Delete one of `userId`'s commitments and its queue mirror; no-op for any other id. */
 export async function deleteCommitment(id: string, userId: string): Promise<void> {
-  await promiseDeleted(userId, id);
   const { count } = await prisma.commitment.deleteMany({ where: { id, userId } });
   if (count === 0) return;
   await deleteAttentionForCommitments([id], userId);

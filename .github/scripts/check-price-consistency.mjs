@@ -65,21 +65,6 @@ const PRICE = /(?:\$\s?(\d+(?:[.,]\d{2})?)|(\d+(?:[.,]\d{2})?)\s?\$)/g;
 
 const webAmount = amount(web);
 
-/**
- * The former price is struck through beside Pro by one script, in every language
- * and until one day. The script must say what the app says, and no page may write
- * the amount itself, or it would still stand there afterwards.
- */
-const FORMER_JS = "website/pro-price.js";
-const former = readConst(source, "FORMER_PRO_PRICE");
-const formerUntil = readConst(source, "FORMER_PRO_PRICE_UNTIL");
-const formerScript = readFileSync(FORMER_JS, "utf8");
-for (const line of [`var FORMER = "${former}";`, `var FORMER_UNTIL = "${formerUntil}";`]) {
-  if (!formerScript.includes(line)) {
-    problems.push(`${FORMER_JS}: must contain ${line} as ${PRICING_TS} says`);
-  }
-}
-
 /** Every index.html under website/, without pulling in a glob dependency. */
 function pagesUnder(dir) {
   const found = [];
@@ -109,7 +94,7 @@ if (pages.length === 0) problems.push("no website/**/index.html found");
  * competitor tables. The retired native price is covered by the native >= web
  * assertion above instead.
  */
-const RETIRED_PRICES = ["8.99", "7.99", former.replace("$", "")];
+const RETIRED_PRICES = ["8.99", "7.99"];
 
 const SELF = ".github/scripts/check-price-consistency.mjs";
 
@@ -143,7 +128,7 @@ for (const page of pages) {
   const ours = [
     ...html.matchAll(/<div class="amt[^"]*">([\s\S]*?)<\/div>/g),
     // Translated pages link their own locale's pricing page (/zh/pricing/).
-    ...html.matchAll(/<a href="\/(?:[a-z]{2}\/)?pricing\/">([\s\S]*?)<\/a>/g),
+    ...html.matchAll(/<a href="\/(?:[a-z]{2}\/)?pricing\/">([^<]*)</g),
     // Inside a price row, only OUR column. The other cell is the competitor's
     // published price and is none of this guard's business.
     ...priceRows.flatMap((row) => [
@@ -195,15 +180,6 @@ for (const page of pages) {
         `${page}: JSON-LD offer price is ${raw}, but ${PRICING_TS} says ${web}`,
       );
     }
-  }
-
-  // The prices the script adds to.
-  const marked = [...html.matchAll(/data-pro-price>\$([\d.]+)/g)];
-  if (marked.some((m) => Number(m[1]) !== webAmount)) {
-    problems.push(`${page}: data-pro-price marks a price that is not ${web}`);
-  }
-  if (marked.length > 0 && !html.includes('src="/pro-price.js"')) {
-    problems.push(`${page}: marks a price but does not load ${FORMER_JS}`);
   }
 
   // 2. Anywhere at all: a price we no longer charge.

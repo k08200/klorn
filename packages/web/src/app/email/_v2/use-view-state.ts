@@ -7,7 +7,6 @@
  */
 
 import { useEffect, useState } from "react";
-import { isStateView } from "../../../lib/mail-state";
 import {
   ALL_ACCOUNTS,
   DEFAULT_LANE,
@@ -60,34 +59,5 @@ export function useViewState() {
       // Storage unavailable: the view just does not persist.
     }
   }, [lane, account, filter]);
-  return [view, setView] as const;
-}
-
-const STATES_STORAGE_KEY = "klorn.mailStates.view";
-const STATES_VIEW: ListView = { ...DEFAULT_VIEW, lane: "ALL", state: "mine" };
-
-/**
- * The view of Mail with the four states, kept the same way. It opens on what is mine: what
- * was looked at last is only for the way back from a mail.
- */
-export function useStatesView() {
-  const [view, setView] = useState<ListView>(() => {
-    try {
-      const raw = JSON.parse(window.sessionStorage.getItem(STATES_STORAGE_KEY) ?? "null");
-      const account = typeof raw?.account === "string" && raw.account ? raw.account : ALL_ACCOUNTS;
-      return { ...STATES_VIEW, account, ...(isStateView(raw?.state) ? { state: raw.state } : {}) };
-    } catch {
-      // No window (the static export) or unreadable storage: start with what is mine.
-      return STATES_VIEW;
-    }
-  });
-  const { state, account } = view;
-  useEffect(() => {
-    try {
-      window.sessionStorage.setItem(STATES_STORAGE_KEY, JSON.stringify({ state, account }));
-    } catch {
-      // Storage unavailable: the view just does not persist.
-    }
-  }, [state, account]);
   return [view, setView] as const;
 }

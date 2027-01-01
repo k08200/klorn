@@ -110,8 +110,6 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       contactAutonomyGrants,
       profilePhoto,
       keptCoupons,
-      mailMatters,
-      mailStateLessons,
       keptBills,
       unsentMails,
     ] = await Promise.all([
@@ -140,8 +138,6 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       listGrants(userId),
       exportProfilePhoto(userId),
       prisma.keptCoupon.findMany({ where: { userId } }),
-      prisma.mailMatter.findMany({ where: { userId }, omit: { undo: true, undoToken: true } }),
-      prisma.mailStateLesson.findMany({ where: { userId } }),
       prisma.keptBill.findMany({ where: { userId } }),
       // Mails that could not be sent, with their text (mail/unsent-mail.ts).
       listUnsentMail(userId),
@@ -159,8 +155,6 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       agentLogs,
       profilePhoto,
       keptCoupons,
-      mailMatters,
-      mailStateLessons,
       keptBills,
       unsentMails,
       contactAutonomyGrants,

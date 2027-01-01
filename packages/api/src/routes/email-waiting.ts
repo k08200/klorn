@@ -6,9 +6,7 @@
 
 import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
-import { fourStatesOpenTo } from "../config.js";
 import { WAITING_ON_DEFAULT_MIN_DAYS, waitingOnThreads } from "../mail/sent-messages.js";
-import { sentWaiting } from "../mail-state/sent-only.js";
 
 const MAX_MIN_DAYS = 60;
 
@@ -24,11 +22,6 @@ export function registerEmailWaitingRoutes(app: FastifyInstance) {
       Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_MIN_DAYS
         ? Math.floor(parsed)
         : WAITING_ON_DEFAULT_MIN_DAYS;
-    // With the four states: exactly who stands under Waiting in Mail, from the first day.
-    if (fourStatesOpenTo(uid)) {
-      const items = await sentWaiting(uid);
-      return { items: items.map((item) => ({ ...item, canRemind: true as const })), minDays: 0 };
-    }
     const items = await waitingOnThreads(uid, { minDays });
     // Every item has its conversation, which a reminder on it needs (email-later.ts).
     return { items: items.map((item) => ({ ...item, canRemind: true as const })), minDays };

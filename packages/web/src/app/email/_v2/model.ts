@@ -11,7 +11,6 @@ import type {
   InboxOption,
   InboxProvider,
   LiveTier,
-  MailStateView,
 } from "@klorn/contract";
 import { SEARCH_MAX_CHARS, searchScope } from "../../../components/mail/search-model";
 import { CORE_TIERS } from "../../../lib/tiers";
@@ -61,8 +60,6 @@ export interface ListView {
   account: AccountScope;
   filter: SecondaryFilter;
   search: string;
-  /** FOUR_STATES_ENABLED: what the list shows in place of a lane, which is then "ALL". */
-  state?: MailStateView;
 }
 
 /** Path and query for one page of the view. Threads have their own endpoint. */
@@ -74,8 +71,7 @@ export function listRequestPath(view: ListView, page: number): string {
   if (view.filter === "threads") return `/api/email/threads?${params.toString()}`;
   if (view.filter !== "none") params.set("filter", view.filter);
   if (view.account !== ALL_ACCOUNTS) params.set("inbox", view.account);
-  if (view.state) params.set("state", view.state);
-  else params.set("tier", view.lane);
+  params.set("tier", view.lane);
   return `/api/email?${params.toString()}`;
 }
 
@@ -147,7 +143,6 @@ export function rangeIds(ids: readonly string[], fromId: string | null, toId: st
 export function readerContextPath(emailId: string, view: ListView, operators = false): string {
   const params = new URLSearchParams();
   params.set("tier", view.lane);
-  if (view.state) params.set("state", view.state);
   if (view.account !== ALL_ACCOUNTS) params.set("inbox", view.account);
   // Threads are not a lane page; the reader walks the lane itself there.
   if (view.filter !== "none" && view.filter !== "threads") params.set("filter", view.filter);

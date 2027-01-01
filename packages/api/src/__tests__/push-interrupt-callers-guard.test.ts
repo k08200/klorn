@@ -47,8 +47,6 @@ const INTERRUPT_CALLERS: Record<string, string[]> = {
   "background.ts": ["meeting"],
   // Reminders the user set for a time.
   "pim/reminder-scheduler.ts": ["system"],
-  // Checklist items at the time the user set.
-  "pim/checklist/ring.ts": ["task_due"],
   // A Slack episode judged PUSH, under the same interrupt budget (slack.md §9).
   "slack/notify.ts": ["email_urgent"],
 };

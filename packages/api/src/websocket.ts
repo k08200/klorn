@@ -25,6 +25,7 @@ import {
   parseWsClientType,
   type WsClientType,
 } from "./notify/desktop-presence.js";
+import { countAsWebSocket } from "./ops/egress-meter.js";
 import { logDbFailure } from "./report-db-failure.js";
 
 interface WsClient {
@@ -155,6 +156,7 @@ export function initWebSocket(server: Server): WebSocketServer {
   });
 
   wss.on("connection", async (ws, req) => {
+    countAsWebSocket(req.socket);
     // Before any await: a malformed frame or a reset while the session check
     // runs emits 'error', and an 'error' with no listener crashes the process.
     // Replaced by the client's own handler once the socket is admitted.

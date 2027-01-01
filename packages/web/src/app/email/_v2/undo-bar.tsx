@@ -26,12 +26,10 @@ interface UndoBarProps {
   onDismiss?: () => void;
   /** Sit above a phone bottom action bar (the reader's) as well as the tab bar. */
   raised?: boolean;
-  /** The pointer or the keyboard is on it, or has left: a notice that times out waits. */
-  onHold?: (held: boolean) => void;
 }
 
 export function UndoBar(props: UndoBarProps) {
-  const { title, detail, undoLabel, busy, onUndo, onDismiss, raised = false, onHold } = props;
+  const { title, detail, undoLabel, busy, onUndo, onDismiss, raised = false } = props;
   const { t } = useT();
   return (
     <OverlayPortal>
@@ -44,10 +42,6 @@ export function UndoBar(props: UndoBarProps) {
       >
         <div
           role="status"
-          onPointerEnter={onHold && (() => onHold(true))}
-          onPointerLeave={onHold && (() => onHold(false))}
-          onFocus={onHold && (() => onHold(true))}
-          onBlur={onHold && (() => onHold(false))}
           className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-line bg-surface-elevated py-1 pl-4 pr-1 shadow-menu"
         >
           <p className="min-w-0 flex-1 truncate text-role-body text-ink">

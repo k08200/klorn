@@ -27,7 +27,6 @@
  */
 
 import type { DueSoonItem } from "@klorn/contract";
-import { checklistOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { inMorningWindow } from "../notify/morning-window.js";
 import {
@@ -163,8 +162,6 @@ export async function maybeSendDueDigest(
   now: Date = new Date(),
 ): Promise<DueDigestOutcome> {
   if (!dueDigestOpenTo(userId)) return "off";
-  // The checklist's morning line says it instead (checklist/morning.ts).
-  if (checklistOpenTo(userId)) return "off";
   const tz = normalizeTimeZone(timeZone);
   const dedupeKey = dueDigestKey(now, tz);
   const empty = emptyChecks.get(userId);

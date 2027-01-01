@@ -1,7 +1,5 @@
 import crypto from "node:crypto";
 import { timingSafeEqualStr } from "../timing-safe-equal.js";
-import { ADVERTISED_PRO_PRICE_WEB } from "./advertised-price.js";
-import { compareProPaddlePrice } from "./paddle-price-check.js";
 
 /**
  * Paddle Billing (merchant-of-record) — the web payment provider.
@@ -11,7 +9,7 @@ import { compareProPaddlePrice } from "./paddle-price-check.js";
  * isPaddleConfigured() is false and every surface stays inert, mirroring
  * how stripe.ts behaves without STRIPE_SECRET_KEY. Required env at launch:
  *   PADDLE_API_KEY        server-side API key (Paddle → Developer tools)
- *   PADDLE_PRO_PRICE_ID   the $19.99/mo price (pri_…), without a trial on it
+ *   PADDLE_PRO_PRICE_ID   the $29.99/mo price (pri_…) with the 7-day trial
  *   PADDLE_WEBHOOK_SECRET notification endpoint secret (webhook signature)
  *   PADDLE_ENV            "sandbox" for the sandbox account; unset = live
  */
@@ -119,14 +117,6 @@ export async function paddleFetch(
   return res.json();
 }
 
-/** The price behind PADDLE_PRO_PRICE_ID is not the one the pages advertise. */
-export class CheckoutPriceMismatch extends Error {
-  constructor(problems: readonly string[]) {
-    super(`the Pro price at Paddle is not what the pages say: ${problems.join(" | ")}`);
-    this.name = "CheckoutPriceMismatch";
-  }
-}
-
 /**
  * Create a hosted-checkout transaction for the PRO subscription and return
  * the checkout URL (same contract as the Stripe path: POST /api/billing/
@@ -135,9 +125,6 @@ export class CheckoutPriceMismatch extends Error {
  * we fail loud so the founder sees the misconfiguration at test time.
  * custom_data.userId is what the webhook uses to map the subscription back
  * to the Klorn account, so it must always be set here.
- *
- * The transaction names the price it will charge. One that is not what the pages
- * say is never handed to the buyer: it throws CheckoutPriceMismatch.
  */
 export async function createPaddleCheckout(opts: {
   userId: string;
@@ -146,14 +133,7 @@ export async function createPaddleCheckout(opts: {
   const data = (await paddleFetch("/transactions", {
     items: [{ price_id: process.env.PADDLE_PRO_PRICE_ID, quantity: 1 }],
     custom_data: { userId: opts.userId },
-  })) as {
-    data?: { items?: Array<{ price?: unknown }>; checkout?: { url?: string | null } };
-  };
-  const price = compareProPaddlePrice({
-    advertised: ADVERTISED_PRO_PRICE_WEB,
-    price: data?.data?.items?.[0]?.price,
-  });
-  if (!price.ok) throw new CheckoutPriceMismatch(price.problems);
+  })) as { data?: { checkout?: { url?: string | null } } };
   const url = data?.data?.checkout?.url;
   if (!url) {
     throw new Error(

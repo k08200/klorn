@@ -6,8 +6,9 @@
  *
  * It only drafts. Nothing is sent, saved or written: the user edits the draft
  * on the compose screen and the send goes through the usual confirm sheet and
- * receipt. Pro-gated, unlike /:id/reply-draft, which every plan has, and held
- * to the same 10/min, since every call is one LLM completion.
+ * receipt. Pro-gated like /:id/reply-draft (drafting is the paid "writes your
+ * mail" value) and held to the same 10/min, since every call is one LLM
+ * completion.
  */
 
 import type { ComposeDraftResponse } from "@klorn/contract";

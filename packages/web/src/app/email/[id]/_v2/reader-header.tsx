@@ -14,7 +14,6 @@
 
 import type { EmailReaderContextResponse } from "@klorn/contract";
 import type { ReactNode } from "react";
-import { StateFace } from "../../../../components/mail-state/state-face";
 import { LaneChip } from "../../../../components/ui/lane-chip";
 import { MonogramAvatar } from "../../../../components/ui/monogram-avatar";
 import { Skeleton } from "../../../../components/ui/skeleton";
@@ -48,8 +47,6 @@ interface ReaderHeaderProps {
   lanes?: ReaderActionsProps | null;
   /** The Brief under the header already says why (MAIL_V3): the lane line does not repeat it. */
   whyInBrief?: boolean;
-  /** FOUR_STATES_ENABLED: the state card under the header says where it stands and why. */
-  states?: boolean;
   /** Unsubscribe, beside the sender, for list mail (PR5); absent otherwise. */
   unsubscribe?: ReactNode;
 }
@@ -158,11 +155,7 @@ export function ReaderHeader(props: ReaderHeaderProps) {
       </h1>
 
       <div className="flex min-w-0 items-start gap-2.5">
-        {props.states ? (
-          <StateFace name={name} emailId={email.id} />
-        ) : (
-          <MonogramAvatar name={name} emailId={email.id} size={30} className="mt-0.5" />
-        )}
+        <MonogramAvatar name={name} emailId={email.id} size={30} className="mt-0.5" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="flex min-w-0 items-center gap-2 text-role-label">
             <span className="min-w-0 truncate font-semibold text-ink">{name}</span>
@@ -198,14 +191,11 @@ export function ReaderHeader(props: ReaderHeaderProps) {
         {props.unsubscribe && <div className="shrink-0">{props.unsubscribe}</div>}
       </div>
 
-      {!props.states && (
-        <>
-          <ReaderWhy context={props.context} />
-          <LaneLine {...props} />
-        </>
-      )}
+      <ReaderWhy context={props.context} />
 
-      {!props.states && factLabels.length > 0 && (
+      <LaneLine {...props} />
+
+      {factLabels.length > 0 && (
         <ul className="flex flex-wrap gap-x-2 gap-y-1 text-role-caption text-ink-muted">
           {factLabels.map((label, index) => (
             <li key={label} className="flex items-center gap-2">

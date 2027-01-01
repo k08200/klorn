@@ -25,7 +25,6 @@ import {
   useState,
 } from "react";
 import { useT } from "../../lib/i18n";
-import { MAIL_STATES } from "../../lib/mail-state";
 import { Icon, Icons } from "../icons";
 import { Menu, type MenuSection } from "../ui/menu";
 import {
@@ -37,13 +36,10 @@ import {
   SEARCH_LANES,
   SEARCH_MAX_CHARS,
   type SearchSuggestion,
-  type StateNames,
   searchChips,
-  searchedState,
   searchSuggestions,
   setFlag,
   setOperator,
-  setSearchedState,
 } from "./search-model";
 
 export interface MailSearchBarProps {
@@ -56,8 +52,6 @@ export interface MailSearchBarProps {
   accounts: readonly string[];
   /** Hand the text to the Assistant; null hides the row. */
   onAsk: ((text: string) => void) | null;
-  /** With the four states: search by them, never by lane. */
-  stateNames?: StateNames;
   className?: string;
 }
 
@@ -93,9 +87,8 @@ export function MailSearchBar(props: MailSearchBarProps) {
   const optionId = useId();
 
   const suggestions = useMemo(
-    () =>
-      searchSuggestions(draft, { accounts: props.accounts, recent, stateNames: props.stateNames }),
-    [draft, props.accounts, recent, props.stateNames],
+    () => searchSuggestions(draft, { accounts: props.accounts, recent }),
+    [draft, props.accounts, recent],
   );
   const askText = draft.trim();
   const rows: Array<SearchSuggestion | { id: "ask"; kind: "ask" }> = [
@@ -250,7 +243,6 @@ export interface SearchChipRowProps {
   onQuery: (query: string) => void;
   accounts: ReadonlyArray<{ value: string; label: string }>;
   laneName: (lane: (typeof SEARCH_LANES)[number]) => string;
-  stateNames?: StateNames;
   /** Operators the server did not understand (`searchIgnored`). */
   ignored: readonly string[];
 }
@@ -260,8 +252,7 @@ export interface SearchChipRowProps {
  * rewrites it, so typing `has:attachment` lights the chip and pressing the
  * chip types it.
  */
-export function SearchChipRow(props: SearchChipRowProps) {
-  const { query, onQuery, accounts, laneName, stateNames, ignored } = props;
+export function SearchChipRow({ query, onQuery, accounts, laneName, ignored }: SearchChipRowProps) {
   const { t } = useT();
   const chips = searchChips(query);
   const any = t("mailV3.search.any");
@@ -285,21 +276,6 @@ export function SearchChipRow(props: SearchChipRowProps) {
       })),
     ],
   };
-  const state = stateNames ? searchedState(query, stateNames) : null;
-  const named = stateNames ? state && stateNames[state] : chips.lane && laneName(chips.lane);
-  const choices = stateNames
-    ? MAIL_STATES.map((id) => ({
-        id,
-        label: stateNames[id],
-        checked: state === id,
-        next: setSearchedState(query, stateNames[id]),
-      }))
-    : SEARCH_LANES.map((id) => ({
-        id,
-        label: laneName(id),
-        checked: chips.lane === id,
-        next: setOperator(query, "lane", id),
-      }));
   const laneSection: MenuSection = {
     id: "lane",
     items: [
@@ -307,14 +283,15 @@ export function SearchChipRow(props: SearchChipRowProps) {
         id: "any",
         label: any,
         kind: "radio",
-        checked: !named,
-        onSelect: () =>
-          onQuery(stateNames ? setSearchedState(query, null) : setOperator(query, "lane", null)),
+        checked: chips.lane === null,
+        onSelect: () => onQuery(setOperator(query, "lane", null)),
       },
-      ...choices.map(({ next, ...choice }) => ({
-        ...choice,
+      ...SEARCH_LANES.map((lane) => ({
+        id: lane,
+        label: laneName(lane),
         kind: "radio" as const,
-        onSelect: () => onQuery(next),
+        checked: chips.lane === lane,
+        onSelect: () => onQuery(setOperator(query, "lane", lane)),
       })),
     ],
   };
@@ -364,8 +341,12 @@ export function SearchChipRow(props: SearchChipRowProps) {
             {chips.account ? accountLabel : t("mailV3.search.chip.account")}
           </Menu>
         )}
-        <Menu label={t("mailV3.search.chip.lane")} sections={[laneSection]} active={Boolean(named)}>
-          {named || t("mailV3.search.chip.lane")}
+        <Menu
+          label={t("mailV3.search.chip.lane")}
+          sections={[laneSection]}
+          active={chips.lane !== null}
+        >
+          {chips.lane ? laneName(chips.lane) : t("mailV3.search.chip.lane")}
         </Menu>
         <button
           type="button"

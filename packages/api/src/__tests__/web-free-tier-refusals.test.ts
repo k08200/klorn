@@ -104,10 +104,6 @@ describe("dailyCapNotice", () => {
       messageKey: "dailyCap.free",
       upgrade: true,
     });
-    expect(dailyCapNotice("DAILY_COST_CAP_TRIAL")).toEqual({
-      messageKey: "dailyCap.trial",
-      upgrade: false,
-    });
     expect(dailyCapNotice("DAILY_COST_CAP")).toEqual({
       messageKey: "dailyCap.paid",
       upgrade: false,
@@ -173,7 +169,6 @@ describe("free-tier copy", () => {
     "proFeature.byok",
     "proFeature.drive",
     "dailyCap.free",
-    "dailyCap.trial",
     "dailyCap.paid",
     "byok.bodyFree",
     "byok.assistantModelHelpFree",

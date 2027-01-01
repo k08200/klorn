@@ -21,12 +21,13 @@
  * bottom segment instead of inline (reply-composer.tsx, PR4).
  *
  * MAIL_V3 (`v3`, redesign 2026-12 mail.md §7.3 / §12 W3): the Brief sits on
- * top of the message — summary, why this lane. A held reply is announced by
+ * top of the message — summary, why this lane, suggested replies — and a
+ * suggestion fills the reply box (never sends). A held reply is announced by
  * the undo-send toast, so the sheet's own "Sent" toast stays quiet. Absent
  * while the flag is off.
  */
 
-import type { LiveTier, MailState } from "@klorn/contract";
+import type { LiveTier } from "@klorn/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -36,10 +37,7 @@ import { MailBrief } from "../../../../components/mail/mail-brief";
 import { useViewName } from "../../../../components/mail/use-view-name";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { MailNotes } from "../../../../components/mail-notes";
-import { PreparedReply } from "../../../../components/mail-state/prepared-reply";
-import { StateCard } from "../../../../components/mail-state/state-card";
 import { SecondLook } from "../../../../components/second-look";
-import { SmartActionsRow } from "../../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
@@ -49,18 +47,14 @@ import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
 import { mailLink } from "../../../../lib/actions/ask-about";
 import { mailMenuSections } from "../../../../lib/actions/mail-menu";
 import { openAssistant } from "../../../../lib/assistant-ask";
-import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
-import { STATE_MOVED_KEY, STATE_NAME_KEY } from "../../../../lib/mail-state";
-import { isFreeUser } from "../../../../lib/pro-moments";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { pushWhy } from "../../../today/brief-model";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
 import { DONE_KEYS, type MailEntry } from "../../_v2/mail-cleanup-model";
 import { REMINDER_KEYS, REMINDER_LABEL_KEYS, type ReminderKey } from "../../_v2/reminders";
 import { UndoBar } from "../../_v2/undo-bar";
-import type { StateMove } from "../../_v2/use-state-move";
 import { UNDO_NOTICE_SECONDS, type useLaneMove } from "../../use-lane-move";
 import type { EmailDetail, UndoNotice } from "../types";
 import { REPLY_ENTRY_EVENT, takeReplyEntryRequest } from "../use-detail-triage";
@@ -109,8 +103,6 @@ export interface ReaderV2Props {
   reminderBusy: boolean;
   keyboardTriage: boolean;
   laneMove: ReturnType<typeof useLaneMove>;
-  /** FOUR_STATES_ENABLED: the matter's state in place of the lane; null while it is off. */
-  states?: { mover: StateMove; move: (state: MailState) => void } | null;
   undo: { notice: UndoNotice | null; onUndo: () => void; onDismiss: () => void };
   onOpen: (emailId: string) => void;
   onReply: () => void;
@@ -118,7 +110,7 @@ export interface ReaderV2Props {
   onReplyAll: (() => void) | null;
   /** Opens Forward; null when this mail cannot be forwarded. */
   onForward: (() => void) | null;
-  /** "Draft reply": Klorn's draft goes into the reply box. */
+  /** Ask Klorn for a reply draft (the reply box's own Draft action). */
   onDraft: () => void;
   drafting: boolean;
   /** Bumped by each sent reply; the phone sheet / folded dock closes on it. */
@@ -153,7 +145,7 @@ interface TopBarProps extends ReaderV2Props {
   actions: ReaderActionsProps | null;
 }
 
-function TopBar({ reader, keyboardTriage, onOpen, actions, v3, states }: TopBarProps) {
+function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
   const { t } = useT();
   const viewName = useViewName();
   const { view, context } = reader;
@@ -191,7 +183,7 @@ function TopBar({ reader, keyboardTriage, onOpen, actions, v3, states }: TopBarP
           {t("nav.mail")}
           <span className="text-ink-muted">
             {" · "}
-            {states ? t(STATE_NAME_KEY[view.state ?? "mine"]) : viewName(view, Boolean(v3))}
+            {viewName(view, Boolean(v3))}
           </span>
         </span>
       </Link>
@@ -266,7 +258,7 @@ function ReaderSkeleton() {
 }
 
 /** The single undo notice: a lane move first, then an archive / delete handed over. */
-function Notices({ laneMove, states, undo, busy, keyboardTriage }: ReaderV2Props) {
+function Notices({ laneMove, undo, busy, keyboardTriage }: ReaderV2Props) {
   const { t } = useT();
   const undoLabel = t(keyboardTriage ? "undo.action" : "mailV2.undo");
   const { notice, onDismiss } = undo;
@@ -280,21 +272,6 @@ function Notices({ laneMove, states, undo, busy, keyboardTriage }: ReaderV2Props
     return () => clearTimeout(timer);
   }, [noticeId]);
 
-  const moved = states?.mover;
-  if (moved?.notice) {
-    return (
-      <UndoBar
-        raised
-        title={t(moved.notice.kept ? "state.review.kept" : STATE_MOVED_KEY[moved.notice.state])}
-        detail={moved.notice.subject ?? undefined}
-        undoLabel={t("state.undo")}
-        busy={moved.busy}
-        onUndo={() => void moved.undo()}
-        onDismiss={moved.dismiss}
-        onHold={moved.hold}
-      />
-    );
-  }
   if (laneMove.notice) {
     return (
       <UndoBar
@@ -330,17 +307,13 @@ function Notices({ laneMove, states, undo, busy, keyboardTriage }: ReaderV2Props
 
 export function ReaderV2(props: ReaderV2Props) {
   const { emailId, email, reader, slots, laneMove } = props;
-  const { user } = useAuth();
   const { t, locale } = useT();
   const timeZone = useDisplayTimeZone();
   // While the next mail loads, `email` is still the previous one: never dress
   // it in the new mail's lane and neighbours.
   const current = email && (email.id === emailId || email.gmailId === emailId) ? email : null;
   const tier = reader.context?.tier ?? null;
-  const states = props.states ?? null;
-  const matter = states ? (reader.context?.mailState ?? null) : null;
-  const dueLine =
-    props.v3?.due && !states ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;
+  const dueLine = props.v3?.due ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;
   const briefWhy = props.v3 && reader.context ? pushWhy(reader.context) : null;
   const senderLabel = useSenderLabelCorrection(emailId, reader);
   const composerMode = useComposerMode();
@@ -379,10 +352,6 @@ export function ReaderV2(props: ReaderV2Props) {
       laneMove.move({ id: current.id, subject: current.subject || null, tier }, lane);
     }
   };
-  const draft = () => {
-    if (composing) setReplyOpen(true);
-    props.onDraft();
-  };
   const actions = current && {
     email: current,
     tier,
@@ -392,6 +361,12 @@ export function ReaderV2(props: ReaderV2Props) {
     accountNeedsReconnect: reader.account?.needsReconnect === true,
     keyboardTriage: props.keyboardTriage,
     onReply: composing ? () => setReplyOpen(true) : props.onReply,
+    onDraft: composing
+      ? () => {
+          setReplyOpen(true);
+          props.onDraft();
+        }
+      : props.onDraft,
     onReplyAll: props.onReplyAll
       ? () => {
           if (composing) setReplyOpen(true);
@@ -399,6 +374,7 @@ export function ReaderV2(props: ReaderV2Props) {
         }
       : undefined,
     onForward: props.onForward ?? undefined,
+    drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
     mailEntries: props.mailEntries,
@@ -409,19 +385,11 @@ export function ReaderV2(props: ReaderV2Props) {
     unsubscribeInHeader: props.unsubscribeInHeader,
     onRemind: props.onRemind,
     onMoveLane: moveLane,
-    states: states ? { current: matter?.state ?? null, move: states.move } : undefined,
-  };
-  // The answers to choose from are Pro; without them everybody has "Draft reply".
-  const answerable = actions !== null && !actions.isDemo && current?.canReply !== false;
-  const prepared = matter?.state === "mine" && answerable && !isFreeUser(user);
-  const writeReply = (text: string) => {
-    props.v3?.onUseReply(text);
-    if (composing) setReplyOpen(true);
   };
 
   return (
     <div
-      className={`flex w-full ${states ? "ms-open" : "max-w-[calc(1120px+4rem)]"} flex-col px-4 pb-28 md:px-8 md:pb-10`}
+      className="flex w-full max-w-[calc(1120px+4rem)] flex-col px-4 pb-28 md:px-8 md:pb-10"
       style={docked ? { paddingBottom: DOCKED_READER_PADDING } : undefined}
     >
       <TopBar {...props} actions={actions || null} />
@@ -457,7 +425,7 @@ export function ReaderV2(props: ReaderV2Props) {
       {current && actions && (
         <article className="flex flex-col gap-5 pt-2">
           <ReaderMenu
-            enabled={Boolean(props.v3) && !states}
+            enabled={Boolean(props.v3)}
             mail={{ id: current.id, tier, isRead: current.isRead !== false }}
             readOnly={actions.isDemo}
             busy={actions.busy !== null}
@@ -471,7 +439,6 @@ export function ReaderV2(props: ReaderV2Props) {
             onAskAbout={props.v3?.onAskAbout ?? null}
           >
             <ReaderHeader
-              states={states !== null}
               lanes={actions}
               email={current}
               context={reader.context}
@@ -504,24 +471,6 @@ export function ReaderV2(props: ReaderV2Props) {
             />
           </ReaderMenu>
           <ReaderActionsRow {...actions} />
-          {states && reader.pending && <Skeleton variant="block" height="h-28" />}
-          {states && matter && (
-            <StateCard
-              info={matter}
-              clock={{ now: new Date(), timeZone }}
-              blockedReason={actions.isDemo ? t("keys.reason.demo") : null}
-              onMove={states.move}
-              onNotThis={() => void states.mover.notThis(current.id)}
-            />
-          )}
-          {prepared && <PreparedReply key={current.id} emailId={current.id} onUse={writeReply} />}
-          <SmartActionsRow
-            emailId={current.id}
-            onDraft={prepared ? undefined : draft}
-            calendarOnly={prepared}
-            drafting={props.drafting}
-            disabled={actions.isDemo}
-          />
           {dueLine && (
             <ReaderDueLine
               line={dueLine}
@@ -543,21 +492,26 @@ export function ReaderV2(props: ReaderV2Props) {
             }
           />
           <MailNotes emailId={current.id} />
-          {props.v3 && !states && (
-            <MailBrief summary={current.summary} why={briefWhy} lane={tier} />
+          {props.v3 && (
+            <MailBrief
+              emailId={current.id}
+              summary={current.summary}
+              why={briefWhy}
+              lane={tier}
+              needsReply={current.needsReply === true}
+              isDemo={actions.isDemo}
+              onUseReply={(text) => {
+                props.v3?.onUseReply(text);
+                if (composing) setReplyOpen(true);
+              }}
+            />
           )}
 
           {/* Columns by the reader's own width (the split view makes it narrower
               than the viewport). Only this grid is a container: containment on
               an ancestor of the fixed bottom bar / undo bar would pin them to it. */}
           <div className="@container">
-            <div
-              className={`grid gap-6 border-t border-line-soft pt-5 ${
-                states
-                  ? ""
-                  : "@min-[880px]:grid-cols-[minmax(0,1fr)_20rem] @min-[880px]:items-start"
-              }`}
-            >
+            <div className="grid gap-6 border-t border-line-soft pt-5 @min-[880px]:grid-cols-[minmax(0,1fr)_20rem] @min-[880px]:items-start">
               <div className="flex min-w-0 flex-col gap-5 *:m-0">
                 {current.renderHtml ? (
                   <section aria-label={t("emailDetail.messageTitle")}>

@@ -575,7 +575,6 @@ It reports:
   - In ranking, "held" means `heldAt` is set, the lane is still QUEUE, and no human or agent lane is on the item. A manual override or an agent `set_tier` leaves `heldAt` in place, so readers must check all three.
   - Widening risk-only PUSH trust beyond VIP. Now that `SentMessage.origin` exists (#1591), "the user wrote to them" can become a signal: user-origin sends only, once legacy null rows have aged out or been classified. This would be a new `policyVersion`, decided on replay data.
   - Calendar conflict title and time. `event.conflict` stays null until P2 reads the calendar.
-  - Checklist rings (`CHECKLIST_ENABLED`, `pim/checklist/ring.ts`) are reminders the user set, so they ask for the interrupt bucket too and spend no interrupt budget. The checklist's morning line is ambient. A ring refused by the rate limit is kept and tried again while it is under an hour old.
   - "Always interrupt for payment/security past the budget". This is a design proposal and a founder decision, OFF until decided. The params `{risk, overBudget: true}` are reserved for it.
   - The Important / Not important feedback endpoint. It belongs to P0 outcome stamping.
 - Clients that re-sort lists themselves must adopt the server order behind the same flag: mobile Today and Cover sort by priority, Mac Inbox mode sorts by time, and mobile groups by day.

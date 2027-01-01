@@ -8,15 +8,9 @@
  * reason while the mail has no lane yet.
  */
 
-import type { LiveTier, MailState } from "@klorn/contract";
-import {
-  type HotkeyHandler,
-  LANE_HOTKEY_ORDER,
-  laneHotkeyId,
-  stateHotkeyId,
-} from "../../../../lib/hotkeys";
+import type { LiveTier } from "@klorn/contract";
+import { type HotkeyHandler, LANE_HOTKEY_ORDER, laneHotkeyId } from "../../../../lib/hotkeys";
 import { useT } from "../../../../lib/i18n";
-import { MAIL_STATES } from "../../../../lib/mail-state";
 import { useHotkeys } from "../../../../lib/use-hotkeys";
 import type { useLaneMove } from "../../use-lane-move";
 import { focusReplyEntry } from "../use-detail-triage";
@@ -36,8 +30,6 @@ interface UseReaderTriageOptions {
   /** Opens Forward; null when this mail cannot be forwarded (the key is then not mounted). */
   forward: (() => void) | null;
   laneMove: ReturnType<typeof useLaneMove>;
-  /** FOUR_STATES_ENABLED: 1–4 move the mail to a state, and no key to a lane is mounted. */
-  states?: { undo: (() => void) | null; move: (state: MailState) => void };
   /** The reader's own undo (after archive / delete), when its notice is up. */
   undoLastAction: (() => void) | null;
   /**
@@ -68,14 +60,6 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
     ]),
   );
 
-  const { states } = options;
-  const stateHandlers = Object.fromEntries(
-    (states ? MAIL_STATES : []).map((state): [string, HotkeyHandler] => [
-      stateHotkeyId(state),
-      { run: () => states?.move(state), disabledReason: () => options.blockedReason },
-    ]),
-  );
-
   const mounted = active && email !== null;
   const { later, toggleRead, askAbout } = options.extra ?? {};
   const blocked = () => options.blockedReason;
@@ -98,16 +82,13 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
       "mail.reply": { run: focusReplyEntry },
       "mail.undo": {
         run: () => {
-          if (options.states?.undo) options.states.undo();
-          else if (laneMove.notice) void laneMove.undo();
+          if (laneMove.notice) void laneMove.undo();
           else options.undoLastAction?.();
         },
         disabledReason: () =>
-          options.states?.undo || laneMove.notice || options.undoLastAction
-            ? null
-            : t("keys.reason.nothingToUndo"),
+          laneMove.notice || options.undoLastAction ? null : t("keys.reason.nothingToUndo"),
       },
-      ...(states ? stateHandlers : laneHandlers),
+      ...laneHandlers,
       ...extraHandlers,
     },
     mounted,

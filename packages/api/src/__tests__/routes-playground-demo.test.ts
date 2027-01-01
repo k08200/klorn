@@ -43,7 +43,6 @@ vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: SERVER_JUDGE_MODEL }));
 const queryRaw = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
 vi.mock("../db.js", () => ({ prisma: { $executeRaw: async () => 1, $queryRaw: queryRaw } }));
 vi.mock("../config.js", () => ({
-  fourStatesForAll: () => false,
   get PLAYGROUND_NO_KEY_DEMO_ENABLED() {
     return configState.demoEnabled;
   },

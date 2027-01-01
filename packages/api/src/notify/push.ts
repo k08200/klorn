@@ -19,7 +19,6 @@ import * as webPush from "web-push";
 import { recordEvent } from "../analytics.js";
 import { pushZombieEvictionEnabled } from "../config.js";
 import { prisma } from "../db.js";
-import { ringActions } from "../pim/checklist/copy.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
 import {
@@ -50,7 +49,6 @@ import { mintPushLaterToken } from "./push-later-token.js";
 import { isAllowedPushOrigin } from "./push-origin-allowlist.js";
 import { presentationForChannels } from "./push-presentation.js";
 import { recordPushAttempt } from "./push-rate-limit.js";
-import { mintPushTaskToken } from "./push-task-token.js";
 import { evaluateZombieSubscription } from "./push-zombie.js";
 import { ssrfSafeHttpsAgent } from "./ssrf-safe-agent.js";
 import { sendTelegramForPush } from "./telegram-notify.js";
@@ -225,10 +223,6 @@ export async function sendPushNotification(
     // chose to be reminded of, so the inbound-mail noise heuristic must not
     // veto it. Every other gate still applies. Never sent to a channel.
     userSet?: boolean;
-    // The one checklist item this rings for (pim/checklist/ring.ts): web push gets
-    // Done, In 1 hour and Tomorrow. The native channels open the item: their
-    // buttons are fixed in the app builds.
-    taskId?: string;
     // NT0 structured fields (contract NotificationPresentation), carried flat
     // by web push, APNs and FCM as push-presentation.ts allows for this user.
     // Never sent to Telegram.
@@ -250,7 +244,6 @@ export async function sendPushNotification(
     lane,
     language,
     userSet,
-    taskId,
     presentation,
     policyText,
     ...channelPayload
@@ -267,7 +260,6 @@ export async function sendPushNotification(
     ...channelPayload,
     ...(bellNotificationId ? { bellNotificationId } : {}),
     ...webMailActionFields(userId, emailId, lane, language, shown.web?.codeExpiresAt !== undefined),
-    ...webTaskActionFields(userId, taskId, language),
     ...(shown.web ?? {}),
   };
   // First line of defense: drop housekeeping + noise pushes BEFORE any
@@ -304,9 +296,7 @@ export async function sendPushNotification(
   // Telegram-only self-host without VAPID keys still gets interrupts.)
   // PUSH mail held by quiet hours rings once after they end, read back from
   // that bell row (quiet-hours-summary.ts).
-  const gate = userSet
-    ? await evaluateNotificationGate(userId, category, new Date(), { userSet })
-    : await evaluateNotificationGate(userId, category);
+  const gate = await evaluateNotificationGate(userId, category);
   if (!gate.allowed) {
     console.log(`[PUSH] Suppressed (${gate.reason}) for ${userId} (${category})`);
     await recordSkipped(userId, payload.title, category, gate.reason);
@@ -491,8 +481,7 @@ async function deliverToSubscription(
     notificationId?: string;
     attentionItemId?: string;
     bellNotificationId?: string;
-  } & WebMailActionFields &
-    WebTaskActionFields,
+  } & WebMailActionFields,
   category: NotifCategory,
 ): Promise<{ attempted: boolean; delivered: boolean; deliveryId: string | null }> {
   if (!isSafePushEndpoint(sub.endpoint)) {
@@ -727,30 +716,9 @@ function pushReceiptUrl(deliveryId: string): string | null {
   return `${PUSH_RECEIPT_BASE_URL.replace(/\/+$/, "")}/api/notifications/push/receipts/${deliveryId}`;
 }
 
-function actionUrl(name: "later" | "task"): string | null {
+function laterUrl(): string | null {
   if (!PUSH_RECEIPT_BASE_URL) return null;
-  return `${PUSH_RECEIPT_BASE_URL.replace(/\/+$/, "")}/api/notifications/push/${name}`;
-}
-
-interface WebTaskActionFields {
-  taskActions?: { action: string; title: string }[];
-  taskUrl?: string;
-  taskToken?: string;
-}
-
-/** The checklist's buttons. A worker from before them ignores the fields and only opens the item. */
-function webTaskActionFields(
-  userId: string,
-  taskId: string | undefined,
-  language: string | undefined,
-): WebTaskActionFields {
-  const url = taskId ? actionUrl("task") : null;
-  if (!taskId || !url) return {};
-  return {
-    taskActions: ringActions(language),
-    taskUrl: url,
-    taskToken: mintPushTaskToken(userId, taskId),
-  };
+  return `${PUSH_RECEIPT_BASE_URL.replace(/\/+$/, "")}/api/notifications/push/later`;
 }
 
 interface WebMailActionFields {
@@ -779,7 +747,7 @@ function webMailActionFields(
   hasCode: boolean,
 ): WebMailActionFields {
   if (!emailId || !lane) return {};
-  const url = actionUrl("later");
+  const url = laterUrl();
   const actions = mailPushWebActions(lane, language ?? "en", hasCode).filter(
     (a) => a.action !== "later" || url !== null,
   );

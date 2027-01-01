@@ -142,10 +142,6 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
     kind: "own-token",
     why: "Authenticated by the signed push-later token in the body.",
   },
-  "POST /api/notifications/push/task": {
-    kind: "own-token",
-    why: "Authenticated by the signed push-task token in the body.",
-  },
   "POST /api/notifications/push/rotate": {
     kind: "own-token",
     why: "pushsubscriptionchange has no session; the old high-entropy endpoint URL is the credential.",

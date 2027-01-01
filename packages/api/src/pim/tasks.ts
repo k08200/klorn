@@ -110,8 +110,6 @@ export async function createTask(
   description?: string,
   priority?: string,
   dueDate?: string,
-  /** The mail it was read from, so the checklist links back to it. */
-  source?: { emailId: string; threadId: string | null; linkedInboxAccountId: string | null },
 ): Promise<CreateTaskResult> {
   const recentOpen = await prisma.task.findMany({
     where: {
@@ -151,13 +149,6 @@ export async function createTask(
       description: description || null,
       priority: (priority?.toUpperCase() as "LOW" | "MEDIUM" | "HIGH" | "URGENT") || "MEDIUM",
       dueDate: dueDate ? new Date(dueDate) : null,
-      ...(source
-        ? {
-            sourceEmailId: source.emailId,
-            sourceThreadId: source.threadId,
-            sourceAccountId: source.linkedInboxAccountId,
-          }
-        : {}),
     },
   });
   await upsertAttentionForTask(task);

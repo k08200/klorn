@@ -16,7 +16,6 @@ import { useT } from "../lib/i18n";
 import { modalStack } from "../lib/modal-stack";
 import { isApplePlatform, modKeyLabel } from "../lib/platform";
 import { shellV3On } from "../lib/shell-v3";
-import { stateWordsOn } from "../lib/state-words";
 import { useHotkeys, useKeyboardTriage } from "../lib/use-hotkeys";
 import { ShortcutSheet } from "./shortcut-sheet";
 import { useToast } from "./toast";
@@ -103,12 +102,7 @@ export default function KeyboardShortcuts() {
         else if (!e.ctrlKey && !e.metaKey && e.key !== "Tab") e.preventDefault();
         return;
       }
-      const ctx = {
-        triage,
-        scopes: hotkeyRegistry.activeScopes(),
-        unifiedHome,
-        states: stateWordsOn(),
-      };
+      const ctx = { triage, scopes: hotkeyRegistry.activeScopes(), unifiedHome };
       const match = matcher.feed(e, describeTarget(target), (def) => def.enabled(ctx), Date.now());
       if (match.kind === "pending") {
         e.preventDefault();

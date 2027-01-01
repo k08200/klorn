@@ -889,7 +889,7 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
   // second Paddle subscription: a double charge, and the webhook overwrites
   // paddleSubscriptionId so the first one becomes an orphan nobody can cancel
   // in-app. The route refuses before any provider call.
-  async function checkoutAs(user: Record<string, unknown>, priceCents: unknown = 1999) {
+  async function checkoutAs(user: Record<string, unknown>) {
     const { prisma } = await import("../db.js");
     const { isPaddleConfigured, createPaddleCheckout } = await import("../billing/paddle.js");
     (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -902,7 +902,7 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
       method: "POST",
       url: "/api/billing/checkout",
       headers: auth(),
-      payload: { plan: "PRO", priceCents },
+      payload: { plan: "PRO" },
     });
     await app.close();
     (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(false);
@@ -940,32 +940,8 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
       subscriptionStatus: null,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ url: "https://buy.paddle.com/txn_1", priceCents: 1999 });
+    expect(res.json().url).toBe("https://buy.paddle.com/txn_1");
     expect(createPaddleCheckout).toHaveBeenCalledTimes(1);
-  });
-
-  it("asks a page with another price, or none, to come back later and calls no provider", async () => {
-    for (const quoted of [2999, undefined, null, "1999"]) {
-      const { res, createPaddleCheckout } = await checkoutAs(
-        { plan: "FREE", paddleSubscriptionId: null, subscriptionStatus: null },
-        quoted === undefined ? null : quoted,
-      );
-      expect(res.statusCode).toBe(503);
-      expect(res.json().code).toBe("CHECKOUT_NOT_READY");
-      expect(createPaddleCheckout).not.toHaveBeenCalled();
-    }
-  });
-
-  it("answers the same when Paddle refuses the price", async () => {
-    const paddle = await import("../billing/paddle.js");
-    vi.mocked(paddle.createPaddleCheckout).mockRejectedValueOnce(new Error("archived"));
-    const { res } = await checkoutAs({
-      plan: "FREE",
-      paddleSubscriptionId: null,
-      subscriptionStatus: null,
-    });
-    expect(res.statusCode).toBe(503);
-    expect(res.json().code).toBe("CHECKOUT_NOT_READY");
   });
 
   it("allows a checkout when the last subscription is canceled", async () => {

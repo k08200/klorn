@@ -323,7 +323,6 @@ export function writeErrorKey(err: unknown): string {
   if (message.includes("INVITE_PAYLOAD_MISMATCH")) return "calendar.v2.error.inviteMismatch";
   if (/CALENDAR_NOT_CONNECTED|PROVIDER_AUTH_FAILED/.test(message))
     return "calendar.v2.error.notConnected";
-  if (message.includes("ENTITLEMENT_REQUIRED")) return "proFeature.guests";
   if (status === 403) return "calendar.v2.error.forbidden";
   if (status === 404) return "calendar.v2.error.notFound";
   if (status === 409) return "calendar.v2.error.conflict";

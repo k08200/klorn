@@ -8,7 +8,7 @@ import {
   markNotificationRead,
 } from "../background.js";
 import { verifyTierOverrideToken } from "../billing/tier-override-token.js";
-import { CODE_ENTER_FLAGS, checklistOpenTo, codeEnterLive, codeEnterOpenTo } from "../config.js";
+import { CODE_ENTER_FLAGS, codeEnterLive, codeEnterOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import type { Tier } from "../judge/tiers.js";
@@ -37,9 +37,7 @@ import { sendDevicePush } from "../notify/push-device.js";
 import { remindLaterFromPush } from "../notify/push-later.js";
 import { verifyPushLaterToken } from "../notify/push-later-token.js";
 import { isAllowedPushOrigin } from "../notify/push-origin-allowlist.js";
-import { isPushTaskAction, verifyPushTaskToken } from "../notify/push-task-token.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
-import { changeItem, remindLater } from "../pim/checklist/items.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
@@ -179,36 +177,6 @@ export async function notificationRoutes(app: FastifyInstance) {
     },
   );
 
-  // POST /api/notifications/push/task — public, capability-authenticated Done / In 1
-  // hour / Tomorrow from a checklist notification. The signed token names exactly one
-  // (user, item). A finished or deleted item, or one with a new time, is left alone.
-  app.post(
-    "/push/task",
-    { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
-    async (request, reply) => {
-      const { token, action } = (request.body || {}) as { token?: unknown; action?: unknown };
-      if (typeof token !== "string" || !token || !isPushTaskAction(action)) {
-        return reply.code(400).send({ error: "Invalid request" });
-      }
-      const grant = verifyPushTaskToken(token);
-      if (!grant) return reply.code(401).send({ error: "Invalid or expired token" });
-      const { userId, taskId } = grant;
-      const item = !checklistOpenTo(userId)
-        ? null
-        : action === "task-done"
-          ? await changeItem(userId, taskId, { state: "done" })
-          : await remindLater(
-              userId,
-              taskId,
-              action === "task-hour" ? "hour" : "tomorrow",
-              new Date(),
-              true,
-            );
-      if (!item) return reply.code(404).send({ error: "Not found" });
-      return reply.code(200).send({ ok: true });
-    },
-  );
-
   app.addHook("preHandler", async (request, reply) => {
     const path = request.url.split("?")[0] ?? "";
     if (
@@ -222,9 +190,6 @@ export async function notificationRoutes(app: FastifyInstance) {
       // body is the credential, as for the tier override.
       path === "/push/later" ||
       path === "/api/notifications/push/later" ||
-      // A checklist notification's buttons: the signed push-task token, likewise.
-      path === "/push/task" ||
-      path === "/api/notifications/push/task" ||
       // The SW's pushsubscriptionchange handler has no auth token; the
       // rotate route authenticates by matching the OLD endpoint (a
       // high-entropy capability URL) against an existing row instead.

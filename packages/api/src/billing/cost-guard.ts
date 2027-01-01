@@ -20,14 +20,12 @@ import {
   GLOBAL_DAILY_COST_CAP_CENTS,
   JUDGE_BUDGET_RESERVE_CENTS,
   PAYWALL_ENABLED,
-  TRIAL_DAILY_COST_CAP_CENTS,
   teamsOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { notifyCostCapTrip } from "./cost-trip-alert.js";
 import { globalDailyCapCents } from "./global-cost-ceiling.js";
-import { runningTrialEnd } from "./pro-trial.js";
 import { isEntitled } from "./stripe.js";
 import { teamPoolCapCents } from "./team-cost-pool.js";
 
@@ -42,8 +40,6 @@ export interface CostGateResult {
    * the gate blocks. Never true on the fail-open path (full cap applies there).
    */
   freeCapApplied?: boolean;
-  /** True when the cap in force is that of the trial of Pro (billing/pro-trial.ts). */
-  trialCapApplied?: boolean;
   reason?: string;
 }
 
@@ -54,7 +50,6 @@ function utcDayKey(now: Date = new Date()): string {
 interface ResolvedCap {
   capCents: number;
   freeCapApplied: boolean;
-  trialCapApplied?: boolean;
 }
 
 /**
@@ -81,12 +76,7 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
   }
   if (pool === null) return own;
   // A seat holder is entitled: the upgrade nudge never applies to them.
-  const capCents = Math.max(own.capCents, pool);
-  return {
-    capCents,
-    freeCapApplied: false,
-    ...(own.trialCapApplied && capCents === own.capCents ? { trialCapApplied: true } : {}),
-  };
+  return { capCents: Math.max(own.capCents, pool), freeCapApplied: false };
 }
 
 // The free tier's daily limit: when the paywall is on, a non-entitled (free)
@@ -99,18 +89,11 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { plan: true, role: true, proTrialEndsAt: true },
+      select: { plan: true, role: true },
     });
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
     if (user && !isEntitled(user.plan, user.role ?? undefined)) {
-      if (runningTrialEnd({ ...user, id: userId })) {
-        return {
-          capCents: TRIAL_DAILY_COST_CAP_CENTS,
-          freeCapApplied: false,
-          trialCapApplied: true,
-        };
-      }
       return { capCents: FREE_DAILY_COST_CAP_CENTS, freeCapApplied: true };
     }
   } catch (err) {
@@ -188,7 +171,7 @@ export async function checkCostGate(
   userId: string,
   options: { reserved?: boolean } = {},
 ): Promise<CostGateResult> {
-  const { capCents: fullCap, freeCapApplied, trialCapApplied } = await resolveCapCents(userId);
+  const { capCents: fullCap, freeCapApplied } = await resolveCapCents(userId);
   // Ordinary calls stop early so the judge always has somewhere to spend.
   const cap = effectiveCap(fullCap, options.reserved);
   if (cap <= 0) {
@@ -223,7 +206,6 @@ export async function checkCostGate(
       usedCents: used,
       capCents: cap,
       freeCapApplied,
-      ...(trialCapApplied ? { trialCapApplied } : {}),
       reason: `Daily cap reached (${used}¢/${cap}¢)`,
     };
   }
@@ -233,7 +215,6 @@ export async function checkCostGate(
     usedCents: used,
     capCents: cap,
     freeCapApplied,
-    ...(trialCapApplied ? { trialCapApplied } : {}),
   };
 }
 

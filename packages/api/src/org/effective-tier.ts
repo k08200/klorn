@@ -6,8 +6,7 @@
  * leaving an organization or a lapsed team subscription needs no clean-up.
  *
  * effectivePlan is the single resolver for "what plan does this user get": the
- * higher of their own plan, a running trial of Pro (billing/pro-trial.ts) and a
- * TEAM seat. Every plan gate reads it (a static
+ * higher of their own plan and a TEAM seat. Every plan gate reads it (a static
  * guard, effective-tier-wiring-guard.test.ts, keeps it that way);
  * effectivePlans is its batch form for the schedulers and effectiveTier its
  * normalized form for /me and the entitlement preHandlers. Premium seats ship
@@ -20,7 +19,6 @@
  * uncached resolvers here, so an owner's change shows there at once.
  */
 
-import { onTrialAmong, planWithTrial } from "../billing/pro-trial.js";
 import { teamsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -138,14 +136,11 @@ export function seatCannotRaise(plan: string): boolean {
  * Byte-identical while TEAMS_ENABLED is closed to the user: the own plan value
  * comes back untouched (not normalized) and nothing is queried, so every gate
  * answers exactly what it answered before seats existed. Personal Pro plus a
- * seat resolves to TEAM, the higher of the two (TIERS order). A Free account in
- * its trial of Pro resolves to PRO; nothing is queried while PRO_TRIAL_ENABLED is
- * closed to the user.
+ * seat resolves to TEAM, the higher of the two (TIERS order).
  */
 export async function effectivePlan(user: { id: string; plan: string }): Promise<string> {
-  if (seatCannotRaise(user.plan)) return user.plan;
-  if (teamsOpenTo(user.id) && (await holdsTeamSeat(user.id))) return "TEAM";
-  return planWithTrial(user);
+  if (!teamsOpenTo(user.id) || seatCannotRaise(user.plan)) return user.plan;
+  return (await holdsTeamSeat(user.id)) ? "TEAM" : user.plan;
 }
 
 interface MembershipWithOrg {
@@ -174,15 +169,14 @@ async function seatedAcross(mine: readonly MembershipWithOrg[]): Promise<Set<str
 
 /**
  * effectivePlan for many users (schedulers, pattern learning): user id → plan.
- * No query while TEAMS_ENABLED and PRO_TRIAL_ENABLED are closed to every user;
- * otherwise at most three however many users there are (the running trials, the
- * memberships, then the rosters of the organizations still billing seats).
+ * No query while TEAMS_ENABLED is closed to every user; otherwise two queries
+ * however many users there are (their memberships, then the rosters of the
+ * organizations still billing seats).
  */
 export async function effectivePlans(
   users: readonly { id: string; plan: string }[],
 ): Promise<Map<string, string>> {
   const plans = new Map(users.map((user) => [user.id, user.plan]));
-  for (const id of await onTrialAmong(users)) plans.set(id, "PRO");
   const candidates = users.filter((u) => teamsOpenTo(u.id) && !seatCannotRaise(u.plan));
   if (candidates.length === 0) return plans;
   const memberships = await prisma.orgMembership.findMany({

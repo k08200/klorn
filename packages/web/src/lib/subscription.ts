@@ -46,7 +46,7 @@ export function isPaidPlan(plan: string | undefined): boolean {
  *   account to FREE, so `plan` alone would wrongly say "Start trial".
  * - `manage`: a live (active / trialing) or paused subscription, or a paid plan
  *   billed somewhere else (app store, comp, Enterprise agreement).
- * - `startTrial` (the "Get Pro" button): no subscription, or the last one is canceled.
+ * - `startTrial`: no subscription, or the last one is canceled.
  *
  * The API refuses a second checkout for the same statuses (409
  * ALREADY_SUBSCRIBED, api routes/billing.ts), so this and the server agree.
@@ -69,7 +69,7 @@ export function planAction(
 export const PLAN_ACTION_LABEL_KEYS: Record<PlanAction, string> = {
   manage: "billing.manageSubscription",
   updatePayment: "billing.updatePaymentMethod",
-  startTrial: "billing.getPro",
+  startTrial: "billing.startTrial",
 };
 
 /** A cancellation is pending when the provider gave us an end date. */

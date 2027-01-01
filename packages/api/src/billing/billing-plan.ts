@@ -21,8 +21,6 @@ export interface BillingPlanFields {
   plan: string;
   role: string | null;
   subscriptionStatus: string | null;
-  /** The trial of Pro without a card runs (pro-trial.ts). */
-  onTrial?: boolean;
 }
 
 /** Pure: the report label for a user's billing fields. Unknown plans read as FREE. */
@@ -30,7 +28,7 @@ export function billingPlanOf(user: BillingPlanFields): BillingPlan {
   if (user.role === "ADMIN") return "ADMIN";
   if (user.plan === "PRO") return user.subscriptionStatus === "trialing" ? "PRO_TRIAL" : "PRO";
   if (user.plan === "TEAM" || user.plan === "ENTERPRISE") return user.plan;
-  return user.onTrial ? "PRO_TRIAL" : "FREE";
+  return "FREE";
 }
 
 /** A plan change shows in new rows within this long. */
@@ -59,10 +57,9 @@ export async function billingPlanForUser(
   // import would run Prisma's .env autoload before the providers initialize
   // (the reason cents.ts exists).
   const { prisma } = await import("../db.js");
-  const { runningTrialEnd } = await import("./pro-trial.js");
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { plan: true, role: true, subscriptionStatus: true, proTrialEndsAt: true },
+    select: { plan: true, role: true, subscriptionStatus: true },
   });
   if (!user) return null;
   const plan = billingPlanOf({
@@ -70,7 +67,6 @@ export async function billingPlanForUser(
     plan: String(user.plan),
     role: user.role ? String(user.role) : null,
     subscriptionStatus: user.subscriptionStatus,
-    onTrial: runningTrialEnd({ ...user, id: userId }, new Date(now)) !== null,
   });
   cache.delete(userId);
   if (cache.size >= CACHE_MAX_ENTRIES) {

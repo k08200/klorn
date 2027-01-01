@@ -90,9 +90,6 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // /me user.canSendOwnMail): a Free user sends mail they wrote themselves,
       // within a daily limit. Needs the paywall on to mean anything.
       FREE_OWN_SEND_ENABLED: cohortCapableFlag(env, "FREE_OWN_SEND_ENABLED"),
-      // Read per call by config.ts proTrialOpenTo() (billing/pro-trial.ts): Pro once
-      // for PRO_TRIAL_DAYS days, without a card. Needs the paywall on.
-      PRO_TRIAL_ENABLED: cohortCapableFlag(env, "PRO_TRIAL_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
@@ -192,9 +189,6 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // couponKeepOpenTo / couponKeepReach (mail/kept-coupons.ts, /me
       // user.couponKeep). True for "true" or "cohort".
       COUPON_KEEP_ENABLED: cohortCapableFlag(env, "COUPON_KEEP_ENABLED"),
-      // Read per request and per scheduler tick by config.ts checklistOpenTo /
-      // checklistReach (pim/checklist/, /me user.checklist). True for "true" or "cohort".
-      CHECKLIST_ENABLED: cohortCapableFlag(env, "CHECKLIST_ENABLED"),
       // Read per request by config.ts codeTidyOfferOpenTo (mail/mail-notes.ts); also
       // needs MAIL_AUTO_TIDY_ENABLED. True for "true" or "cohort".
       CODE_TIDY_OFFER_ENABLED: cohortCapableFlag(env, "CODE_TIDY_OFFER_ENABLED"),
@@ -239,9 +233,6 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts homeQueueMineOpenTo (only on top of
       // PEOPLE_HOME; routes/today-needs-you.ts). True for "true" or "cohort".
       HOME_QUEUE_MINE_ENABLED: cohortCapableFlag(env, "HOME_QUEUE_MINE_ENABLED"),
-      // Read per new mail and per request by config.ts fourStatesOpenTo (mail-state/,
-      // /me user.fourStates); paid calls. True for "true" or "cohort".
-      FOUR_STATES_ENABLED: cohortCapableFlag(env, "FOUR_STATES_ENABLED"),
       // Read per opened mail by config.ts mailSecondLookOpenTo
       // (mail/second-look-read.ts). True for "true" or "cohort".
       MAIL_SECOND_LOOK_ENABLED: cohortCapableFlag(env, "MAIL_SECOND_LOOK_ENABLED"),
@@ -305,6 +296,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       CHAT_DRAFT_EDIT_ENABLED: cohortCapableFlag(env, "CHAT_DRAFT_EDIT_ENABLED"),
       CHAT_SOURCES_ENABLED: cohortCapableFlag(env, "CHAT_SOURCES_ENABLED"),
       CHAT_STEPS_ENABLED: cohortCapableFlag(env, "CHAT_STEPS_ENABLED"),
+      CHAT_FINDER_ENABLED: cohortCapableFlag(env, "CHAT_FINDER_ENABLED"),
+      CHAT_AUTO_MODEL_ENABLED: cohortCapableFlag(env, "CHAT_AUTO_MODEL_ENABLED"),
       CHAT_TURN_CACHE_ENABLED: cohortCapableFlag(env, "CHAT_TURN_CACHE_ENABLED"),
       KLORN_MAILBOX_ENABLED: cohortCapableFlag(env, "KLORN_MAILBOX_ENABLED"),
       CONTEXT_MEETING_PREP_ENABLED: cohortCapableFlag(env, "CONTEXT_MEETING_PREP_ENABLED"),

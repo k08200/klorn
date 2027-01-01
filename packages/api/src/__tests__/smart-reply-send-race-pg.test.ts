@@ -27,7 +27,6 @@ vi.mock("../auth.js", async (importOriginal) => ({
   requireAuth: async () => {},
 }));
 vi.mock("../billing/entitlement-guard.js", () => ({
-  requireAppAccess: async () => {},
   requireEntitled: async () => {},
   requireOwnSend: async () => {},
 }));

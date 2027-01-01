@@ -5,7 +5,7 @@
  */
 import type { CalendarListResponse } from "@klorn/contract";
 import type { CalendarEvent, Prisma } from "@prisma/client";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
 import { CALENDAR_V2_FLAGS, calendarV2Live, calendarV2OpenTo } from "../config.js";
@@ -895,25 +895,12 @@ async function deleteEventRoute(reply: FastifyReply, userId: string, id: string)
   return reply.code(204).send();
 }
 
-/**
- * Naming guests makes Google write to them, so it needs a plan that includes it;
- * the user's own event does not. An edit that names nobody mails nobody, also on
- * an event that already has guests.
- */
-async function requireEntitledForGuests(request: FastifyRequest, reply: FastifyReply) {
-  const body = (request.body ?? {}) as { attendees?: unknown; sendInvites?: unknown };
-  const guests = Array.isArray(body.attendees)
-    ? body.attendees.length > 0
-    : Boolean(body.attendees);
-  if (guests || body.sendInvites === true) return requireEntitled(request, reply);
-}
-
 export async function calendarRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
   // Usable free tier: reading the calendar + conflict/prep views is core free
-  // value, so admit any non-hard-walled user. Adding, changing and
-  // deleting an own event by hand is free too; with guests it sends mail to
-  // others, and that stays Pro (requireEntitledForGuests). No-op pre-launch.
+  // value, so admit any non-hard-walled user. Event writes (create/update/
+  // delete) keep their OWN per-route requireEntitled below (calendar_write is
+  // Pro). No-op pre-launch.
   app.addHook("preHandler", requireAppAccess);
 
   // List events — supports ?start=ISO&end=ISO or ?days=N (from today)
@@ -1078,8 +1065,8 @@ export async function calendarRoutes(app: FastifyInstance) {
     },
   );
 
-  // Create event (local + Google Calendar sync)
-  app.post("/", { preHandler: requireEntitledForGuests }, async (request, reply) => {
+  // Create event (local + Google Calendar sync) — Pro (calendar_write)
+  app.post("/", { preHandler: requireEntitled }, async (request, reply) => {
     const userId = getUserId(request);
     const { title, description, location, meetingLink, color, allDay } = request.body as {
       title: string;
@@ -1192,9 +1179,9 @@ export async function calendarRoutes(app: FastifyInstance) {
     return saved.duplicate ? { ...saved.event, duplicate: true } : saved.event;
   });
 
-  // Update event. With a chat card's `draftId` the
+  // Update event — Pro (calendar_write). With a chat card's `draftId` the
   // card's stored change is applied (once, and only to the event it showed).
-  app.patch("/:id", { preHandler: requireEntitledForGuests }, async (request, reply) => {
+  app.patch("/:id", { preHandler: requireEntitled }, async (request, reply) => {
     const uid = getUserId(request);
     const { id } = request.params as { id: string };
     const body = (request.body ?? {}) as Record<string, unknown>;
@@ -1210,9 +1197,9 @@ export async function calendarRoutes(app: FastifyInstance) {
     });
   });
 
-  // Delete event (local + Google Calendar sync); never mails a guest.
+  // Delete event (local + Google Calendar sync) — Pro (calendar_write).
   // ?draftId= applies a chat delete card (once, and only to the event it showed).
-  app.delete("/:id", async (request, reply) => {
+  app.delete("/:id", { preHandler: requireEntitled }, async (request, reply) => {
     const userId = getUserId(request);
     const { id } = request.params as { id: string };
     const rawDraftId = ((request.query ?? {}) as { draftId?: unknown }).draftId;

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { FULL_BRIEF_HREF } from "../../app/today/needs-you-model";
 import { useAuth } from "../../lib/auth";
-import { CHECKLIST_HREF } from "../../lib/checklist";
 import { FILES_HOME, filesEnabled } from "../../lib/home";
 import { useT } from "../../lib/i18n";
 import { PLAN_USAGE_HREF } from "../../lib/shell-v3";
@@ -117,11 +116,6 @@ export function AccountMenu() {
           <Link href={FULL_BRIEF_HREF} onClick={close} className="ph-menu-item focus-ring">
             {t("today.v3.brief.full")}
           </Link>
-          {user.checklist && (
-            <Link href={CHECKLIST_HREF} onClick={close} className="ph-menu-item focus-ring">
-              {t("checklist.name")}
-            </Link>
-          )}
           {filesEnabled(user) && (
             <Link href={FILES_HOME} onClick={close} className="ph-menu-item focus-ring">
               {t("nav.files")}

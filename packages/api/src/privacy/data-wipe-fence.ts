@@ -104,10 +104,6 @@ export const FENCED_MODELS = [
   "MailTidyShadow",
   // Auto-tidy senders: a sweep running during a wipe must not re-create them.
   "MailTidySender",
-  // The four states: a mail read during a wipe must not re-create its matter.
-  "MailMatter",
-  "MailMatterThread",
-  "MailStateLesson",
   // Kept coupons: a mail read during a wipe must not re-create the row.
   "KeptCoupon",
   "KeptBill",

@@ -14,7 +14,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
  *   and Close are 44px, and the floating K button stands down while it is open.
  * - Overlays (the account sheet, New event) sit above the tab bar and the K
  *   button; the K button covers no control in Settings.
- * - The reply intent field (shown once there is a draft) has a neutral, localized example.
+ * - The reply intent field has a neutral, localized example.
  * - Leaving a mail while the reply composer is open never leaves an extra
  *   history entry: Back does not land on the same mail twice.
  *
@@ -484,13 +484,10 @@ test.describe("phone overlays and the K button (393 × 852)", () => {
     await signIn(page);
     await page.goto("/email/e-1?markRead=false");
     await expect(page.getByRole("heading", { level: 1, name: "Contract renewal" })).toBeVisible();
-    await page.route("**/api/email/e-1/reply-draft", (route) =>
-      route.fulfill({
-        json: { to: "dana@example.com", subject: "Re: Contract renewal", body: "좋습니다." },
-      }),
-    );
-    // The field says what to change, so it comes with the draft, not before it.
-    await page.getByRole("button", { name: "답장 초안", exact: true }).click();
+    await page
+      .getByRole("toolbar", { name: "메일 작업" })
+      .getByRole("button", { name: "답장" })
+      .click();
     const intent = page.getByRole("dialog", { name: "답장" }).getByRole("textbox", {
       name: "Klorn 초안에 담을 내용",
     });

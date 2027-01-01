@@ -67,12 +67,20 @@ on:
         type: choice
         options: ["off", "set-1", "set-2", "picked", "set-3"]
         default: "off"
+      chat_questions:
+        # Questions to the chat over a made-up mailbox (scripts/chat-question-bench.ts),
+        # today's way beside the cheaper one. "trial": four questions, stops at $0.50.
+        # "all": all of them, stops at $2.40.
+        description: "Ask the chat questions about a made-up mailbox"
+        type: choice
+        options: ["off", "trial", "all"]
+        default: "off"
 permissions:
   contents: read
 
 concurrency:
   # Lane-benchmark runs with different sets or flags may go side by side.
-  group: eval-by-hand-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}-${{ inputs.reply_drafts }}
+  group: eval-by-hand-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}-${{ inputs.reply_drafts }}-${{ inputs.chat_questions }}
   cancel-in-progress: true
 
 jobs:
@@ -276,3 +284,55 @@ jobs:
             *) args="--set=${SET#set-} --runs=3" ;;
           esac
           npx tsx scripts/reply-draft-bench.ts $args
+
+  # Prints every answer and one table. Gates nothing.
+  chat-questions:
+    name: Questions to the chat
+    if: inputs.chat_questions != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: eval
+          POSTGRES_PASSWORD: eval
+          POSTGRES_DB: eval
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      CHAT_MODEL: claude-haiku-5-5
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare the database
+        run: cd packages/api && npx prisma generate && npx prisma migrate deploy
+
+      - name: The search alone
+        run: cd packages/api && npx tsx scripts/chat-question-bench.ts --search
+
+      - name: Ask
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          SIZE: ${{ inputs.chat_questions }}
+        run: |
+          cd packages/api
+          case "$SIZE" in
+            trial) args="--cap=0.50 --only=en-en-invoice,ko-zh-flight,none-wedding,compare" ;;
+            *) args="--cap=2.40" ;;
+          esac
+          npx tsx scripts/chat-question-bench.ts --ways=today-sonnet,new-auto,new-sonnet,new-opus $args

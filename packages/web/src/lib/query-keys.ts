@@ -35,7 +35,6 @@ export const queryKeys = {
   // Smart actions (SMART_ACTIONS_ENABLED): one draft and one proposal per mail.
   smartActions: {
     all: ["smart-actions"] as const,
-    offers: (emailId: string) => ["smart-actions", "offers", emailId] as const,
     replyDraft: (emailId: string) => ["smart-actions", "reply-draft", emailId] as const,
     eventProposal: (emailId: string) => ["smart-actions", "event-proposal", emailId] as const,
   },
@@ -43,11 +42,6 @@ export const queryKeys = {
   teams: {
     all: ["teams"] as const,
     list: () => ["teams", "list"] as const,
-  },
-  // The checklist (CHECKLIST_ENABLED).
-  checklist: {
-    all: ["checklist"] as const,
-    list: () => ["checklist", "list"] as const,
   },
   tasks: {
     all: ["tasks"] as const,

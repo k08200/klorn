@@ -74,34 +74,6 @@ const EMAIL = {
   receivedAt: new Date("2026-12-14T00:00:00Z"),
 };
 
-describe("open fields (FOUR_STATES_ENABLED)", () => {
-  const MAIL = "Lunch boxes are 12,000 won each. How many do you need by 6?";
-  const replies = (...all: string[]) =>
-    readAnswerSheet(
-      JSON.stringify({ choices: all.map((reply, i) => ({ label: `Answer ${i}`, reply })) }),
-      MAIL,
-      "Calendar: 15:30 dentist",
-    ).choices.map(({ reply }) => reply);
-
-  it("keeps what only the user knows open, and one answer is enough", () => {
-    expect(replies("Yes please.\nQuantity: ___")).toHaveLength(1);
-  });
-  it("drops a reply that decides a number the mail does not name", () => {
-    expect(replies("20 boxes, please.", "12000 won is fine.\nQuantity: ___")).toEqual([
-      "12000 won is fine.\nQuantity: ___",
-    ]);
-    expect(replies("15:30 does not work for me.")).toHaveLength(1);
-  });
-  it("drops any other blank, and a form of blanks", () => {
-    expect(replies("Quantity: _____", "Quantity: [number]", "Quantity: __")).toEqual([]);
-    expect(replies("a: ___\nb: ___\nc: ___\nd: ___\ne: ___")).toEqual([]);
-  });
-  it("without them nothing changes: one answer is none", () => {
-    const one = JSON.stringify({ choices: [{ label: "Yes", reply: "20 boxes, please." }] });
-    expect(readAnswerSheet(one, MAIL).choices).toEqual([]);
-  });
-});
-
 describe("readAnswerSheet", () => {
   const read = (sheet: unknown) => readAnswerSheet(JSON.stringify(sheet), BODY);
   it("keeps what the mail backs up, across line breaks", () => {

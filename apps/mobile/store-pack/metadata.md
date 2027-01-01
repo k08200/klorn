@@ -23,7 +23,7 @@ Grounded in the repo:
 
 Rules this copy follows: no "only / first / unique / best" claims, no numbers
 that cannot be checked, no price (the store shows the price from the
-subscription product itself; the landing's Pro price is $19.99/mo on `main`,
+subscription product itself; the landing's Pro price is $29.99/mo on `main`,
 but App Store / Play prices are set per storefront in the consoles), and no
 feature that is dark in production.
 
@@ -43,9 +43,8 @@ Re-count if you edit: `python3 -c "print(len(open('x.txt').read().rstrip('\n')))
 
 If purchases are closed when the app is submitted (`MOBILE_PURCHASES_ENABLED`
 off on the server, or no RevenueCat keys in the build), use **"If 1.0.0 starts
-free"** below: it changes more than the Pro paragraph, because a second mail
-account, inviting guests and a larger daily assistant allowance need Pro. Reply
-drafts, sending your own mail and your own events do not.
+free"** below: it changes more than the Pro paragraph, because writing and
+sending mail, creating events and a second mail account need Pro.
 
 Deliberately **not** claimed (dark or unverified in production): Outlook,
 Subscriptions / bulk unsubscribe (`BULK_UNSUBSCRIBE_ENABLED`), Klorn Drive and
@@ -67,9 +66,13 @@ promise what only Pro does. Take the descriptions above and make these changes i
 | Block | Change |
 |---|---|
 | Opening paragraph | replace with the text below (one mail account on Free) |
+| REPLIES YOU CHECK BEFORE THEY GO / 보내기 전에 꼭 확인하는 답장 | delete |
+| CALENDAR AND ASSISTANT / 캘린더와 비서 | replace with the text below |
 | The Klorn Pro paragraph | replace with the text below |
 | Promotional text (App Store) | replace with the text below |
+| Subtitle / 부제 | `Your mail, sorted and calm` / `메일을 다섯 레인으로, 차분하게` |
 | Play short description | EN `Your mail in one calm list, sorted into five lanes with reasons.` KO `메일을 다섯 레인으로 나누고, 왜 그런지 알려 줍니다.` |
+| Keywords / 키워드 | take out `reply,drafts` / `답장,초안` |
 | "digital purchases" in the age-rating form | No |
 
 English:
@@ -79,7 +82,12 @@ Klorn brings your mail and calendar into one calm place. Connect Gmail with its 
 ```
 
 ```
-Klorn is free to use, reply drafts included, within a daily assistant allowance.
+CALENDAR AND ASSISTANT
+See the week on your calendar. Ask the assistant about your own mail and schedule, and open Activity to see what Klorn did today.
+```
+
+```
+Klorn is free to use. This version reads and sorts your mail; you write and send replies in your usual mail app.
 ```
 
 Promotional text:
@@ -95,7 +103,12 @@ Klorn은 메일과 캘린더를 한 곳에 차분하게 모읍니다. Gmail(Goog
 ```
 
 ```
-Klorn은 무료로 쓸 수 있습니다. 답장 초안도 하루 비서 사용량 안에서 무료입니다.
+캘린더와 비서
+내 캘린더의 한 주를 한 화면에서 봅니다. 비서에게 내 메일과 일정에 대해 물어보고, '활동'에서 Klorn이 오늘 한 일을 확인할 수 있습니다.
+```
+
+```
+Klorn은 무료로 쓸 수 있습니다. 이 버전은 메일을 읽고 정리하는 데 쓰며, 답장은 평소 쓰는 메일 앱에서 보냅니다.
 ```
 
 프로모션 텍스트:
@@ -104,8 +117,8 @@ Klorn은 무료로 쓸 수 있습니다. 답장 초안도 하루 비서 사용�
 메일을 다섯 레인으로 나누고 이유를 한 줄로 알려 줍니다. 캘린더도 옆에 있습니다. 레인은 나누기만 하고 대신 행동하지 않습니다.
 ```
 
-Screenshots: leave out any that show more than one mail account or guests on an
-event.
+Screenshots: leave out any that show a reply being written or sent, or a new
+event being created.
 
 ---
 
@@ -179,7 +192,7 @@ YOUR ACCOUNT, YOUR CHOICE
 • Klorn's code is open source under the AGPL-3.0.
 • Delete your account and its data yourself in Settings, any time.
 
-Klorn is free to use. Klorn Pro, an optional auto-renewing subscription bought in the app, adds a larger daily assistant allowance, more than one connected mail account, and inviting guests to events. Reply drafts and your own events are free, within the daily allowance. Payment is charged to your Apple Account; manage or cancel it in your App Store account settings.
+Klorn is free to use. Klorn Pro, an optional auto-renewing subscription bought in the app, adds reply drafts you approve and send, more than one connected mail account, creating events from Klorn, and a larger daily assistant allowance. Payment is charged to your Apple Account; manage or cancel it in your App Store account settings.
 
 Terms of Use: https://klorn.ai/terms/
 Privacy Policy: https://klorn.ai/privacy/
@@ -280,7 +293,7 @@ iPad에서는 메일 목록과 본문이 나란히 보이고 가로·세로, Spl
 • Klorn의 코드는 AGPL-3.0 오픈소스로 공개되어 있습니다.
 • 설정에서 언제든 계정과 데이터를 직접 삭제할 수 있습니다.
 
-Klorn은 무료로 쓸 수 있습니다. 앱에서 구독하는 Klorn Pro(자동 갱신)를 쓰면 더 넉넉한 하루 비서 사용량, 메일 계정 여러 개 연결, 일정에 다른 사람 초대가 더해집니다. 답장 초안과 내 일정 만들기는 하루 사용량 안에서 무료입니다. 결제는 Apple 계정으로 청구되며, App Store 계정 설정에서 관리하거나 해지할 수 있습니다.
+Klorn은 무료로 쓸 수 있습니다. 앱에서 구독하는 Klorn Pro(자동 갱신)를 쓰면 승인 후 보내는 답장 초안, 메일 계정 여러 개 연결, Klorn에서 일정 만들기, 더 넉넉한 하루 비서 사용량이 더해집니다. 결제는 Apple 계정으로 청구되며, App Store 계정 설정에서 관리하거나 해지할 수 있습니다.
 
 이용약관: https://klorn.ai/terms/
 개인정보 처리방침: https://klorn.ai/privacy/
@@ -368,7 +381,7 @@ YOUR ACCOUNT, YOUR CHOICE
 • Klorn's code is open source under the AGPL-3.0.
 • Delete your account and its data yourself in Settings, any time.
 
-Klorn is free to use. Klorn Pro, an optional auto-renewing subscription bought in the app through Google Play, adds a larger daily assistant allowance, more than one connected mail account, and inviting guests to events. Reply drafts and your own events are free, within the daily allowance. Manage or cancel it in Google Play.
+Klorn is free to use. Klorn Pro, an optional auto-renewing subscription bought in the app through Google Play, adds reply drafts you approve and send, more than one connected mail account, creating events from Klorn, and a larger daily assistant allowance. Manage or cancel it in Google Play.
 
 Terms of Service: https://klorn.ai/terms/
 Privacy Policy: https://klorn.ai/privacy/
@@ -407,7 +420,7 @@ Galaxy Z Fold나 태블릿에서는 메일 목록과 본문이 접히는 선 양
 ```
 
 ```
-Klorn은 무료로 쓸 수 있습니다. Google Play를 통해 앱에서 구독하는 Klorn Pro(자동 갱신)를 쓰면 더 넉넉한 하루 비서 사용량, 메일 계정 여러 개 연결, 일정에 다른 사람 초대가 더해집니다. 답장 초안과 내 일정 만들기는 하루 사용량 안에서 무료입니다. 관리와 해지는 Google Play에서 할 수 있습니다.
+Klorn은 무료로 쓸 수 있습니다. Google Play를 통해 앱에서 구독하는 Klorn Pro(자동 갱신)를 쓰면 승인 후 보내는 답장 초안, 메일 계정 여러 개 연결, Klorn에서 일정 만들기, 더 넉넉한 하루 비서 사용량이 더해집니다. 관리와 해지는 Google Play에서 할 수 있습니다.
 
 이용약관: https://klorn.ai/terms/
 개인정보 처리방침: https://klorn.ai/privacy/

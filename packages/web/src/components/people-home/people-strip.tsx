@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ALL_ACCOUNTS } from "../../app/email/_v2/model";
-import { useStateCounts } from "../../app/email/_v2/use-state-counts";
-import { MAIL_HREF, preselectMailLane, preselectMailState } from "../../app/today/mail-link";
+import { MAIL_HREF, preselectMailLane } from "../../app/today/mail-link";
 import { eventPhase, orderEvents } from "../../app/today/model";
 import { useLaneMail, useTodayEvents } from "../../app/today/use-today-data";
-import { useAuth } from "../../lib/auth";
 import { TODAY_HOME } from "../../lib/home";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn, STATE_NAME_KEY } from "../../lib/mail-state";
 import {
   type HomePerson,
   headline,
@@ -24,40 +20,12 @@ import {
   whenWords,
 } from "../../lib/people-home";
 import { ACCOUNTS_SETTINGS_HREF, PHONE_QUERY } from "../../lib/shell-v3";
-import { useMediaQuery } from "../../lib/use-media-query";
 import { Icon, Icons } from "../icons";
 import { Face } from "./face";
 import { type PeopleState, usePeopleHome } from "./people-context";
 
 /** Faces before "N more", which opens the rest in place. */
 const FACES = { waiting: 4, awaited: 2 } as const;
-
-/**
- * The number Mail shows for what is mine, and the badge: one number everywhere. Nothing is
- * said to be missing while mail still waits to be read.
- */
-function statesHeadline(
-  { needsYouCount, loading, failed, incomplete, others }: PeopleState,
-  unsorted: number,
-) {
-  const count = `${needsYouCount ?? 0}`;
-  if (loading) return { key: "peopleHome.headline.loading", count, topic: undefined };
-  if (failed || incomplete || needsYouCount === null) {
-    return { key: "peopleHome.headline.unknown", count, topic: undefined };
-  }
-  const checks = others.approvals + others.accounts;
-  if (needsYouCount === 0 && checks > 0) {
-    return { key: "peopleHome.headline.check", count: `${checks}`, topic: undefined };
-  }
-  if (needsYouCount === 0 && unsorted > 0) {
-    return { key: "state.home.sorting", count: `${unsorted}`, topic: undefined };
-  }
-  const key = needsYouCount === 0 ? "none" : needsYouCount === 1 ? "one" : "many";
-  return { key: `state.home.${key}`, count, topic: undefined };
-}
-
-/** They did not answer in time: the matter is the user's own again. */
-const isLate = (person: PersonAwaited): boolean => person.sent.some((mail) => mail.late === true);
 
 /** The open person stays on the strip even when they are past the last face. */
 function facesOf<P extends HomePerson>(people: readonly P[], limit: number, openKey?: string): P[] {
@@ -71,7 +39,6 @@ function FaceButton({
   emailId,
   subject,
   when,
-  why,
   urgent,
   selected,
   onSelect,
@@ -81,7 +48,6 @@ function FaceButton({
   emailId?: string;
   subject: string;
   when: string | null;
-  why?: string | null;
   urgent: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -102,7 +68,6 @@ function FaceButton({
           <span className="ph-name">{person.name}</span>
           <span className="ph-topic">{subjectTopic(subject) ?? subject}</span>
           {when && <span className={urgent ? "ph-when ph-urgent" : "ph-when"}>{when}</span>}
-          {why && <span className="ph-reason">{why}</span>}
         </span>
       </button>
     </li>
@@ -188,9 +153,7 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
   const { t, locale } = useT();
   const { clock, deadlines, others } = people;
   const calendar = useTodayEvents(clock.now, clock.timeZone, true);
-  const states = fourStatesOn(useAuth().user);
-  const queue = useLaneMail("QUEUE", !states);
-  const see = useStateCounts(ALL_ACCOUNTS, states)?.see ?? 0;
+  const queue = useLaneMail("QUEUE", true);
   const next = orderEvents(calendar.events).find((event) => {
     const phase = eventPhase(event, clock.now);
     return phase === "now" || phase === "upcoming";
@@ -209,7 +172,7 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
       locale,
       clock,
     );
-  const queued = states ? see : queue.loading || queue.failed ? 0 : queue.total;
+  const queued = queue.loading || queue.failed ? 0 : queue.total;
   return (
     <>
       {others.approvals > 0 && (
@@ -258,7 +221,7 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
       )}
       {queued > 0 && (
         <Tile
-          group={t(states ? STATE_NAME_KEY.see : "lane.name.QUEUE")}
+          group={t("lane.name.QUEUE")}
           tile={
             <span className="ph-pile">
               <span />
@@ -266,10 +229,10 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
               <span />
             </span>
           }
-          title={t(states ? "state.home.pile" : "peopleHome.queue", { count: String(queued) })}
-          note={states ? null : t("peopleHome.queue.note")}
+          title={t("peopleHome.queue", { count: String(queued) })}
+          note={t("peopleHome.queue.note")}
           href={MAIL_HREF}
-          onClick={() => (states ? preselectMailState("see") : preselectMailLane("QUEUE"))}
+          onClick={() => preselectMailLane("QUEUE")}
         />
       )}
     </>
@@ -295,12 +258,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     faces?.[FACES.waiting - 1]?.focus();
   }, [all]);
   const ready = people !== null;
-  const { user, hasMailSource } = useAuth();
-  const states = fourStatesOn(user);
-  const phone = useMediaQuery(PHONE_QUERY);
-  const shown = states && phone ? people?.wantsAnswers : !compact;
-  const unsorted = useStateCounts(ALL_ACCOUNTS, states)?.unsorted ?? 0;
-  const openKey = shown ? people?.selected?.key : undefined;
+  const openKey = compact ? undefined : people?.selected?.key;
 
   // The sheet's pointer sits under the open face, wherever the strip scrolled it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: openKey and the lists move the open face
@@ -352,36 +310,14 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     };
   }, [ready]);
 
-  // Without an account nobody can be said to wait, or not to.
-  if (!people || hasMailSource === false) return null;
-  const { clock, others } = people;
-  const late = people.awaited.filter(isLate);
-  const awaited = people.awaited.filter((person) => !isLate(person));
-  // On a phone the strip is the list itself: a face for each matter, not for each person.
-  const waiting =
-    states && phone
-      ? people.waiting.flatMap((person) =>
-          person.mails.map((mail, index) =>
-            index === 0
-              ? { ...person, mails: [mail] }
-              : { ...person, key: `${person.key} ${mail.emailId}`, mails: [mail] },
-          ),
-        )
-      : people.waiting;
-  const title = states
-    ? statesHeadline(people, unsorted)
-    : headline(
-        { ...people, people: waiting, others: others.approvals + others.accounts },
-        clock,
-        locale,
-      );
+  if (!people) return null;
+  const { waiting, awaited, clock, others } = people;
+  const title = headline(
+    { ...people, people: waiting, others: others.approvals + others.accounts },
+    clock,
+    locale,
+  );
   const open = (key: string) => {
-    // On a phone a matter opens as it does from Mail's list.
-    const person = states && phone ? waiting.find((one) => one.key === key) : undefined;
-    if (person) {
-      router.push(`/email/${encodeURIComponent(person.mails[0].emailId)}?state=mine`);
-      return;
-    }
     people.select(key);
     if (pathname !== TODAY_HOME) router.push(TODAY_HOME);
   };
@@ -398,9 +334,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
         // The open mail when it is theirs: a caution on it takes the photo here too.
         emailId={(person.mails.find((m) => m.emailId === people.openId) ?? mail).emailId}
         subject={mail.title}
-        // With the states the reason stands here; when it came is on the open mail.
-        when={states && !mail.dueAt ? null : when && (arrivedToday ?? t(when.key, when.vars))}
-        why={states ? mail.why : null}
+        when={when && (arrivedToday ?? t(when.key, when.vars))}
         urgent={when?.urgent === true}
         selected={person.key === openKey}
         onSelect={() => open(person.key)}
@@ -412,28 +346,18 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
       key={person.key}
       person={person}
       subject={person.sent[0].subject}
-      when={
-        person.sent[0].daysWaiting === 0
-          ? t("state.home.sentToday")
-          : t("peopleHome.when.waitingDays", { days: String(person.sent[0].daysWaiting) })
-      }
+      when={t("peopleHome.when.waitingDays", { days: String(person.sent[0].daysWaiting) })}
       urgent={false}
       selected={person.key === openKey}
       onSelect={() => open(person.key)}
     />
   );
   // "2 more" takes a face's place, so the strip keeps its width.
-  const room =
-    all || states || waiting.length <= FACES.waiting ? waiting.length : FACES.waiting - 1;
+  const room = all || waiting.length <= FACES.waiting ? waiting.length : FACES.waiting - 1;
   const hidden = waiting.length - room;
 
   return (
-    <div
-      className="ph-crowd"
-      data-compact={compact || undefined}
-      data-states={states || undefined}
-      data-empty={(states && waiting.length + people.awaited.length === 0) || undefined}
-    >
+    <div className="ph-crowd" data-compact={compact || undefined}>
       <p className="ph-headline" data-testid="people-headline">
         <span className="ph-headline-lead">{t(`${title.key}.lead`)}</span>{" "}
         <span>{t(title.key, { count: title.count, topic: title.topic ?? "" })}</span>
@@ -441,20 +365,13 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
       {/* A section, not a toolbar: Tab walks the faces in reading order. */}
       <section ref={rootRef} aria-label={t("peopleHome.strip")} className="ph-strip">
         <div className="ph-scroll">
-          {waiting.length + late.length > 0 && (
+          {waiting.length > 0 && (
             <div className="ph-group">
               <p className="ph-group-label">
-                {t(
-                  states
-                    ? STATE_NAME_KEY.mine
-                    : needsDeed(waiting)
-                      ? "peopleHome.group.turn"
-                      : "peopleHome.group.waiting",
-                )}
+                {t(needsDeed(waiting) ? "peopleHome.group.turn" : "peopleHome.group.waiting")}
               </p>
               <ul className="ph-faces">
                 {facesOf(waiting, room, openKey).map(waitingFace)}
-                {late.map(awaitedFace)}
                 {hidden > 0 && (
                   <li className="contents">
                     <button
@@ -479,13 +396,9 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
           )}
           {awaited.length > 0 && (
             <div className="ph-group">
-              <p className="ph-group-label">
-                {t(states ? STATE_NAME_KEY.waiting : "peopleHome.group.awaited")}
-              </p>
+              <p className="ph-group-label">{t("peopleHome.group.awaited")}</p>
               <ul className="ph-faces">
-                {facesOf(awaited, states ? awaited.length : FACES.awaited, openKey).map(
-                  awaitedFace,
-                )}
+                {facesOf(awaited, FACES.awaited, openKey).map(awaitedFace)}
               </ul>
             </div>
           )}

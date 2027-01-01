@@ -8,7 +8,6 @@ import { FULL_BRIEF_HREF } from "../../app/today/needs-you-model";
 import { useLaneMail, useTodayEvents } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn } from "../../lib/mail-state";
 import { safeMeetingHref } from "../../lib/meeting-link";
 import { whenWords } from "../../lib/people-home";
 import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
@@ -23,13 +22,12 @@ const QUEUE_ROWS = 5;
 /** Nobody waits, or the list is not here yet: say which, and what comes next. */
 export function QuietSheet({ people }: { people: PeopleState }) {
   const { t, locale } = useT();
-  const { initSync, user } = useAuth();
+  const { initSync } = useAuth();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useOpenedFocus(headingRef);
   const { clock, loading, failed, incomplete, others } = people;
   const calendar = useTodayEvents(clock.now, clock.timeZone, true);
-  // With the four states these are not a list of their own: Mail holds them.
-  const queue = useLaneMail("QUEUE", !fourStatesOn(user));
+  const queue = useLaneMail("QUEUE", true);
   const time = (value: string) =>
     new Intl.DateTimeFormat(locale, {
       hour: "numeric",

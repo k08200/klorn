@@ -11,7 +11,6 @@ vi.mock("../report-db-failure.js", () => ({ logDbFailure }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: "claude-haiku-5-5" }));
 vi.mock("../config.js", () => ({
-  fourStatesForAll: () => false,
   PLAYGROUND_NO_KEY_DEMO_ENABLED: true,
   get DEMO_DAILY_BUDGET_CENTS() {
     return config.budget;

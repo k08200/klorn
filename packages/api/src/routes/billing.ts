@@ -9,8 +9,6 @@ import {
   isPaddleConfigured,
   undoPaddleCancellation,
 } from "../billing/paddle.js";
-import { PLAN_PRICES } from "../billing/plan-prices.js";
-import { runningTrialEnd } from "../billing/pro-trial.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
   getEffectivePlan,
@@ -21,12 +19,7 @@ import {
   stripe,
 } from "../billing/stripe.js";
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
-import {
-  checkoutTrialDays,
-  featureOpenTo,
-  freeOwnSendOpenTo,
-  MOBILE_PURCHASES_FLAGS,
-} from "../config.js";
+import { featureOpenTo, freeOwnSendOpenTo, MOBILE_PURCHASES_FLAGS, TRIAL_DAYS } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
 import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
@@ -141,10 +134,8 @@ export async function billingRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const userId = getUserId(request);
       // The plan the checkout asks for. effective-tier: not a gate
-      const { plan, priceCents } = request.body as {
+      const { plan } = request.body as {
         plan: "PRO";
-        /** What the buyer was shown, in cents. */
-        priceCents?: unknown;
       };
 
       // Only PRO accepts new checkouts. Legacy TEAM subscriptions keep working
@@ -171,31 +162,11 @@ export async function billingRoutes(app: FastifyInstance) {
 
       // Paddle (merchant of record) is the web provider when configured; the
       // Stripe path below stays as the alternative for a future entity. Both
-      // return the same { url } contract the web client expects.
-      //
-      // The pages, this server and the price id change one after the other. Until
-      // all three agree nobody can buy: a page that quotes another price than
-      // this server (or an older one, which names none and promised free days)
-      // is asked to try again in a few minutes, and so is a buyer whose price at
-      // Paddle is archived or charges something else.
+      // return the same { url } contract the web client expects. The trial is
+      // configured on the Paddle price itself (dashboard), not passed here.
       if (isPaddleConfigured()) {
-        const notReady = () =>
-          reply.code(503).send({
-            error: "The checkout is being updated. Please reload the page in a few minutes.",
-            code: "CHECKOUT_NOT_READY",
-          });
-        if (priceCents !== PLAN_PRICES.pro.cents) return notReady();
-        try {
-          const url = await createPaddleCheckout({ userId, email: user.email });
-          return { url, priceCents };
-        } catch (err) {
-          logDbFailure("[BILLING] checkout refused", err, { ids: { userId } });
-          captureDbFailure("[BILLING] checkout refused", err, {
-            tags: { scope: "billing.checkout.paddle" },
-            extra: { userId },
-          });
-          return notReady();
-        }
+        const url = await createPaddleCheckout({ userId, email: user.email });
+        return { url };
       }
 
       const planConfig = PLANS[plan];
@@ -225,17 +196,16 @@ export async function billingRoutes(app: FastifyInstance) {
         }
       }
 
-      const trialDays = checkoutTrialDays(userId);
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         customer_email: customerId ? undefined : user.email,
         customer: customerId,
         line_items: [{ price: planConfig.priceId, quantity: 1 }],
         // Card-required free trial: Stripe collects the card now, charges nothing
-        // until day TRIAL_DAYS, then auto-converts (none with PRO_TRIAL_ENABLED). The card requirement (and one
+        // until day TRIAL_DAYS, then auto-converts. The card requirement (and one
         // trial per customer) is what makes this the high-conversion model and
         // blocks re-signup trial farming on web.
-        subscription_data: trialDays > 0 ? { trial_period_days: trialDays } : undefined,
+        subscription_data: TRIAL_DAYS > 0 ? { trial_period_days: TRIAL_DAYS } : undefined,
         success_url: `${process.env.WEB_URL || "http://localhost:8001"}/billing?success=true`,
         cancel_url: `${process.env.WEB_URL || "http://localhost:8001"}/billing?canceled=true`,
         metadata: { userId, plan },
@@ -384,9 +354,7 @@ export async function billingRoutes(app: FastifyInstance) {
       teamSeatCoversPersonalPlan: seatCoversPersonalPlan(user.plan, plan, user),
       // The trial checkout grants, so in-app offers quote it instead of a
       // hard-coded number.
-      trialDays: checkoutTrialDays(userId),
-      // The trial of Pro without a card, while it runs (billing/pro-trial.ts).
-      proTrialEndsAt: (plan === "PRO" && runningTrialEnd(user)?.toISOString()) || null,
+      trialDays: TRIAL_DAYS,
       // Today's free AI allowance, for a user on the FREE cap only (null for
       // Pro, a Teams seat, or the paywall off). billing/cost-guard.ts.
       aiAllowance,

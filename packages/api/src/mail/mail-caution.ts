@@ -36,7 +36,7 @@ const MIN_BRAND_CHARS = 5;
 /** Two-part public suffixes under a country code ("co.kr", "com.au"). */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "go", "gov", "ne", "net", "or", "org"]);
 
-export const SHARED_MAIL_HOSTS = new Set([
+const SHARED_MAIL_HOSTS = new Set([
   "aol.com",
   "daum.net",
   "gmail.com",
@@ -202,12 +202,6 @@ function wroteToLately(userId: string): Promise<readonly string[]> {
     }
     return [...byAddress.values()];
   });
-}
-
-/** An address made to look like one the user writes to, whoever it is and however long known. */
-export async function resemblesCorrespondent(userId: string, sender: string): Promise<boolean> {
-  const wroteTo = await wroteToLately(userId);
-  return cautionFor({ sender, text: "", hasHistory: false, wroteTo }) !== null;
 }
 
 /** `column` holds exactly this address: alone, or in angle brackets after a name. */

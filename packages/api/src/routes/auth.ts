@@ -43,8 +43,6 @@ import {
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
 import { canSendOwnMail } from "../billing/own-send.js";
-import { runningTrialEnd } from "../billing/pro-trial.js";
-import { startTrialOrReport } from "../billing/pro-trial-start.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
@@ -52,10 +50,7 @@ import {
   billCompareOpenTo,
   calendarV2OpenTo,
   chatMailActionsOpenTo,
-  checklistOpenTo,
   couponKeepOpenTo,
-  fourStatesForAll,
-  fourStatesOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageOpenTo,
@@ -492,7 +487,7 @@ export function authRoutes(app: FastifyInstance) {
       ...(appleLoginEnabled() ? [{ id: "apple" }] : []),
       ...(naverLoginEnabled() ? [{ id: "naver" }] : []),
     ];
-    return { providers, ...(fourStatesForAll() && { fourStates: true as const }) };
+    return { providers };
   });
 
   // POST /api/auth/register — Create account
@@ -826,9 +821,6 @@ export function authRoutes(app: FastifyInstance) {
       // The plan the user actually gets: their own, or a Klorn Teams seat
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
-      // The one trial of Pro starts here, when its owner opens Klorn; nothing while
-      // PRO_TRIAL_ENABLED is closed to the user.
-      user.proTrialEndsAt = await startTrialOrReport(user);
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
       // No query while PROFILE_PHOTOS_ENABLED is closed to the user.
       const photosShown = await profilePhotosShownTo(user.id);
@@ -865,8 +857,6 @@ export function authRoutes(app: FastifyInstance) {
           // renews — for the trial-ending banner and the onboarding plan line
           // (billing/trial-state.ts). Null when there has never been one.
           subscription: subscriptionSummary(user),
-          // The trial of Pro without a card, while it runs (billing/pro-trial.ts).
-          proTrialEndsAt: (tier === "PRO" && runningTrialEnd(user)?.toISOString()) || null,
           // Stored IANA timezone (AutomationConfig.timezone, default
           // "Asia/Seoul"), the same zone the server's briefing/receipt days
           // use. Surfaced so the web client renders calendar/briefing times in
@@ -967,9 +957,6 @@ export function authRoutes(app: FastifyInstance) {
           mailNotes: mailNotesOpenTo(user.id),
           // COUPON_KEEP_ENABLED: Home shows the kept coupons, as /api/coupons answers.
           couponKeep: couponKeepOpenTo(user.id),
-          // CHECKLIST_ENABLED: the checklist on Home, its page and "Add to checklist"
-          // on a mail, as /api/checklist answers.
-          checklist: checklistOpenTo(user.id),
           // BILL_COMPARE_ENABLED: Home shows the higher bills, as /api/bills answers.
           billCompare: billCompareOpenTo(user.id),
           // Server-driven client flag (MAIL_CLEANUP_ENABLED and
@@ -1005,8 +992,6 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
-          // FOUR_STATES_ENABLED, cohort-aware: the states of a matter in place of the lanes.
-          fourStates: fourStatesOpenTo(user.id),
           // LIQUID_GLASS on top of PEOPLE_HOME, cohort-aware: looks only.
           liquidGlass: liquidGlassOpenTo(user.id),
           // PROFILE_PHOTOS_ENABLED for people of a company on the team plan

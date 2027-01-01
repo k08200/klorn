@@ -45,7 +45,7 @@ export const STATIC_TIER_REASONS = {
   },
   "task.dueToday": {
     en: "Due today — added to review queue",
-    ko: "오늘 마감 — 확인할 목록에 넣었어요",
+    ko: "오늘 마감 — 검토 큐에 추가함",
     zh: "今天到期 — 已加入待办审阅",
   },
   "meeting.startingNow": {
@@ -95,7 +95,7 @@ export const STATIC_TIER_REASONS = {
   },
   "commitment.tracked": {
     en: "Tracked commitment — added to review queue",
-    ko: "추적 중인 약속 — 확인할 목록에 넣었어요",
+    ko: "추적 중인 약속 — 검토 큐에 추가함",
     zh: "跟踪中的承诺 — 已加入待办审阅",
   },
   // Policy v3 interrupt budget (attention-engine-v3.md §3(5)): a PUSH
@@ -126,14 +126,6 @@ export function isStaticTierReasonKey(value: string): value is StaticTierReasonK
   return Object.hasOwn(STATIC_TIER_REASONS, value);
 }
 
-const PINNED = "Pinned — you set this sender to always ";
-/** Shown for it: the stored text names a lane, which nobody is shown. */
-const PINNED_SHOWN: Record<ShippedLanguage, string> = {
-  en: "Sorted by your rule for this sender",
-  ko: "이 보낸 사람에게 정해 둔 규칙대로 정리했어요",
-  zh: "按你为此发件人设的规则整理",
-};
-
 /**
  * Render a stored reason for display. Keys become copy in the reader's
  * language; anything else (LLM prose, rows written before this change) is
@@ -144,7 +136,6 @@ export function resolveTierReason(
   language?: string | null,
 ): string | null {
   if (!stored) return null;
-  if (stored.startsWith(PINNED)) return PINNED_SHOWN[toShippedLanguage(language)];
   if (!isStaticTierReasonKey(stored)) return capTierReason(stored);
   return STATIC_TIER_REASONS[stored][toShippedLanguage(language)];
 }
@@ -175,5 +166,5 @@ function capTierReason(text: string): string {
  * (mail/sender-blocks.ts).
  */
 export function pinnedTierReason(tier: Tier): string {
-  return `${PINNED}${tier}`;
+  return `Pinned — you set this sender to always ${tier}`;
 }

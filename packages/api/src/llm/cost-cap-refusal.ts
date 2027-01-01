@@ -25,7 +25,6 @@ export function costCapRefusal(err: unknown): CostCapRefusal | null {
   const code = (err as { code?: unknown }).code;
   return {
     error: err.message,
-    code:
-      code === "DAILY_COST_CAP_FREE" || code === "DAILY_COST_CAP_TRIAL" ? code : "DAILY_COST_CAP",
+    code: code === "DAILY_COST_CAP_FREE" ? "DAILY_COST_CAP_FREE" : "DAILY_COST_CAP",
   };
 }

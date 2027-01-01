@@ -13,10 +13,8 @@ import { storedAttribution } from "./attribution";
 import { forgetHome, homePath, LEGACY_HOME, rememberHome, signInDestination } from "./home";
 import { browserSessionStorage, hasPendingHandle } from "./link-complete";
 import { clearSensitiveStorage, revokeServerSession } from "./logout-cleanup";
-import { fourStatesOn } from "./mail-state";
 import { isNativePlatform } from "./native/capacitor";
 import { socialSignInDestination, takeSocialNext } from "./social-sign-in";
-import { setUserStateWords } from "./state-words";
 import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
@@ -81,9 +79,6 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
-  // Server-driven client flag: the API's FOUR_STATES_ENABLED. Read through
-  // fourStatesOn (lib/mail-state.ts). Undefined (older API) = off.
-  fourStates?: boolean;
   // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
   // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
   liquidGlass?: boolean;
@@ -141,9 +136,6 @@ interface User {
   // Server-driven client flag: the API's COUPON_KEEP_ENABLED, cohort-aware. True
   // shows the kept coupons on Home. Undefined (older API) = off.
   couponKeep?: boolean;
-  // Server-driven client flag: the API's CHECKLIST_ENABLED, cohort-aware. True
-  // shows the checklist. Undefined (older API) = off.
-  checklist?: boolean;
   // Server-driven client flag: the API's BILL_COMPARE_ENABLED, cohort-aware. True
   // shows bills higher than usual on Home. Undefined (older API) = off.
   billCompare?: boolean;
@@ -176,8 +168,6 @@ interface User {
   // (api billing/trial-state.ts). Null when there has never been one;
   // undefined from an older API.
   subscription?: SubscriptionSummary | null;
-  // The one trial of Pro without a card, while it runs: when it ends (ISO).
-  proTrialEndsAt?: string | null;
 }
 
 interface AuthContextType {
@@ -321,12 +311,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setGoogleNeedsReconnect(data.user.googleNeedsReconnect ?? false);
           // Older API without the field: fall back to googleConnected so the
           // guard behaves exactly as before this field existed.
-          // A Google grant that died is an account to reconnect, not a missing one: its
-          // mail is still here to read.
-          setHasMailSource(
-            (data.user.hasAnyMailSource ?? data.user.googleConnected ?? false) ||
-              data.user.googleNeedsReconnect === true,
-          );
+          setHasMailSource(data.user.hasAnyMailSource ?? data.user.googleConnected ?? false);
           // Retention analytics: an authenticated session bootstrapped = the
           // user opened the app. Fires once per browser session (DAU signal).
           trackAppOpenOnce();
@@ -525,10 +510,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((current) => (current ? { ...current, timezone: zone, timezoneMode: mode } : current));
   }, []);
   useTimeZoneAutoSync(user, applyTimeZone);
-
-  useEffect(() => {
-    setUserStateWords(user ? fourStatesOn(user) : null);
-  }, [user]);
 
   return (
     <AuthContext.Provider

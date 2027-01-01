@@ -15,11 +15,9 @@ import {
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
 import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn } from "../../lib/mail-state";
 import {
   changeStep,
   clauseLead,
@@ -36,16 +34,12 @@ import {
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
 import { writeFailure } from "../../lib/write-failure";
-import { useAddMailToChecklist } from "../checklist/use-add-mail";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { holdsAnswers, SecondLook, SecondLookPointer } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
-import { draftTomorrowKey } from "../smart-actions/draft-failure";
-import { SmartEventCard } from "../smart-actions/smart-event-card";
-import { useCalendarOffered } from "../smart-actions/use-calendar-offered";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
 import { AskSide } from "./ask-side";
@@ -244,7 +238,6 @@ function AnswerSide({
 }) {
   const { t, locale } = useT();
   const { toast } = useToast();
-  const { user } = useAuth();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
   // A system's notice has nobody to answer; a doubtful stranger is checked first.
@@ -280,10 +273,9 @@ function AnswerSide({
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   const needsPlan = isEntitlementRefusal(answers.error);
-  const canDraft = !warning && !held;
-  const calendar = useCalendarOffered(mail.emailId) && !warning;
+  // Not asked for yet: the click that makes the model call.
+  const canPrepare = !warning && !held && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
-  const checklist = useAddMailToChecklist();
 
   const remind = async (at: Date, when: string) => {
     setBusy(true);
@@ -323,11 +315,10 @@ function AnswerSide({
 
   // A reply deadline's own reason is written by the server in English only.
   const when = mail.kind === "replyDeadline" ? whenWords(mail, locale, people.clock) : null;
-  const due =
-    mail.kind === "replyDeadline" ? t(when?.key ?? "peopleHome.when.noDeadline", when?.vars) : null;
-  // With the states the reason comes in the user's language and stands beside the day.
-  const states = fourStatesOn(user);
-  const reason = states ? [due, mail.why].filter(Boolean).join(" · ") : (due ?? mail.why);
+  const reason =
+    mail.kind === "replyDeadline"
+      ? t(when?.key ?? "peopleHome.when.noDeadline", when?.vars)
+      : mail.why;
   const note = warning ? t("peopleHome.caution.body") : reason;
 
   const question = warning
@@ -367,47 +358,6 @@ function AnswerSide({
     if (writing && text.trim()) people.openDrafts.set(mail.emailId, writing);
     else people.openDrafts.delete(mail.emailId);
   };
-  const [drafting, setDrafting] = useState(false);
-  const [draftError, setDraftError] = useState<string | null>(null);
-  /** No AI left for a draft: writing it oneself takes the main button's place. */
-  const [draftsUsedUp, setDraftsUsedUp] = useState(false);
-  const [event, setEvent] = useState({ open: false, opened: false });
-  /** Klorn's draft opens in the card to read, change and send; one already there is kept. */
-  const draftReply = async () => {
-    const own: Writing = { kind: "draft" };
-    const place = `${mail.emailId}:${writingKey(own)}`;
-    setDraftError(null);
-    setDraftsUsedUp(false);
-    if (!people.drafts.get(place)?.trim()) {
-      setDrafting(true);
-      try {
-        const { body } = await apiFetch<{ body: string }>(
-          `/api/email/${encodeURIComponent(mail.emailId)}/reply-draft`,
-          { method: "POST", body: "{}" },
-        );
-        people.drafts.set(place, body);
-      } catch (err) {
-        const tomorrow = draftTomorrowKey(err);
-        setDraftsUsedUp(tomorrow !== null);
-        if (!tomorrow && !isEntitlementRefusal(err)) {
-          captureClientError(err, { scope: "peopleHome.draft" });
-        }
-        setDraftError(
-          t(
-            tomorrow ??
-              (isEntitlementRefusal(err)
-                ? "proOffer.replyDrafts"
-                : "smartActions.reply.draftError"),
-          ),
-        );
-        return;
-      } finally {
-        setDrafting(false);
-      }
-    }
-    setFromList(true);
-    setWriting(own);
-  };
   const back = () => {
     people.openDrafts.delete(mail.emailId);
     setWriting(null);
@@ -420,7 +370,7 @@ function AnswerSide({
       onClick={() => void settle()}
       className={`${look} focus-ring`}
     >
-      {t(states ? "state.name.done" : "peopleHome.done")}
+      {t("peopleHome.done")}
     </button>
   );
   const nextButton = following && (
@@ -592,34 +542,12 @@ function AnswerSide({
           </div>
         )}
         {writing === null && !warning && !answers.isFetching && needsPlan && <ProFeatureNotice />}
-        {/* Above the buttons: below them a phone's bottom bar hides it. */}
-        {writing === null && draftError && (
-          <p role="alert" className="ph-send-error">
-            {draftError}
-          </p>
-        )}
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
-            {canDraft && (
-              <button
-                type="button"
-                onClick={() => void draftReply()}
-                disabled={drafting}
-                aria-busy={drafting}
-                className={`${choices.length > 0 || answers.isFetching || draftsUsedUp ? "ph-ghost" : "ph-primary"} focus-ring`}
-              >
-                {t(drafting ? "smartActions.reply.drafting" : "smartActions.draftReply")}
-              </button>
-            )}
-            {calendar && (
-              <button
-                type="button"
-                aria-expanded={event.open}
-                onClick={() => setEvent(({ open }) => ({ open: !open, opened: true }))}
-                className="ph-second focus-ring"
-              >
-                {t("smartActions.addToCalendar")}
+            {canPrepare && (
+              <button type="button" onClick={people.askAnswers} className="ph-primary focus-ring">
+                {t("peopleHome.choices.prepare")}
               </button>
             )}
             {mail.notice && !warning && doneButton("ph-primary")}
@@ -663,7 +591,7 @@ function AnswerSide({
                 <button
                   type="button"
                   onClick={() => setWriting({ kind: "own" })}
-                  className={`${canDraft && !draftsUsedUp ? "ph-ghost" : "ph-primary"} focus-ring`}
+                  className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
                 >
                   {t("peopleHome.writeOwn")}
                 </button>
@@ -677,26 +605,8 @@ function AnswerSide({
             >
               {t("peopleHome.later")}
             </button>
-            {checklist && !warning && (
-              <button
-                type="button"
-                disabled={checklist.busy}
-                onClick={() => void checklist.add(mail.emailId)}
-                className="ph-ghost focus-ring"
-              >
-                {t("checklist.mail.add")}
-              </button>
-            )}
-            {(states || mail.kind === "queueMail") &&
-              !mail.notice &&
-              !warning &&
-              doneButton("ph-ghost")}
+            {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
-          </div>
-        )}
-        {event.opened && calendar && (
-          <div hidden={!event.open || writing !== null}>
-            <SmartEventCard emailId={mail.emailId} />
           </div>
         )}
         {writing === null && askLater && (
@@ -714,7 +624,6 @@ function AnswerSide({
 
 /** One person who waits: their mail on the left, the answer on the right. */
 export function MailSheet({ person, scam }: { person: PersonWaiting; scam: ReportScam }) {
-  const { user } = useAuth();
   const { t, locale } = useT();
   const people = usePeopleHome();
   const panel = useRightPanel();
@@ -756,7 +665,7 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
           emailId={mail.emailId}
           note={detail?.senderEmail ?? person.address}
           time={detail ? words(detail.date) : null}
-          tag={!fourStatesOn(user) && mail.tier && <LaneChip tier={mail.tier} />}
+          tag={mail.tier && <LaneChip tier={mail.tier} />}
         />
         <h2 className="ph-letter-subject">{mail.title}</h2>
         {query.isLoading && (

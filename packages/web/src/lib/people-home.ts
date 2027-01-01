@@ -262,8 +262,6 @@ export function withHeld(live: HomePerson | null, held: HeldMail): HomePerson {
 export type Writing =
   | { kind: "choice"; choice: AnswerChoice }
   | { kind: "own" }
-  /** Klorn's draft of a reply, in words of its own slot. */
-  | { kind: "draft" }
   | { kind: "verify" };
 
 /** One slot of words per answer, so trying another answer never overwrites one. */

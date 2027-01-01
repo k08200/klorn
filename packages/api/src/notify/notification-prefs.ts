@@ -68,8 +68,6 @@ export async function evaluateNotificationGate(
   userId: string,
   category: NotifCategory,
   now: Date = new Date(),
-  // The person set this very time themselves: a meeting in the calendar does not hold it.
-  opts: { userSet?: boolean } = {},
 ): Promise<NotificationGateResult> {
   const config = await prisma.automationConfig.findUnique({ where: { userId } });
   if (!config) return { allowed: true }; // default: notify
@@ -104,7 +102,6 @@ export async function evaluateNotificationGate(
   // released as one digest when the block ends (automation-scheduler).
   if (
     prefs.focusWindowEnabled &&
-    !opts.userSet &&
     category !== "email_urgent" &&
     category !== "meeting" &&
     category !== "system" &&

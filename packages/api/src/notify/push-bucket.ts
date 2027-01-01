@@ -4,13 +4,12 @@
  *
  * Two independent buckets (caps in config.ts, enforced by push-rate-limit.ts):
  *
- * - interrupt: "this needs you now". Asked for by exactly six callers, pinned
+ * - interrupt: "this needs you now". Asked for by exactly five callers, pinned
  *   by __tests__/push-interrupt-callers-guard.test.ts:
  *   - judge/firewall-push.ts: the firewall's PUSH and MEETING mail;
  *   - automation-scheduler.ts: the urgent keyword sweep;
  *   - background.ts: "Meeting in N min";
  *   - pim/reminder-scheduler.ts: reminders the user set for a time;
- *   - pim/checklist/ring.ts: checklist items at the time the user set;
  *   - slack/notify.ts: a Slack episode judged PUSH (under the interrupt
  *     budget, at most two a day — docs/providers/slack.md §9).
  * - ambient: everything else, and the default. Briefings and the weekly report,
@@ -18,7 +17,7 @@
  *   the quiet-hours summary of held mail (quiet-hours-summary.ts),
  *   and every agent-originated push (autonomous-agent.ts notify_user,
  *   proactive-actions.ts) whatever its category. An LLM or a heuristic chose to
- *   ring those, so they must not use up the room the callers above need. None is
+ *   ring those, so they must not use up the room the four above need. None is
  *   lost by arriving later, and the bell row keeps each one either way.
  *
  * The category still drives preferences, quiet hours and the UI label; it no

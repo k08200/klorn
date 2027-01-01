@@ -17,7 +17,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
-import { ChecklistBlock } from "../../components/checklist/home-block";
 import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
@@ -85,9 +84,6 @@ export function TodayView() {
       <TodayHeader time={time} accounts={accounts} showAccounts={!noSource} />
       {!noSource && <MailTidyNotice summary />}
       {!noSource && <DueSoonGroup accounts={accounts.accounts} />}
-      <div className="ck-card empty:hidden">
-        <ChecklistBlock />
-      </div>
       {!noSource && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!noSource && <AlertHealthBanner place="today" />}
       {!noSource && <AiAllowanceBanner />}

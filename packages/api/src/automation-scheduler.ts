@@ -43,7 +43,6 @@ import { OPEN_USERS_CHECK_MS } from "./boot-stagger.js";
 import {
   AUTO_REPLY_LINKED_INBOX_ENABLED,
   attentionAgingEnabled,
-  checklistOpenTo,
   deviceCalendarEnabled,
   keyboardTriageEnabled,
   linkedCalendarSyncEnabled,
@@ -103,7 +102,6 @@ import {
   type UnattendedDraft,
 } from "./mail/unattended-reply-check.js";
 import { usableGoogleTokenWhere } from "./mail/usable-google-token.js";
-import { READING_SWEEP_MS, sweepReadings } from "./mail-state/reading-queue.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -133,7 +131,6 @@ import {
   syncLinkedCalendars,
   syncPrimaryCalendarWindow,
 } from "./pim/calendar-sync.js";
-import { type MorningConfig, sendChecklistMornings } from "./pim/checklist/morning.js";
 import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
 import { maybeSendDueDigest } from "./pim/due-digest.js";
@@ -198,7 +195,6 @@ let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
 let lastAutoTidySweepAt = 0;
 let lastCouponSweepAt = 0;
-let lastReadingSweepAt = 0;
 let lastCodeSweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
@@ -1306,7 +1302,6 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
   // who were later deleted/disabled (accumulate-then-prune, never per-batch —
   // a per-batch prune would evict users paginated into other batches).
   const activeUserIds = new Set<string>();
-  const mornings: MorningConfig[] = [];
 
   for (;;) {
     const configs = await prisma.automationConfig.findMany({
@@ -1380,16 +1375,6 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
       imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
     );
 
-    for (const config of configs) {
-      if (!checklistOpenTo(config.userId)) continue;
-      const user = automationPlanMap.get(config.userId);
-      mornings.push({
-        ...config,
-        // effective-tier: resolved (automationPlanMap holds effectivePlansOrOwn)
-        briefingOnPlan: planHasFeature(user?.plan ?? "FREE", "daily_briefing", user?.role),
-      });
-    }
-
     const ctx: UserCycleContext = {
       automationPlanMap,
       googleConnectedUserIds,
@@ -1430,10 +1415,6 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
     if (configs.length < BATCH_SIZE) break;
     cursor = configs[configs.length - 1].userId;
   }
-
-  // The checklist's morning line (CHECKLIST_ENABLED, OFF by default: no query). One
-  // query for everybody, and none outside their mornings. Detached; never rejects.
-  if (!only) void track("checklist-morning", sendChecklistMornings(mornings));
   return activeUserIds;
 }
 
@@ -1555,13 +1536,6 @@ async function runAutomationTick(): Promise<void> {
     if (Date.now() - lastCouponSweepAt >= COUPON_SWEEP_INTERVAL_MS) {
       lastCouponSweepAt = Date.now();
       void track("coupon-reminders", sweepCouponReminders());
-    }
-
-    // Mail whose state still has to be read (mail-state/reading-queue.ts). No query while
-    // FOUR_STATES_ENABLED is off; detached, never rejects.
-    if (Date.now() - lastReadingSweepAt >= READING_SWEEP_MS) {
-      lastReadingSweepAt = Date.now();
-      void track("mail-state-sweep", sweepReadings());
     }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
@@ -1980,14 +1954,6 @@ async function finishMailWithoutPrimary(
       tags: { scope: "automation.no-primary-backfill", userId },
     });
   }
-}
-
-async function autoModeStillOn(userId: string): Promise<boolean> {
-  const now = await prisma.automationConfig.findUnique({
-    where: { userId },
-    select: { attentionMode: true },
-  });
-  return normalizeAttentionMode(now?.attentionMode) === "AUTO";
 }
 
 /** Summaries asked for per tick when the sync itself brought nothing new. */
@@ -2441,10 +2407,7 @@ async function runUserCycle(
           tierV2Enabled() &&
           autoModeSendEnabled() &&
           normalizeAttentionMode(config.attentionMode) === "AUTO" &&
-          planHasFeature(configUserPlan, "email_auto_reply", configUserRole) &&
-          // `config` was read before the plan: a trial of Pro that began in between
-          // has switched auto mode off (billing/pro-trial-start.ts).
-          (await autoModeStillOn(config.userId))
+          planHasFeature(configUserPlan, "email_auto_reply", configUserRole)
         ) {
           const guideline = effectiveAutoReplyGuideline(config.autoReplyGuideline);
           // Ordering contracts (dedupe-before-LLM, ledger-before-send,

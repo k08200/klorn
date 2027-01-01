@@ -14,7 +14,7 @@
  *
  * Change `PRO_PRICE_WEB` and this together, or CI will say so.
  */
-export const ADVERTISED_PRO_PRICE_WEB = "$19.99";
+export const ADVERTISED_PRO_PRICE_WEB = "$29.99";
 
 /**
  * Team (company) plan, standard seat (docs/design/pricing-tiers.md, LOCKED

@@ -21,7 +21,7 @@ import { registerJsonBodyParser } from "./json-body-parser.js";
 import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
 import { reportJudgeModelResolution, reportJudgeServing } from "./llm/judge-model-gate.js";
 import { JUDGE_MODEL, JUDGE_MODEL_RESOLUTION } from "./llm/openai.js";
-import { trackOutboundSockets } from "./ops/egress-meter.js";
+import { trackSockets } from "./ops/egress-meter.js";
 import { warnOfSwitchesNotUnderstood } from "./ops/feature-flags.js";
 import { attachPerfMonitor } from "./perf-monitor.js";
 import { getProviderChain } from "./providers/index.js";
@@ -56,7 +56,7 @@ import { newWork, registerWorkContextHook } from "./work-context.js";
 initSentry();
 // Before any client opens a connection, so the egress meter sees every
 // outbound socket (EGRESS_METER_ENABLED, default OFF).
-trackOutboundSockets();
+trackSockets();
 
 // Read first: a value that is not allowed must stop the start, before anything runs.
 const START_ROLE = readStartRole();
@@ -335,7 +335,6 @@ try {
   reportRolloutCohort([
     "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",
-    "PRO_TRIAL_ENABLED",
     "WEB_FORWARD_ENABLED",
     "REPLY_ALL_ENABLED",
     "REPLY_FILES_ENABLED",
@@ -361,10 +360,8 @@ try {
     "CODE_MAIL_RING_ENABLED",
     "CODE_TIDY_OFFER_ENABLED",
     "COUPON_KEEP_ENABLED",
-    "CHECKLIST_ENABLED",
     "BILL_COMPARE_ENABLED",
     "VALUE_MODEL_READ_ENABLED",
-    "FOUR_STATES_ENABLED",
     "CODE_ENTER",
     "CODE_ENTER_MAC",
     "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",

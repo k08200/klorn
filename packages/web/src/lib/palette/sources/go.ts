@@ -5,7 +5,6 @@
  * usage, and Admin for an ADMIN. Pure.
  */
 
-import { CHECKLIST_HREF } from "../../checklist";
 import {
   ASSISTANT_ACTIVITY,
   ASSISTANT_APPROVALS,
@@ -32,9 +31,6 @@ export function goEntries(ctx: PaletteContext): PaletteEntry[] {
     route("mail", t("keys.go.mail"), "/email"),
     route("calendar", t("keys.go.calendar"), "/calendar"),
   ];
-  if (user?.checklist) {
-    entries.push(route("checklist", t("checklist.open"), CHECKLIST_HREF, [t("checklist.name")]));
-  }
   if (showFilesNav(user)) entries.push(route("files", t("shellV3.palette.go.files"), FILES_HOME));
   if (ctx.subscriptionsAvailable) {
     entries.push({

@@ -468,7 +468,6 @@ async function executeToolCallInternal(
               sentAt: new Date(),
               inbox: linkedInboxAccountId ?? "primary",
               origin: opts.sentOrigin ?? "approved",
-              text: body,
               ...(opts.autonomyGrantId ? { autonomyGrantId: opts.autonomyGrantId } : {}),
             });
           } catch (err) {

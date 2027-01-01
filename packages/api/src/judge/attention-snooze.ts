@@ -18,15 +18,11 @@ export async function snoozeAttentionItem(
   // Ownership check before mutating — never mutate by bare id.
   const existing = await (
     prisma.attentionItem as unknown as {
-      findFirst: (args: unknown) => Promise<{
-        id: string;
-        source: string;
-        sourceId: string;
-      } | null>;
+      findFirst: (args: unknown) => Promise<{ id: string } | null>;
     }
   ).findFirst({
     where: { id: itemId, userId },
-    select: { id: true, source: true, sourceId: true },
+    select: { id: true },
   });
 
   if (!existing) return { ok: false, reason: "not_found" };
@@ -48,9 +44,5 @@ export async function snoozeAttentionItem(
     },
   );
 
-  if (existing.source === "EMAIL") {
-    const { noteHandled } = await import("../mail-state/handled.js");
-    await noteHandled(userId, existing.sourceId, { laterUntil: snoozeUntil });
-  }
   return { ok: true };
 }

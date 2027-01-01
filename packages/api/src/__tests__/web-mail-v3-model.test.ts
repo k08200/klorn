@@ -37,6 +37,8 @@ import {
   replyFromSuggestion,
   rowDensity,
   showsAccountChip,
+  suggestedRepliesPath,
+  suggestedReplyChips,
   undoSecondsLeft,
   withConversations,
 } from "../../../web/src/components/mail/mail-v3-model";
@@ -258,6 +260,24 @@ describe("W3 reader Brief (MD-7)", () => {
     });
   });
 
+  it("orders, trims, de-duplicates and caps the suggested replies at three", () => {
+    expect(
+      suggestedReplyChips({
+        replies: [
+          { tone: "info", text: "Can you share the deck?" },
+          { tone: "accept", text: "  Thursday works.  " },
+          { tone: "decline", text: "" },
+          { tone: "decline", text: "thursday works." },
+        ],
+      }),
+    ).toEqual([
+      { tone: "accept", text: "Thursday works." },
+      { tone: "info", text: "Can you share the deck?" },
+    ]);
+    expect(suggestedReplyChips(null)).toEqual([]);
+    expect(suggestedReplyChips({ replies: "x" as never })).toEqual([]);
+  });
+
   it("turns a suggestion into a reply draft — to the sender, Re: once", () => {
     expect(
       replyFromSuggestion({ from: "Anna <a@x.com>", senderEmail: "a@x.com", subject: "Q4" }, "Yes"),
@@ -272,6 +292,7 @@ describe("W3 reader Brief (MD-7)", () => {
     }
     expect(parseBriefOpen(null)).toBe(true);
     expect(parseBriefOpen("0")).toBe(false);
+    expect(suggestedRepliesPath("e/1")).toBe("/api/email/e%2F1/suggested-replies");
   });
 });
 

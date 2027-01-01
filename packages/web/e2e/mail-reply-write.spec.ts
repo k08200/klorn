@@ -145,6 +145,7 @@ for (const [name, viewport] of [
       await expect(body(page)).toBeFocused();
       await expect(body(page)).toHaveValue("");
       await expect(body(page)).toBeInViewport({ ratio: 1 });
+      await expect(draftButton(page)).toBeInViewport();
       // Nothing about Gmail drafts before there is text to save.
       await expect(page.getByRole("button", { name: /Save Gmail draft/ })).toHaveCount(0);
       await shot(page, `reply-${name}`);
@@ -215,13 +216,10 @@ for (const [name, viewport] of [
       await reply(page).click();
       await expect(body(page)).toBeFocused();
       await page.keyboard.type("My own words.");
-      // On a phone the reply is a sheet over the mail: back to the mail for the draft.
-      if (name === "390") await page.keyboard.press("Escape");
       await draftButton(page).click();
       await expect(question(page)).toBeVisible();
       await page.getByRole("button", { name: "Keep mine" }).click();
       await expect(body(page)).toHaveValue("My own words.");
-      if (name === "390") await page.keyboard.press("Escape");
       await draftButton(page).click();
       await page.getByRole("button", { name: "Replace", exact: true }).click();
       await expect(body(page)).toHaveValue(DRAFT.body);
@@ -347,13 +345,8 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("button", { name: "Send this reply" })).toBeEnabled();
   });
 
-  test("one tap changes the draft, in the reply box", async ({ page }) => {
-    await openMail(page);
-    await expect(page.getByRole("button", { name: "Shorter" })).toHaveCount(0);
-    await draftButton(page).click();
-    await expect(body(page)).toHaveValue(DRAFT.body);
-    const asked = page.waitForRequest((request) => request.url().endsWith("/reply-draft"));
-    await page.getByRole("button", { name: "Shorter" }).click();
-    expect((await asked).postDataJSON().intent).toMatch(/two or three short sentences/);
+  test("a Free user reads that replies are part of Pro before typing", async ({ page }) => {
+    await openMail(page, { user: { plan: "FREE", entitled: false } });
+    await expect(page.getByText(/approve and send are part of Pro/)).toBeVisible();
   });
 });

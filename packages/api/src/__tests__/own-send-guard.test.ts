@@ -99,7 +99,6 @@ describe("the routes a Free user's own mail opens", () => {
       "email-mutations.ts /compose",
       "email-mutations.ts /send",
       "email-replies.ts /:id/reply",
-      "smart-actions.ts /emails/:id/reply",
     ]);
   });
 });
