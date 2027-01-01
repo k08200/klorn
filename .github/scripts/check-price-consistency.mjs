@@ -48,6 +48,7 @@ function amount(price) {
 const source = readFileSync(PRICING_TS, "utf8");
 const web = readConst(source, "PRO_PRICE_WEB");
 const native = readConst(source, "PRO_PRICE_NATIVE");
+const max = readConst(source, "MAX_PRICE_WEB");
 
 const problems = [];
 
@@ -63,21 +64,36 @@ if (amount(native) < amount(web)) {
 // "$29.99/mo", "29,99 $ im Monat", "<strong>$29.99</strong>/month".
 const PRICE = /(?:\$\s?(\d+(?:[.,]\d{2})?)|(\d+(?:[.,]\d{2})?)\s?\$)/g;
 
-const webAmount = amount(web);
+/** What Klorn charges on the web: Pro and Max. */
+const OUR_AMOUNTS = new Set([amount(web), amount(max)]);
 
 /**
- * The former price is struck through beside Pro by one script, in every language
- * and until one day. The script must say what the app says, and no page may write
- * the amount itself, or it would still stand there afterwards.
+ * What is struck through beside a price comes from one script, in every language
+ * and until one day: Pro's former price, and the regular price of Max while Max
+ * is sold at its launch price. The script must say what the app says, and no
+ * page may write either amount itself, or it would still stand there afterwards.
  */
 const FORMER_JS = "website/pro-price.js";
 const former = readConst(source, "FORMER_PRO_PRICE");
 const formerUntil = readConst(source, "FORMER_PRO_PRICE_UNTIL");
+const regularMax = readConst(source, "MAX_REGULAR_PRICE");
+const launchEnds = readConst(source, "MAX_LAUNCH_ENDS_AT");
 const formerScript = readFileSync(FORMER_JS, "utf8");
-for (const line of [`var FORMER = "${former}";`, `var FORMER_UNTIL = "${formerUntil}";`]) {
+for (const line of [
+  `var FORMER = "${former}";`,
+  `var FORMER_UNTIL = "${formerUntil}";`,
+  `var REGULAR = "${regularMax}";`,
+  `var LAUNCH_ENDS = "${launchEnds}";`,
+]) {
   if (!formerScript.includes(line)) {
     problems.push(`${FORMER_JS}: must contain ${line} as ${PRICING_TS} says`);
   }
+}
+
+if (amount(regularMax) <= amount(max)) {
+  problems.push(
+    `${PRICING_TS}: MAX_REGULAR_PRICE (${regularMax}) must be above MAX_PRICE_WEB (${max})`,
+  );
 }
 
 /** Every index.html under website/, without pulling in a glob dependency. */
@@ -110,6 +126,8 @@ if (pages.length === 0) problems.push("no website/**/index.html found");
  * assertion above instead.
  */
 const RETIRED_PRICES = ["8.99", "7.99", former.replace("$", "")];
+/** Added by the script alone, while it is not yet charged. */
+const REGULAR_MAX = regularMax.replace("$", "");
 
 const SELF = ".github/scripts/check-price-consistency.mjs";
 
@@ -158,14 +176,14 @@ for (const page of pages) {
       const raw = (hit[1] ?? hit[2]).replace(",", ".");
       if (Number(raw) === 0) continue; // the free tier card, "$0" or "$0.00"
       seen += 1;
-      if (Number(raw) !== webAmount) {
+      if (!OUR_AMOUNTS.has(Number(raw))) {
         // A vs-page price row contains the /pricing/ link, so the same number
         // matches twice. Report it once.
         const key = `${page}:${raw}`;
         if (reported.has(key)) continue;
         reported.add(key);
         problems.push(
-          `${page}: quotes $${raw} as Klorn's price, but ${PRICING_TS} says ${web}`,
+          `${page}: quotes $${raw} as Klorn's price, but ${PRICING_TS} says ${web} and ${max}`,
         );
       }
     }
@@ -190,20 +208,34 @@ for (const page of pages) {
       problems.push(`${page}: JSON-LD price is not a number: ${hit[1]}`);
     } else if (Number(raw) === 0) {
       // The Free tier ships its own Offer at 0. That is correct and fixed.
-    } else if (Number(raw) !== webAmount) {
+    } else if (!OUR_AMOUNTS.has(Number(raw))) {
       problems.push(
-        `${page}: JSON-LD offer price is ${raw}, but ${PRICING_TS} says ${web}`,
+        `${page}: JSON-LD offer price is ${raw}, but ${PRICING_TS} says ${web} and ${max}`,
       );
     }
   }
 
-  // The prices the script adds to.
-  const marked = [...html.matchAll(/data-pro-price>\$([\d.]+)/g)];
-  if (marked.some((m) => Number(m[1]) !== webAmount)) {
-    problems.push(`${page}: data-pro-price marks a price that is not ${web}`);
+  // The prices the script adds to: each mark on its own plan's price, and no
+  // Max price without its mark, or it would not follow the change of 1 April 2027.
+  let marks = 0;
+  for (const [mark, price] of [
+    ["data-pro-price", web],
+    ["data-max-price", max],
+  ]) {
+    const marked = [...html.matchAll(new RegExp(`${mark}>\\$([\\d.]+)`, "g"))];
+    marks += marked.length;
+    if (marked.some((m) => Number(m[1]) !== amount(price))) {
+      problems.push(`${page}: ${mark} marks a price that is not ${price}`);
+    }
   }
-  if (marked.length > 0 && !html.includes('src="/pro-price.js"')) {
+  if (marks > 0 && !html.includes('src="/pro-price.js"')) {
     problems.push(`${page}: marks a price but does not load ${FORMER_JS}`);
+  }
+  if (html.replaceAll(`data-max-price>${max}`, "").includes(max)) {
+    problems.push(`${page}: shows ${max} without data-max-price`);
+  }
+  if (html.includes(REGULAR_MAX)) {
+    problems.push(`${page}: writes the regular Max price ${regularMax}, which only ${FORMER_JS} may show`);
   }
 
   // 2. Anywhere at all: a price we no longer charge.
@@ -223,6 +255,6 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `price consistency: ${web} web / ${native} native, ` +
+  `price consistency: ${web} and ${max} web / ${native} native, ` +
     `and ${pages.length} published page(s) agree with ${PRICING_TS}.`,
 );

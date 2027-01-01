@@ -208,7 +208,7 @@ body.sub{
 .sub .sub-hero .lead+p:not(.meta){font-size:13px;margin:16px 0 0;color:#385273}
 .sub .sub-hero .actions{justify-content:center;margin:24px auto 0}
 .sub .sub-hero .meta{text-align:center}
-.sub .compare-link,.sub .sub-hero .try a{display:inline-flex;align-items:center;margin:16px auto 0;min-height:40px;font-size:15px;font-weight:650;color:#143c92;text-decoration:none}
+.sub .compare-link,.sub .sub-hero .try a{display:inline-flex;align-items:center;margin:16px auto 0;min-height:44px;font-size:15px;font-weight:650;color:#143c92;text-decoration:none}
 .sub .jump{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;margin:25px 12px 0;padding:5px;background:#e9f3ff90;border:1px solid #fffe;box-shadow:var(--glass-shadow);border-radius:26px}
 .jump a{font-weight:640;font-size:14px;padding:9px 20px;color:var(--ink);text-decoration:none;border-radius:30px}
 .jump a:hover,.jump a:focus-visible{background:white;color:var(--accent)}
@@ -339,21 +339,39 @@ body.sub{
  .sub .sub-hero .wrap,.sub .prices,.sub .opts,.sub .article,.sub #verification .wrap{animation:arrive .46s cubic-bezier(.2,.7,.25,1) both}
  @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 }
-/* The former price, struck through beside the price (pro-price.js) */
+/* Plans: the former price (pro-price.js), the company row, five columns */
 .was{font-weight:500;opacity:.86;margin-right:.15em}
 .sub .amt .was{font-size:.5em;letter-spacing:-.02em;margin-right:.1em}
-
-/* The plans side by side on a phone: each row is its question over the three
-   answers, so nothing has to be scrolled sideways. The roles in the markup keep
-   it a table for screen readers although the boxes are grids. */
+.launch{display:inline-block;font-weight:650;color:#123e99}
+.sub .amt:has(.launch){height:auto}
+.sub .amt .launch{display:block;font-size:15px;letter-spacing:0;line-height:20px}
+.sub .spec-plans{min-width:860px}
 .spec-plans thead td{background:#e3eeff}
-@media(max-width:640px){
- .table-scroll .spec.spec-plans{display:block;min-width:0}
- .table-scroll .spec.spec-plans :is(thead,tbody){display:block}
- .table-scroll .spec.spec-plans tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line-2)}
- .table-scroll .spec.spec-plans tbody tr:last-child{border-bottom:0}
- .table-scroll .spec.spec-plans thead td{display:none}
- .table-scroll .spec.spec-plans :is(th,td){border:0;width:auto;min-width:0;padding:10px 4px 10px 10px;overflow-wrap:break-word}
- .table-scroll .spec.spec-plans tbody th{grid-column:1/-1;padding-bottom:0}
- .table-scroll .spec.spec-plans tbody td{padding-top:4px}
+.sub .spec-plans tbody th{width:24%}
+@media(min-width:900px){
+ .sub .prices .price-wide{grid-column:1/-1;grid-row:6;margin-top:18px;display:grid;grid-template:auto/minmax(0,1fr) minmax(0,1.5fr) auto;align-items:center;column-gap:32px}
+ .sub .price-wide .phead{margin:0}
+ .sub .price-wide ul{margin:0;padding:0;border:0}
+ .sub .price-wide .btn{margin:0;width:auto;padding-inline:28px}
 }
+/* The plan table on a narrow screen: one plan at a time, chosen above it, and
+   nothing to scroll sideways. A browser without :has() keeps the whole table. */
+.sub .plan-pick{display:none}
+@supports selector(:has(a)){@media(max-width:980px){
+ .sub .plan-pick{display:grid;grid-template-columns:repeat(4,minmax(0,auto));gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--line-2);border-radius:18px;background:#ffffffa8}
+ .sub .plan-pick legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sub .plan-pick label{position:relative;display:block;cursor:pointer}
+ .sub .plan-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+ .sub .plan-pick span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border-radius:14px;font-size:14px;font-weight:650;line-height:1.25;text-align:center;color:#24446d}
+ .sub .plan-pick input:checked+span{background:#123e99;color:#fff}
+ .sub .plan-pick input:focus-visible+span{outline:3px solid #2c64f0;outline-offset:2px}
+ .sub .spec-plans{min-width:0;table-layout:fixed}
+ .sub .spec-plans :is(thead td,tbody th){width:54%}
+ .sub .spec-plans :is(th,td){overflow-wrap:break-word}
+ .sub #compare .spec-plans tr>:nth-child(3){background:none;color:inherit}
+ .sub #compare .spec-plans thead tr>:nth-child(3){background:#e3eeff;color:#24446d}
+ .sub #compare:has(input[value="1"]:checked) tr>:nth-child(n+2):not(:nth-child(2)),
+ .sub #compare:has(input[value="2"]:checked) tr>:nth-child(n+2):not(:nth-child(3)),
+ .sub #compare:has(input[value="3"]:checked) tr>:nth-child(n+2):not(:nth-child(4)),
+ .sub #compare:has(input[value="4"]:checked) tr>:nth-child(n+2):not(:nth-child(5)){display:none}
+}}
