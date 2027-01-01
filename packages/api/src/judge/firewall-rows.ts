@@ -116,7 +116,7 @@ export function extractEmailId(
 /** Every row the list is made of, and when each was last written. */
 const versionOf = (userId: string): Prisma.Sql => {
   const ofUser = (table: Prisma.Sql) => Prisma.sql`${table} t WHERE t."userId" = ${userId}`;
-  const stamp = Prisma.sql`t."updatedAt"`;
+  const stamp = [Prisma.sql`t."id"`, Prisma.sql`t."updatedAt"`];
   return Prisma.sql`
     WITH i AS (
       SELECT "id", "source", "sourceId", "updatedAt" FROM "AttentionItem"
