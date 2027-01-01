@@ -661,7 +661,7 @@ export function amplifiedPriority(current: number, ageDays: number): number {
   return Math.min(current + boost, MAX_AMPLIFIED_PRIORITY);
 }
 
-async function amplifyStaleAttentionItems(): Promise<void> {
+export async function amplifyStaleAttentionItems(): Promise<void> {
   const cutoff = new Date(Date.now() - MIN_AGE_HOURS * 60 * 60 * 1000);
 
   // Find OPEN items that have been in queue for > MIN_AGE_HOURS and haven't
@@ -691,7 +691,7 @@ async function amplifyStaleAttentionItems(): Promise<void> {
   if (stale.length === 0) return;
 
   const now = Date.now();
-  const updates: Array<Promise<unknown>> = [];
+  const byPriority = new Map<number, string[]>();
 
   for (const item of stale) {
     const ageMs = now - item.surfacedAt.getTime();
@@ -701,23 +701,23 @@ async function amplifyStaleAttentionItems(): Promise<void> {
     // the old unbounded amplifier) is healed DOWN to 100 on its next run; a
     // normal aging item only ever rises (boost >= 0).
     if (newPriority === item.priority) continue;
-
-    updates.push(
-      (
-        prisma.attentionItem as unknown as {
-          update: (args: unknown) => Promise<unknown>;
-        }
-      )
-        .update({
-          where: { id: item.id },
-          data: { priority: newPriority, lastAmplifiedAt: new Date() },
-        })
-        .catch((err) => logDbFailure("[PATTERN] amplify stale item update failed", err)),
-    );
+    byPriority.set(newPriority, [...(byPriority.get(newPriority) ?? []), item.id]);
   }
 
-  await Promise.all(updates);
-  if (updates.length > 0) {
-    console.log(`[PATTERN] Amplified priority on ${updates.length} stale attention item(s)`);
+  // One statement per new priority: an update per item sends every whole row back.
+  let raised = 0;
+  for (const [priority, ids] of byPriority) {
+    try {
+      const { count } = await prisma.attentionItem.updateMany({
+        where: { id: { in: ids } },
+        data: { priority, lastAmplifiedAt: new Date() },
+      });
+      raised += count;
+    } catch (err) {
+      logDbFailure("[PATTERN] amplify stale items update failed", err);
+    }
+  }
+  if (raised > 0) {
+    console.log(`[PATTERN] Amplified priority on ${raised} stale attention item(s)`);
   }
 }

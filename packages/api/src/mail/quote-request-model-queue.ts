@@ -267,6 +267,11 @@ export function modelReadRequestIds(userId: string): string[] {
     .reverse();
 }
 
+/** Every mail an answer is held for. */
+export const modelReadAnswered = (userId: string): string[] => [
+  ...(ready.get(userId)?.answers.keys() ?? []),
+];
+
 /** Whether the model read this mail and said it is no request. An unreadable answer says nothing. */
 export function modelReadSaidNo(userId: string, emailId: string): boolean {
   if (!quoteRequestModelReadOpenTo(userId)) return false;
@@ -438,12 +443,13 @@ export function passOverForModel(userId: string, emailIds: Iterable<string>): vo
 
 /**
  * A mail classifyCustomerRequest reads but the page query does not name: listed
- * like the model's finds, at no call. Kept in memory only; the next search
- * finds it again.
+ * like the model's finds, at no call. The search stores it (quote-search-verdict.ts).
  */
 export function rememberRequest(userId: string, emailId: string): void {
   if (!quoteRequestModelReadOpenTo(userId)) return;
-  ready.get(userId)?.answers.set(emailId, { request: true, at: -1, length: 0, byRules: true });
+  const answers = ready.get(userId)?.answers;
+  if (!answers?.has(emailId))
+    answers?.set(emailId, { request: true, at: -1, length: 0, byRules: true });
 }
 
 /** Hands mails over to be read in the background: new ones first, else in the order given. */

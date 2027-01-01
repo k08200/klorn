@@ -100,7 +100,7 @@ vi.mock("../mail/gmail.js", () => ({
 }));
 
 vi.mock("../learning/trust-score.js", () => ({
-  readTrustScores: vi.fn(async () => new Map()),
+  readTrustRows: vi.fn(async () => new Map()),
 }));
 
 // Keep the classifier read-path invariant honest here too

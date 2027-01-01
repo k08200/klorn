@@ -69,6 +69,7 @@ import { FIREWALL_PUSH_RECENCY_MS } from "./judge/firewall-push.js";
 import { maybeLogBesideDay } from "./judge/v3/beside-flag.js";
 import { startFactsAllMailSweep } from "./judge/v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled } from "./judge/v3/flags.js";
+import { keptSettings } from "./kept-settings.js";
 import {
   effectiveAutoReplyGuideline,
   normalizeAttentionMode,
@@ -1312,27 +1313,30 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
   const mornings: MorningConfig[] = [];
 
   for (;;) {
-    const configs = await prisma.automationConfig.findMany({
-      where: {
-        ...(only ? { userId: { in: only } } : {}),
-        OR: [
-          { dailyBriefing: true },
-          { emailAutoClassify: true },
-          { autonomousAgent: true },
-          { phoneEscalationEnabled: true },
-          // A user who enabled ONLY proactive actions still needs a tick.
-          { proactiveActions: true },
-          // Auto-mode users need the sweep even with everything else off.
-          { attentionMode: "AUTO" },
-          // Focus-window users need the block-end digest sweep.
-          { focusWindowEnabled: true },
-        ],
-      },
-      take: BATCH_SIZE,
-      skip: cursor ? 1 : 0,
-      cursor: cursor ? { userId: cursor } : undefined,
-      orderBy: { userId: "asc" },
-    });
+    const after = cursor;
+    const read = () =>
+      prisma.automationConfig.findMany({
+        where: {
+          ...(only ? { userId: { in: only } } : {}),
+          OR: [
+            { dailyBriefing: true },
+            { emailAutoClassify: true },
+            { autonomousAgent: true },
+            { phoneEscalationEnabled: true },
+            // A user who enabled ONLY proactive actions still needs a tick.
+            { proactiveActions: true },
+            // Auto-mode users need the sweep even with everything else off.
+            { attentionMode: "AUTO" },
+            // Focus-window users need the block-end digest sweep.
+            { focusWindowEnabled: true },
+          ],
+        },
+        take: BATCH_SIZE,
+        skip: after ? 1 : 0,
+        cursor: after ? { userId: after } : undefined,
+        orderBy: { userId: "asc" },
+      });
+    const configs = only ? await read() : await keptSettings(`automation:${after ?? ""}`, read);
     if (configs.length === 0) break;
 
     // Fetch user plans for feature gating

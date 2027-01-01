@@ -13,6 +13,7 @@ import { db, prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
 import { bulkResolveAttentionForPendingActions } from "../judge/attention-mirror.js";
+import { keptSettings } from "../kept-settings.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { effectivePlansOrOwn } from "../org/effective-tier.js";
@@ -144,7 +145,7 @@ async function runAgentTick() {
   // DB-based dedup — no in-memory pruning needed
 
   try {
-    const configs = await prisma.automationConfig.findMany();
+    const configs = await keptSettings("agent", () => prisma.automationConfig.findMany());
 
     // Prune lastRunTime for users no longer in configs (prevents unbounded growth)
     const activeUserIds = new Set(configs.map((c) => c.userId));

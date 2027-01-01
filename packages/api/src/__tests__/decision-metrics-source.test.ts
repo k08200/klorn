@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../db.js", () => {
-  const prisma = { decisionLabel: { findMany: vi.fn() } };
+  const prisma = { decisionLabel: { findMany: vi.fn() }, $queryRaw: vi.fn(async () => []) };
   return { prisma, db: prisma };
 });
 
@@ -19,6 +19,11 @@ import { getDecisionDailySummary, getDecisionMetrics } from "../judge/decision-m
 
 const findMany = (prisma as unknown as { decisionLabel: { findMany: ReturnType<typeof vi.fn> } })
   .decisionLabel.findMany;
+
+const queryRaw = vi.mocked(prisma.$queryRaw);
+/** The first value bound in the ledger read is its source. */
+const ledgerSource = () =>
+  (queryRaw.mock.calls.at(-1)?.[0] as unknown as { values: unknown[] } | undefined)?.values[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,12 +37,12 @@ function lastWhereSource(): string | undefined {
 describe("getDecisionMetrics source filter", () => {
   it("defaults to the EMAIL ledger", async () => {
     await getDecisionMetrics({});
-    expect(lastWhereSource()).toBe("EMAIL");
+    expect(ledgerSource()).toBe("EMAIL");
   });
 
   it("reads the GITHUB ledger when source=GITHUB", async () => {
     await getDecisionMetrics({ source: "GITHUB" });
-    expect(lastWhereSource()).toBe("GITHUB");
+    expect(ledgerSource()).toBe("GITHUB");
   });
 });
 
