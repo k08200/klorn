@@ -1461,7 +1461,7 @@ export const DAILY_COST_CAP_CENTS = intEnv("DAILY_COST_CAP_CENTS", 100);
 export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10);
 
 // The same for an account in its trial of Pro (PRO_TRIAL_ENABLED): above Free, below
-// what a paying account may spend in a day; about $2 in 7 days.
+// what a paying account may spend in a day.
 export const TRIAL_DAILY_COST_CAP_CENTS = intEnv("TRIAL_DAILY_COST_CAP_CENTS", 30);
 
 // Klorn Teams seat target (pricing-tiers.md: $0.80 / seat / day, POOLED across
