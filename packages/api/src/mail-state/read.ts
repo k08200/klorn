@@ -18,6 +18,7 @@ import { type InboxScope, inboxSql, listFiltersSql } from "../judge/email-lanes.
 import { wordsStateHour } from "../judge/v3/due-clock.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { threadKeyOf } from "./matters.js";
+import { sentOnlySql } from "./sent-only.js";
 import { isDoubt } from "./settle.js";
 import { MATTER_JOIN, MATTER_KEY, SHOWN_STATE, stateSql, UNSORTED_DAYS } from "./state-sql.js";
 import { silentSince, whyLine } from "./why.js";
@@ -123,24 +124,40 @@ export async function neighbourMatters(
   return { newerId: at(-1), olderId: at(1) };
 }
 
-/** Matters per state, each once. `mine` here is the number every screen shows. */
-export async function countMatters(userId: string, scope: InboxScope): Promise<MailStateCounts> {
+/**
+ * Matters per state, each once; `mine` here is the number every screen shows. `version` is
+ * another one when a matter, a mail or its read mark changed: a list is then read again.
+ */
+export async function readStates(
+  userId: string,
+  scope: InboxScope,
+): Promise<{ counts: MailStateCounts; version: string }> {
   const counts = emptyStateCounts();
-  if (scope.kind === "unknown") return counts;
+  if (scope.kind === "unknown") return { counts, version: "" };
   const rows = await withStatementTimeout((tx) =>
-    tx.$queryRaw<Array<{ state: ShownMailState; matters: number }>>(Prisma.sql`
-      SELECT ${SHOWN_STATE} AS state, COUNT(DISTINCT ${MATTER_KEY})::int AS matters
+    tx.$queryRaw<Array<{ state: ShownMailState; matters: number; stamp: string }>>(Prisma.sql`
+      SELECT ${SHOWN_STATE} AS state, COUNT(DISTINCT ${MATTER_KEY})::int AS matters,
+             concat_ws('.', COUNT(*), COUNT(*) FILTER (WHERE NOT e."isRead"),
+               (extract(epoch FROM MAX(mm."updatedAt")) * 1000)::bigint) AS stamp
       FROM "EmailMessage" e
       ${MATTER_JOIN}
       WHERE e."userId" = ${userId}
         ${inboxSql(scope)}
         AND (mm."state" <> 'new'
           OR e."receivedAt" >= (now() AT TIME ZONE 'UTC') - make_interval(days => ${UNSORTED_DAYS}::int))
-      GROUP BY 1`),
+      GROUP BY 1
+      UNION ALL
+      SELECT 'waiting', COUNT(*)::int, concat_ws('.', 'sent', COUNT(*),
+             (extract(epoch FROM MAX(sent."sentAt")) * 1000)::bigint)
+      FROM (${sentOnlySql(userId, scope)}) sent`),
   );
-  for (const { state, matters } of rows) counts[state] = Number(matters);
-  return counts;
+  for (const { state, matters } of rows) counts[state] += Number(matters);
+  const version = rows.map(({ state, matters, stamp }) => `${state}${matters}.${stamp}`).sort();
+  return { counts, version: version.join("-") };
 }
+
+export const countMatters = async (userId: string, scope: InboxScope): Promise<MailStateCounts> =>
+  (await readStates(userId, scope)).counts;
 
 const UNSORTED: MailStateInfo = {
   state: "unsorted",
@@ -176,7 +193,7 @@ function infoOf(
     matter.comesBackAt <= now;
   const state = later ? "later" : silent ? "mine" : (matter.state as ShownMailState);
   const mine = state === "mine";
-  const dueAt = mine && !silent ? matter.dueAt : null;
+  const dueAt = mine ? matter.dueAt : null;
   const hour = dueAt && matter.quote ? wordsStateHour(matter.quote, dueAt, timeZone) : false;
   const pile = mine || later ? undefined : PILES[matter.reason];
   return {

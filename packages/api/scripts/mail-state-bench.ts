@@ -172,6 +172,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
           sentAt: at,
           inbox: "primary",
           origin: "user",
+          text: mail.body,
         });
       } else {
         const { id } = await prisma.emailMessage.create({

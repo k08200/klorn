@@ -19,8 +19,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { type OwnWords, readOwnWords } from "./own-words.js";
 import { isDoubt, type SenderCheck, type Settled } from "./settle.js";
-import { afterWorkingDays } from "./working-days.js";
+import { afterWorkingDays, answerDue } from "./working-days.js";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
@@ -211,10 +212,37 @@ export async function noteAsk(
 /** Ended matters a reply opens again: it asks for another chance. */
 const REPLY_REOPENS = new Set(["s15", "s56", "s58", "s81"]);
 
-/** A mail of the user's own went out in this conversation: the other side moves next. */
+/** Situations a bare "yes, fine" settles; an appointment then stands in the calendar. */
+const A_YES_ENDS = new Set(["s2", "s8", "s9", "s10", "s11", "s16", "s68", "s79", "s84"]);
+/** An answer to choices: the other side still says which one it is. */
+const A_YES_ANSWERS = new Set(["s1", "s3", "s4", "s5", "s6", "s13", "s83"]);
+
+/** What a mail of the user's own makes of a matter; null leaves it as it is. */
+function afterOwnWords(matter: MailMatter, words: OwnWords | null) {
+  if (words?.kind === "promise") {
+    return { state: "mine", reason: "promised", quote: cut(words.quote, 300), dueAt: words.dueAt };
+  }
+  const waiting = { state: "waiting", reason: "sent", quote: null, dueAt: matter.dueAt };
+  if (words?.kind !== "confirms") return waiting;
+  if (A_YES_ENDS.has(matter.reason) || matter.state === "see") {
+    return { state: "done", reason: "answered", quote: null, dueAt: null };
+  }
+  if (matter.state === "waiting") return null;
+  // A bill or a form is not done by saying yes to it.
+  return matter.state === "mine" &&
+    /^s\d+$/.test(matter.reason) &&
+    !A_YES_ANSWERS.has(matter.reason)
+    ? null
+    : waiting;
+}
+
+/**
+ * A mail of the user's own went out in this conversation: the other side moves next, unless
+ * its words (never stored, own-words.ts) promise something or only say yes.
+ */
 export async function noteOwnReply(
   userId: string,
-  mail: { threadId: string | null; inbox: string; sentAt: Date },
+  mail: { threadId: string | null; inbox: string; sentAt: Date; text?: string },
 ): Promise<void> {
   if (!mail.threadId) return;
   const threadKey = threadKeyOf({
@@ -230,22 +258,22 @@ export async function noteOwnReply(
   if (!matter || mail.sentAt < matter.lastMailAt || matter.reason === "caution") return;
   // The scan of the Sent folder records the same mail again.
   if (matter.sentAt && mail.sentAt <= matter.sentAt) return;
+  const timeZone = await getUserTimeZone(userId);
+  const words = mail.text ? readOwnWords(mail.text, mail.sentAt, timeZone) : null;
   // Thanks for a solved case do not open it again, and what the user closed stays closed.
-  if (matter.state === "done" && !REPLY_REOPENS.has(matter.reason)) return;
+  const promised = words?.kind === "promise" && matter.source !== "user";
+  if (matter.state === "done" && !REPLY_REOPENS.has(matter.reason) && !promised) return;
   // The user moved it after this mail went out.
   if (matter.source === "user" && matter.updatedAt > mail.sentAt) return;
-  // Confirming an appointment ends it: it stands in the calendar.
-  const confirms = matter.reason === "s84";
+  const after = afterOwnWords(matter, words);
+  if (!after) return;
   await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, lastEmailId: matter.lastEmailId },
     data: {
-      state: confirms ? "done" : "waiting",
+      ...after,
       source: "reply",
-      reason: confirms ? "answered" : "sent",
-      quote: null,
-      dueAt: null,
       sentAt: mail.sentAt,
-      comesBackAt: confirms ? null : afterWorkingDays(mail.sentAt, await getUserTimeZone(userId)),
+      comesBackAt: after.state === "waiting" ? answerDue(mail.sentAt, timeZone, matter) : null,
       laterUntil: null,
       pending: false,
       ring: false,

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { certainState } from "../mail-state/certain.js";
+import { readOwnWords } from "../mail-state/own-words.js";
 import { parseStateAnswer, STATE_SYSTEM, statePrompt } from "../mail-state/prompt.js";
 import { referenceNumbers } from "../mail-state/refs.js";
 import { type SenderCheck, type StateAnswer, settleAnswer } from "../mail-state/settle.js";
@@ -288,5 +289,32 @@ describe("mail from before the states", () => {
       state: "see",
       reason: "caution",
     });
+  });
+});
+
+describe("own words", () => {
+  const at = new Date("2027-05-04T10:00:00+09:00");
+  const kind = (text: string) => readOwnWords(text, at, "Asia/Seoul")?.kind ?? null;
+  it.each([
+    ["promise", "금요일까지 보낼게요."],
+    ["promise", "I'll send the signed form by Friday."],
+    ["promise", "我明天把合同发给您。"],
+    ["promise", "자료는 정리해서 공유하겠습니다."],
+    ["asks", "주소 알려 주시면 보내드릴게요."],
+    ["asks", "Could you send me the invoice again?"],
+    ["asks", "好的，请问几点开始？"],
+    ["confirms", "네, 좋습니다. 감사합니다."],
+    ["confirms", "Sounds good, see you then."],
+    ["confirms", "好的，谢谢！"],
+    [null, "네, 좋습니다. 그런데 가격이 조금 높네요."],
+    [null, "자료를 첨부했습니다."],
+    [null, "그날 기다리겠습니다."],
+  ] as const)("%s: %s", (expected, text) => expect(kind(text)).toBe(expected));
+  it("keeps the day a promise names", () => {
+    const words = readOwnWords("견적은 5월 7일(금)까지 보내드리겠습니다.", at, "Asia/Seoul");
+    expect(words).toMatchObject({ kind: "promise", dueAt: new Date("2027-05-07T14:59:00.000Z") });
+  });
+  it("reads nothing of what is quoted below", () => {
+    expect(kind("On Mon, Mina wrote:\n> I'll send it by Friday")).toBeNull();
   });
 });

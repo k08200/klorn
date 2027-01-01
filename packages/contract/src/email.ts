@@ -13,7 +13,7 @@
 
 import type { V3ItemBlock, V3TodayFields } from "./attention-v3.js";
 import type { LiveTier, TrustWire } from "./firewall.js";
-import type { MailStateInfo } from "./mail-state.js";
+import type { MailStateInfo, SentMatter } from "./mail-state.js";
 import type { ProviderFailureCode } from "./provider-failure.js";
 
 export type EmailPriority = "URGENT" | "NORMAL" | "LOW";
@@ -172,6 +172,8 @@ export interface EmailListResponse extends V3TodayFields {
    * did not understand and left out of the filter, as typed. Absent otherwise.
    */
   searchIgnored?: string[];
+  /** `state=waiting`, first page: mail the user wrote first and nobody has answered. */
+  sent?: SentMatter[];
 }
 
 /** Mail in one lane: every message, and the unread ones among them. */

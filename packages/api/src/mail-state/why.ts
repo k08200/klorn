@@ -346,6 +346,11 @@ const WHY: Readonly<Record<string, Words>> = {
     zh: "不亲自处理会有损失",
   },
   open: { ko: "아직 답하지 않은 메일이에요", en: "Not answered yet", zh: "还没有回复" },
+  wrote: {
+    ko: "메일을 보냈어요. 답을 기다리는 중이에요",
+    en: "You wrote; waiting for their answer",
+    zh: "已发出，正在等对方回复",
+  },
   sent: {
     ko: "답장을 보냈어요. 답을 기다리는 중이에요",
     en: "You replied; waiting for their answer",
@@ -359,6 +364,11 @@ const WHY: Readonly<Record<string, Words>> = {
   },
   later: { ko: "나중에 다시 보여 드려요", en: "Comes back later", zh: "稍后再提醒你" },
   delivered: { ko: "배송이 끝났어요", en: "Delivered", zh: "已送达" },
+  promised: {
+    ko: "직접 하겠다고 한 일이에요",
+    en: "You said you would do this",
+    zh: "这是你答应要做的",
+  },
   moved: { ko: "직접 옮겼어요", en: "You moved it here", zh: "由你移到这里" },
   rule: {
     ko: "이 보낸 사람에게 정해 둔 규칙대로 두었어요",

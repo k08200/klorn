@@ -8,6 +8,32 @@ import {
 /** How long an answer may take before the matter is the owner's again (HANDOVER-STATES.md 8). */
 export const ANSWER_DAYS = 3;
 
+/**
+ * When the user asks again: the working day before the last day a mail named, the next
+ * working day when it was urgent or that day is too near, else after ANSWER_DAYS.
+ */
+export function answerDue(
+  sentAt: Date,
+  timeZone: string,
+  matter: { dueAt: Date | null; ring: boolean },
+): Date {
+  const next = afterWorkingDays(sentAt, timeZone, 1);
+  if (matter.dueAt && matter.dueAt > sentAt) {
+    const before = workingDayBefore(matter.dueAt, timeZone);
+    return before > next ? before : next;
+  }
+  return matter.ring ? next : afterWorkingDays(sentAt, timeZone);
+}
+
+function workingDayBefore(due: Date, timeZone: string): Date {
+  let key = localDateKey(due, timeZone);
+  for (let day = 0; day === 0 || day === 6; ) {
+    key = addDaysToDateKey(key, -1);
+    day = localDayOfWeek(localDateTimeToUtc(key, "12:00", timeZone), timeZone);
+  }
+  return localDateTimeToUtc(key, "09:00", timeZone);
+}
+
 /** The morning after `days` whole working days, Saturdays and Sundays left out. */
 export function afterWorkingDays(from: Date, timeZone: string, days = ANSWER_DAYS): Date {
   let key = localDateKey(from, timeZone);

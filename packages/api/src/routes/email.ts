@@ -130,6 +130,7 @@ import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
 import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
 import { pageMatters, parseStateView, stateInfoFor } from "../mail-state/read.js";
+import { sentOnly } from "../mail-state/sent-only.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -1229,6 +1230,14 @@ export async function emailRoutes(app: FastifyInstance) {
         throw err;
       }
       const [[emails, total], unreadCount] = pageResult;
+      const sent =
+        stateView === "waiting" && pageNum === 1 && !filter && !category && !search
+          ? await sentOnly(
+              uid,
+              await resolveInboxScope(uid, inbox),
+              await readerLanguageFor(request, reply, uid),
+            )
+          : [];
       timing.mark("page");
 
       // Map to API format
@@ -1351,6 +1360,7 @@ export async function emailRoutes(app: FastifyInstance) {
           unread: unreadCount,
           page: pageNum,
           ...(searchIgnored ? { searchIgnored } : {}),
+          ...(sent.length > 0 ? { sent } : {}),
         };
       }
       timing.mark("map");

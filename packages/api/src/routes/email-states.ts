@@ -13,7 +13,7 @@ import { resolveInboxScope } from "../judge/email-lanes.js";
 import { startBackfill } from "../mail-state/backfill.js";
 import { attentionFollows } from "../mail-state/handled.js";
 import { moveMatter, undoMove } from "../mail-state/matters.js";
-import { countMatters, stateInfoFor } from "../mail-state/read.js";
+import { readStates, stateInfoFor } from "../mail-state/read.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
@@ -79,7 +79,7 @@ export function registerEmailStateRoutes(app: FastifyInstance) {
       const scope = await resolveInboxScope(userId, inbox);
       startBackfill(userId);
       try {
-        return { counts: await countMatters(userId, scope) };
+        return await readStates(userId, scope);
       } catch (err) {
         if (replyIfQueryTimedOut(err, reply)) return reply as never;
         throw err;
