@@ -72,7 +72,7 @@ async function lessonsOf(userId: string, kind?: string): Promise<Lesson[]> {
       userId,
       movedTo: { not: null },
       address: { not: null },
-      ...(kind ? { movedReason: { startsWith: `${kind}|` } } : {}),
+      ...(kind ? { movedReason: { startsWith: escapeLikePattern(`${kind}|`) } } : {}),
     },
     orderBy: { updatedAt: "desc" },
     take: LESSONS,
@@ -150,7 +150,7 @@ export async function forgetLearned(
   of: (address: string) => boolean,
 ): Promise<number> {
   const rows = await prisma.mailMatter.findMany({
-    where: { userId, movedReason: { startsWith: `${kind}|` } },
+    where: { userId, movedReason: { startsWith: escapeLikePattern(`${kind}|`) } },
     select: { id: true, address: true },
   });
   const ids = rows.flatMap(({ id, address }) => (address && of(address) ? [id] : []));

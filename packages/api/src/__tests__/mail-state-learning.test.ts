@@ -240,7 +240,8 @@ describe("a year of made-up mail", () => {
   }
 
   it.each(people)("%s: at most 1 in 100 wrong in the last three months", (_name, wants) => {
-    const mean = [1, 2, 3, 4, 5].reduce((sum, seed) => sum + lastQuarter(wants, seed), 0) / 5;
+    const years = Array.from({ length: 20 }, (_, i) => lastQuarter(wants, i + 1));
+    const mean = years.reduce((sum, one) => sum + one, 0) / years.length;
     expect(mean).toBeLessThanOrEqual(0.01);
   });
 });
