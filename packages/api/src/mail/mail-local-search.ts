@@ -18,11 +18,13 @@
  * so the assistant's `list_emails` reads queries the way it always did.
  */
 
-import type { LiveTier } from "@klorn/contract";
+import type { LiveTier, MailState } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { lanesSql } from "../judge/email-lanes.js";
+import { MATTER_JOIN, SHOWN_STATE } from "../mail-state/state-sql.js";
+import { STATE_OPERATORS, stateOfWord } from "./state-operator.js";
 import { containsSql, textMatchSql } from "./word-search-sql.js";
 
 export type MailFolder = "inbox" | "sent" | "any";
@@ -45,6 +47,8 @@ export interface ParsedMailQuery {
   hasAttachment?: boolean;
   /** `lane:` values (list operators only); several are OR-ed. */
   lanes: LiveTier[];
+  /** `state:` values, where the caller reads them; several are OR-ed. */
+  states: MailState[];
   /** Operators this parser doesn't understand (left out of the filter). */
   ignored: string[];
 }
@@ -52,6 +56,8 @@ export interface ParsedMailQuery {
 export interface ParseMailQueryOptions {
   /** Also read `account:`, `has:attachment` and `lane:` (the Mail list's search). */
   listOperators?: boolean;
+  /** Also read `state:`, for whom the four states are open. */
+  states?: boolean;
 }
 
 const LANE_OPERATOR_VALUES: ReadonlyMap<string, LiveTier> = new Map([
@@ -120,6 +126,7 @@ export function parseMailQuery(
     folder: "inbox",
     accounts: [],
     lanes: [],
+    states: [],
     ignored: [],
   };
   const listOps = options.listOperators === true;
@@ -137,6 +144,12 @@ export function parseMailQuery(
     const colon = token.indexOf(":");
     const op = colon > 0 ? token.slice(0, colon).toLowerCase() : "";
     const value = colon > 0 ? token.slice(colon + 1) : token;
+    const state =
+      options.states && (op === "lane" || STATE_OPERATORS.has(op)) ? stateOfWord(value) : undefined;
+    if (state) {
+      if (!parsed.states.includes(state)) parsed.states.push(state);
+      continue;
+    }
     if (!op || !value) {
       if (token.replace(/^[-+]/, "")) parsed.text.push(token.replace(/^\+/, ""));
       continue;
@@ -421,10 +434,13 @@ function searchFromSql(query: MailSearchQuery): Prisma.Sql | null {
   }
   const lanes = lanesSql(parsed.lanes);
   const conditions = [...scope, ...mailQueryConditionsSql(parsed)];
+  const inState = parsed.states.length > 0;
+  if (inState) conditions.push(Prisma.sql`${SHOWN_STATE} IN (${Prisma.join(parsed.states)})`);
   const where =
     conditions.length > 0 ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}` : Prisma.empty;
   return Prisma.sql`FROM "EmailMessage" e
     ${lanes.join}
+    ${inState ? MATTER_JOIN : Prisma.empty}
     WHERE e."userId" = ${query.userId}
     ${lanes.predicate}
     ${where}`;

@@ -437,6 +437,15 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
     hrefOf,
     named: shown === "all",
   };
+  const stateNames = useMemo(
+    () => ({
+      mine: t(STATE_NAME_KEY.mine),
+      waiting: t(STATE_NAME_KEY.waiting),
+      see: t(STATE_NAME_KEY.see),
+      done: t(STATE_NAME_KEY.done),
+    }),
+    [t],
+  );
   const searchAccounts = useMemo(
     () => list.inboxes.flatMap((inbox) => inbox.label?.trim() || inbox.email || []),
     [list.inboxes],
@@ -648,6 +657,7 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
               inputRef={searchRef}
               accounts={searchAccounts}
               onAsk={askAssistant}
+              stateNames={stateNames}
             />
             {search && (
               <SearchChipRow
@@ -658,6 +668,7 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
                 }}
                 accounts={searchAccounts.map((value) => ({ value, label: value }))}
                 laneName={(lane) => laneName(lane.toUpperCase() as never)}
+                stateNames={stateNames}
                 ignored={list.searchIgnored}
               />
             )}

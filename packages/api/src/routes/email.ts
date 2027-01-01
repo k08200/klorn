@@ -1193,7 +1193,10 @@ export async function emailRoutes(app: FastifyInstance) {
       // in its order. Operators it did not understand ride back as `searchIgnored`.
       let searchIgnored: string[] | undefined;
       const searchPage = async (query: string): Promise<[EmailListRow[], number]> => {
-        const parsed = parseMailQuery(query, new Date(), { listOperators: true });
+        const parsed = parseMailQuery(query, new Date(), {
+          listOperators: true,
+          states: statesOpen,
+        });
         searchIgnored = parsed.ignored;
         const page = await pageMailSearchIds({
           userId: uid,

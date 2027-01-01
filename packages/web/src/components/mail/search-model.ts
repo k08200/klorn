@@ -19,9 +19,42 @@
  * Pure: pinned by the api vitest suite (web-mail-actions.test.ts).
  */
 
+import type { MailState } from "@klorn/contract";
+import { MAIL_STATES } from "../../lib/mail-state";
+
 /** The lanes `lane:` takes, in display order (no retired AUTO / CALL). */
 export const SEARCH_LANES = ["push", "meeting", "queue", "info", "silent"] as const;
 export type SearchLane = (typeof SEARCH_LANES)[number];
+
+/**
+ * Who sees mail by its four states searches by them: `state:` with the word on screen. The
+ * server takes these and the same words of the other languages (api mail/state-operator.ts).
+ */
+export type StateNames = Readonly<Record<MailState, string>>;
+const STATE_OPS: ReadonlySet<string> = new Set(["state", "상태", "状态", "狀態"]);
+const plainWord = (word: string) => word.toLowerCase().replace(/[\s_-]+/g, "");
+
+/** The state the query names, the last one; null for none, or a word of another language. */
+export function searchedState(query: string, names: StateNames): MailState | null {
+  let found: MailState | null = null;
+  for (const token of searchTokens(query)) {
+    const { op, value } = tokenOperator(token);
+    if (op !== "lane" && !STATE_OPS.has(op)) continue;
+    const word = plainWord(value);
+    found =
+      MAIL_STATES.find((state) => state === word || plainWord(names[state]) === word) ?? found;
+  }
+  return found;
+}
+
+/** The query with its state, or its old lane, replaced by this one. */
+export function setSearchedState(query: string, name: string | null): string {
+  const kept = searchTokens(query).filter((token) => {
+    const { op } = tokenOperator(token);
+    return op !== "lane" && !STATE_OPS.has(op);
+  });
+  return join(name === null ? kept : [...kept, `state:${quoteValue(name)}`]);
+}
 
 /** The operators offered as suggestions, in order. `value` = a complete token. */
 export const SEARCH_OPERATORS: ReadonlyArray<{
@@ -166,6 +199,8 @@ export interface SuggestionSources {
   accounts: readonly string[];
   /** Recent queries, newest first. */
   recent: readonly string[];
+  /** With the four states: their words, offered in place of the lanes. */
+  stateNames?: StateNames;
 }
 
 /** The last token, being typed, and the text before it (a trailing space = a new, empty token). */
@@ -190,17 +225,21 @@ export function searchSuggestions(
   const { op, value } = tokenOperator(last);
   const lowerValue = value.toLowerCase();
 
+  const names = sources.stateNames;
+
   if (op) {
     const values =
-      op === "lane"
-        ? SEARCH_LANES.map((lane) => lane as string)
-        : op === "account"
-          ? sources.accounts.map(quoteValue)
-          : op === "has"
-            ? ["attachment"]
-            : op === "is"
-              ? ["unread", "read"]
-              : [];
+      names && STATE_OPS.has(op)
+        ? MAIL_STATES.map((state) => quoteValue(names[state]))
+        : op === "lane" && !names
+          ? SEARCH_LANES.map((lane) => lane as string)
+          : op === "account"
+            ? sources.accounts.map(quoteValue)
+            : op === "has"
+              ? ["attachment"]
+              : op === "is"
+                ? ["unread", "read"]
+                : [];
     for (const candidate of values) {
       if (!candidate.toLowerCase().replace(/"/g, "").startsWith(lowerValue)) continue;
       add({
@@ -228,7 +267,8 @@ export function searchSuggestions(
     }
   }
   for (const operator of SEARCH_OPERATORS) {
-    const name = operator.token ?? `${operator.op}:`;
+    const op = operator.op === "lane" && names ? "state" : operator.op;
+    const name = operator.token ?? `${op}:`;
     if (typed !== "" && !name.startsWith(typed)) continue;
     add({
       id: `op.${name}`,

@@ -19,10 +19,12 @@ import {
   RECENT_SEARCHES_MAX,
   SEARCH_LANES,
   searchChips,
+  searchedState,
   searchSuggestions,
   searchTokens,
   setFlag,
   setOperator,
+  setSearchedState,
   tokenOperator,
 } from "../../../web/src/components/mail/search-model";
 import {
@@ -68,9 +70,11 @@ import {
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
+import { MAIL_STATES, STATE_NAME_KEY } from "../../../web/src/lib/mail-state";
 import { paletteEntries } from "../../../web/src/lib/palette";
 import { mailSearchEntries } from "../../../web/src/lib/palette/sources/mail-search";
 import type { PaletteContext } from "../../../web/src/lib/palette/types";
+import { translateIn } from "../../../web/src/lib/translate";
 import { parseMailQuery } from "../mail/mail-local-search";
 
 const ROOT = resolve(__dirname, "../../..");
@@ -548,6 +552,31 @@ describe("W7 — the search model", () => {
     ]);
     expect(searchSuggestions("is:", sources).map((s) => s.label)).toEqual(["is:unread", "is:read"]);
     expect(searchSuggestions("", sources, 3)).toHaveLength(3);
+  });
+
+  it("with the four states it offers and reads their words, and the API takes each", () => {
+    for (const locale of ["ko", "en", "zh"] as const) {
+      const names = Object.fromEntries(
+        MAIL_STATES.map((state) => [state, translateIn(locale, STATE_NAME_KEY[state])]),
+      ) as Record<(typeof MAIL_STATES)[number], string>;
+      const own = { accounts: [], recent: [], stateNames: names };
+      const offered = searchSuggestions("state:", own);
+      expect(offered).toHaveLength(4);
+      expect(searchSuggestions("sta", own)[0].label).toBe("state:");
+      expect(searchSuggestions("lane:", own)).toEqual([]);
+      offered.forEach(({ next }, index) => {
+        const state = MAIL_STATES[index];
+        expect(searchedState(next, names)).toBe(state);
+        expect(
+          parseMailQuery(next, new Date(), { listOperators: true, states: true }),
+        ).toMatchObject({ states: [state], ignored: [], text: [] });
+      });
+      const set = setSearchedState("invoice lane:push", names.mine);
+      expect(searchedState(set, names)).toBe("mine");
+      expect(set).not.toContain("lane:");
+      expect(setSearchedState(set, null)).toBe("invoice");
+    }
+    expect(searchSuggestions("state:", { accounts: [], recent: [] })).toEqual([]);
   });
 
   it("↓/↑ move through the suggestions and back to the typed text", () => {
