@@ -35,13 +35,22 @@ import {
   settingsSectionsFor,
   withQueryAndFragment,
 } from "../../../web/src/app/settings/sections";
-import { shellV3Enabled } from "../../../web/src/app/settings/shell-v3";
+import { settingsPagesEnabled, shellV3Enabled } from "../../../web/src/app/settings/shell-v3";
 import { HOTKEYS } from "../../../web/src/lib/hotkeys";
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
 import { DENSITIES } from "../../../web/src/lib/platform-stamp";
 import { CORE_TIERS } from "../../../web/src/lib/tiers";
+
+describe("settingsPagesEnabled", () => {
+  it("needs the grouped nav and the glass design, each exactly true", () => {
+    expect(settingsPagesEnabled({ shellV3: true, liquidGlass: true })).toBe(true);
+    for (const user of [null, {}, { shellV3: true }, { liquidGlass: true }]) {
+      expect(settingsPagesEnabled(user)).toBe(false);
+    }
+  });
+});
 
 describe("shellV3Enabled", () => {
   it("is on only when the server sends exactly true", () => {

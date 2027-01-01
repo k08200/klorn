@@ -103,6 +103,9 @@ export function withQueryAndFragment(path: string, search: string, hash: string)
   return `${path}${query}${fragment}`;
 }
 
+/** The list of the pages on a phone; elsewhere it forwards to the first section. */
+export const SETTINGS_INDEX = "/settings";
+
 /**
  * Where `/settings` forwards to: the first section, carrying the query and
  * fragment along so OAuth callbacks (`?google=…`, `?inbox=…`), stored

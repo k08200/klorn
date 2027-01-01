@@ -687,9 +687,9 @@
     backdrop-filter: var(--lg-blur);
     box-shadow: var(--lg-rim), var(--lg-float);
   }
-}
-[data-liquid] [data-settings-nav] a {
-  border-radius: 22px;
+  [data-liquid] [data-settings-nav] a {
+    border-radius: 22px;
+  }
 }
 [data-liquid] [data-settings-nav] a[aria-current="page"] {
   background: var(--lg-field-edge);
