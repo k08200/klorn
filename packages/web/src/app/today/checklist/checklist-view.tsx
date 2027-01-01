@@ -35,19 +35,47 @@ function Group({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
+/** Finished items: one line with their number, opened by who wants them. */
+function Folded({
+  words,
+  items,
+  openId,
+  row,
+}: {
+  words: (count: string) => string;
+  items: readonly ChecklistItem[];
+  openId: string | null;
+  row: (item: ChecklistItem) => ReactNode;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <details
+      className="ck-group ck-before"
+      open={items.some((item) => item.id === openId) || undefined}
+    >
+      <summary className="focus-ring">
+        <Icon icon={Icons.disclosure} size={16} />
+        {words(String(items.length))}
+      </summary>
+      <ul>{items.map(row)}</ul>
+    </details>
+  );
+}
+
 /** The checklist: To do, Doing, Done, for today, for work, or all of it. */
 export function ChecklistPage() {
   const { t } = useT();
   const { user } = useAuth();
   const { confirm } = useConfirm();
   const list = useChecklist();
-  const { setState, notice } = useTicked(list.change);
-  const openedId = useSearchParams().get("item");
+  const ticked = useTicked(list.change);
+  const calledId = useSearchParams().get("item");
+  const [openId, setOpenId] = useState(calledId);
   const [picked, setPicked] = useState<ChecklistView | null>(null);
   const { data } = list;
-  const opened = data?.items.find((item) => item.id === openedId);
+  const called = data?.items.find((item) => item.id === calledId);
   // An item from a notification is shown whatever view it is in.
-  const view = picked ?? (opened && !inView(opened, "today") ? "all" : "today");
+  const view = picked ?? (called && !inView(called, "today") ? "all" : "today");
 
   const remove = async (item: ChecklistItem) => {
     const yes = await confirm({
@@ -61,21 +89,29 @@ export function ChecklistPage() {
     if (yes) void list.remove(item);
   };
 
-  const row = (item: ChecklistItem) =>
-    data && (
-      <ChecklistRow
-        key={item.id}
-        item={item}
-        opened={item.id === openedId}
-        list={list}
-        onState={setState}
-        onDelete={(one) => void remove(one)}
-        today={data.today}
-        timeZone={data.timeZone}
-      />
+  const groups = data && groupItems(ticked.inPlace(data.items), view);
+  const empty = groups && groups.doing.length + groups.todo.length === 0;
+  const asking = groups && [...groups.doing, ...groups.todo].find((item) => item.askDone)?.id;
+  const row = (held: ChecklistItem) => {
+    const item = data?.items.find((one) => one.id === held.id) ?? held;
+    return (
+      data && (
+        <ChecklistRow
+          key={item.id}
+          item={item}
+          open={item.id === openId}
+          onOpen={() => setOpenId(item.id === openId ? null : item.id)}
+          called={item.id === calledId}
+          asks={item.id === asking}
+          list={list}
+          ticked={ticked}
+          onDelete={(one) => void remove(one)}
+          today={data.today}
+          timeZone={data.timeZone}
+        />
+      )
     );
-  const groups = data && groupItems(data.items, view);
-  const empty = groups && Object.values(groups).every((group) => group.length === 0);
+  };
 
   return (
     <div className="ck-page" data-testid="checklist-page">
@@ -118,7 +154,7 @@ export function ChecklistPage() {
             now={onClock(new Date().toISOString(), data.timeZone)}
             add={list.add}
           />
-          {openedId && !opened && <p className="ck-hint">{t("checklist.gone")}</p>}
+          {calledId && !called && <p className="ck-hint">{t("checklist.gone")}</p>}
           {empty && <p className="ck-empty">{t(`checklist.empty.${view}`)}</p>}
           {groups.doing.length > 0 && (
             <Group id="ck-doing" title={t("checklist.state.doing")}>
@@ -130,28 +166,20 @@ export function ChecklistPage() {
               {groups.todo.map(row)}
             </Group>
           )}
-          {groups.doneToday.length > 0 && (
-            <Group
-              id="ck-done"
-              title={t(view === "today" ? "checklist.state.done" : "checklist.doneToday")}
-            >
-              {groups.doneToday.map(row)}
-            </Group>
-          )}
-          {groups.doneBefore.length > 0 && (
-            <details
-              className="ck-group ck-before"
-              open={groups.doneBefore.some((item) => item.id === openedId) || undefined}
-            >
-              <summary className="focus-ring">
-                <Icon icon={Icons.disclosure} size={16} />
-                {t("checklist.doneBefore", { count: String(groups.doneBefore.length) })}
-              </summary>
-              <ul>{groups.doneBefore.map(row)}</ul>
-            </details>
-          )}
           <Suggestions suggestions={data.suggestions} today={data.today} answer={list.answer} />
-          {notice}
+          <Folded
+            words={(count) => t("checklist.doneToday", { count })}
+            items={groups.doneToday}
+            openId={openId}
+            row={row}
+          />
+          <Folded
+            words={(count) => t("checklist.doneBefore", { count })}
+            items={groups.doneBefore}
+            openId={openId}
+            row={row}
+          />
+          {ticked.said}
         </>
       )}
     </div>

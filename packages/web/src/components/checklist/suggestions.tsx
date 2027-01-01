@@ -2,7 +2,7 @@
 
 import type { ChecklistSuggestion } from "@klorn/contract";
 import Link from "next/link";
-import { dueWords } from "../../lib/checklist";
+import { dueHead } from "../../lib/checklist";
 import { useT } from "../../lib/i18n";
 import type { Checklist } from "./use-checklist";
 
@@ -32,7 +32,7 @@ export function Suggestions({
                 {one.title}
               </p>
               <p className="ck-meta">
-                {one.due && <span>{dueWords(one.due, today, locale)}</span>}
+                {one.due && <span>{dueHead(one.due, today, locale)}</span>}
                 {one.from && <span>{one.from}</span>}
               </p>
               {one.evidence && <blockquote className="ck-quote">{one.evidence}</blockquote>}
@@ -51,7 +51,7 @@ export function Suggestions({
                 type="button"
                 onClick={() => void answer(one, true)}
                 aria-describedby={`ck-s-${one.id}`}
-                className="ck-btn focus-ring"
+                className="ck-text focus-ring"
               >
                 {t("checklist.add")}
               </button>
@@ -59,7 +59,7 @@ export function Suggestions({
                 type="button"
                 onClick={() => void answer(one, false)}
                 aria-describedby={`ck-s-${one.id}`}
-                className="ck-btn focus-ring"
+                className="ck-text focus-ring"
               >
                 {t("checklist.suggestions.no")}
               </button>

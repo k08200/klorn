@@ -73,6 +73,12 @@ export function dueWords(due: ChecklistDue, today: string, locale: string): stri
   return due.time ? `${day} ${timeWords(due.time, locale)}` : day;
 }
 
+/** The same at the head of a line: the browser writes "today" in small letters. */
+export function dueHead(due: ChecklistDue, today: string, locale: string): string {
+  const words = dueWords(due, today, locale);
+  return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
+}
+
 export function timeWords(time: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     hour: "numeric",

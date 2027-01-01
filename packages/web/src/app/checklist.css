@@ -1,25 +1,26 @@
-/* The checklist (CHECKLIST_ENABLED): its page and its few lines on Home. On the
-   app's own colour tokens, so it stands in every shell; under LIQUID_GLASS what is
-   pressed or floats is glass (--lg-*, liquid.css), and the list and what is typed
-   stay solid. Every control is at least 44px. */
+/* The checklist (CHECKLIST_ENABLED): its page and its few lines on Home. It is paper,
+   not glass: what floats over it (the row's menu) is glass of its own. On the app's
+   colour tokens, so it stands in every shell. Every control is at least 44px. */
 @layer components {
   .ck-page {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 24px;
     width: 100%;
-    max-width: 820px;
+    max-width: 784px;
     margin-inline: auto;
     padding: 16px 32px 40px;
     color: var(--ink);
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
     word-break: keep-all;
   }
   .ck-page h1 {
-    font-size: 28px;
-    line-height: 36px;
+    margin-top: -16px;
+    font-size: 24px;
+    line-height: 32px;
     font-weight: 700;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.02em;
     outline: none;
   }
   .ck-back {
@@ -45,8 +46,9 @@
     color: var(--ink-2);
   }
   .ck-empty {
-    padding-block: 24px;
+    padding-block: 16px;
     font-size: 15px;
+    line-height: 22px;
   }
 
   .ck-field {
@@ -69,30 +71,39 @@
     color: var(--ink-2);
     opacity: 1;
   }
-  .ck-btn {
+  .ck-btn,
+  .ck-chip,
+  .ck-text {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
     padding: 8px 16px;
-    border-radius: 12px;
+    border-radius: 22px;
     font-size: 14px;
     line-height: 20px;
     font-weight: 600;
     white-space: nowrap;
     color: var(--ink);
-    background: var(--surface-panel);
-    box-shadow: inset 0 0 0 1px var(--hairline-control);
     cursor: pointer;
   }
-  .ck-btn:hover {
+  .ck-btn,
+  .ck-chip {
+    box-shadow: inset 0 0 0 1px var(--hairline-control);
+  }
+  .ck-text {
+    padding-inline: 10px;
+    color: var(--accent-deep);
+  }
+  :is(.ck-btn, .ck-chip, .ck-text):hover {
     background: var(--hover);
   }
-  .ck-btn[aria-pressed="true"] {
-    color: var(--accent-solid-ink);
-    background: var(--accent-solid);
-    box-shadow: none;
+  /* Chosen: a tinted spot and heavier words; blue is for the next step alone. */
+  .ck-chip[aria-pressed="true"] {
+    font-weight: 700;
+    background: color-mix(in srgb, var(--accent-solid) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--accent-solid);
   }
   .ck-primary {
     color: var(--accent-solid-ink);
@@ -112,33 +123,25 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    padding: 12px;
-    border-radius: 20px;
-    background: var(--surface-panel);
-    box-shadow: inset 0 0 0 1px var(--hairline);
   }
   .ck-add-line {
     display: flex;
+    align-items: center;
     gap: 8px;
   }
   .ck-add-title {
     flex: 1 1 auto;
+    min-height: 52px;
   }
-  .ck-add-when {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 8px;
-  }
+  .ck-add-when,
   .ck-due {
     display: flex;
-    flex: 1 1 320px;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
+    gap: 8px;
     min-width: 0;
   }
-  .ck-due label {
+  :is(.ck-add-when, .ck-due) label {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -147,19 +150,13 @@
     font-size: 14px;
     color: var(--ink-2);
   }
-  .ck-due .ck-hint {
-    flex: 1 1 100%;
-  }
 
-  .ck-group {
-    display: grid;
-    gap: 4px;
-  }
   .ck-group > h2,
   .ck-before > summary {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 24px;
-    font-weight: 700;
+    font-weight: 600;
+    outline: none;
   }
   .ck-before > summary {
     display: flex;
@@ -173,12 +170,16 @@
   .ck-before[open] > summary > svg {
     transform: rotate(90deg);
   }
+  /* The folded lists are one block. */
+  .ck-before + .ck-before {
+    margin-top: -24px;
+  }
   .ck-row {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;
     align-items: start;
-    column-gap: 8px;
-    padding-block: 8px;
+    column-gap: 4px;
+    padding-block: 6px;
     border-radius: 12px;
     outline: none;
   }
@@ -186,10 +187,28 @@
     border-top: 1px solid var(--hairline);
     border-radius: 0;
   }
-  .ck-row:focus-visible,
-  .ck-row[data-opened] {
+  .ck-row:focus-visible {
     border-radius: 12px;
-    box-shadow: 0 0 0 2px var(--accent-solid);
+    outline: 2px solid var(--accent-solid);
+    outline-offset: 4px;
+  }
+  .ck-row[data-phase="leaves"] {
+    interpolate-size: allow-keywords;
+    overflow: hidden;
+    animation: ck-leave 200ms ease-out forwards;
+  }
+  @keyframes ck-leave {
+    to {
+      height: 0;
+      padding-block: 0;
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ck-row[data-phase="leaves"] {
+      animation: none;
+      display: none;
+    }
   }
   .ck-suggestions .ck-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -199,6 +218,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
+    margin-left: -10px;
     border-radius: 22px;
     cursor: pointer;
   }
@@ -228,12 +248,25 @@
     outline-offset: -2px;
   }
   .ck-what {
+    display: block;
     min-width: 0;
-    padding-block: 10px 4px;
+    min-height: 44px;
+    padding-block: 1px;
+    text-align: start;
+  }
+  .ck-what-open {
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .ck-what-open:hover .ck-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
   .ck-title {
-    font-size: 16px;
-    line-height: 24px;
+    display: block;
+    font-size: 15px;
+    line-height: 22px;
     font-weight: 600;
   }
   .ck-row[data-state="done"] .ck-title {
@@ -244,23 +277,32 @@
   .ck-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 12px;
+    /* A dot before each part; the one that begins a line is cut away. */
+    margin-left: -16px;
+    clip-path: inset(0 0 0 16px);
     font-size: 14px;
     line-height: 20px;
     color: var(--ink-2);
   }
-  /* "today" and "tomorrow" come from the browser in small letters. */
-  .ck-meta > span::first-letter {
-    text-transform: uppercase;
+  .ck-meta > span::before {
+    content: "·";
+    display: inline-block;
+    width: 16px;
+    text-align: center;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .ck-meta:empty {
+    display: none;
   }
   .ck-late {
     font-weight: 600;
-    color: var(--state-danger-ink);
+    color: var(--state-late);
   }
-  .ck-rings {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .ck-rings > svg {
+    display: inline;
+    margin-right: 4px;
+    vertical-align: -3px;
   }
   .ck-mail {
     display: inline-flex;
@@ -291,36 +333,33 @@
     --row-h-list: 44px;
     display: flex;
     align-items: center;
-    gap: 4px;
   }
-  .ck-ask,
-  .ck-edit {
+  .ck-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    grid-column: 2 / -1;
+    column-gap: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  .ck-ask > .ck-text {
+    margin-left: -10px;
+  }
+  .ck-edit,
+  .ck-detail {
     display: grid;
     grid-column: 2 / -1;
+    justify-items: start;
     gap: 8px;
-    padding-block: 4px 8px;
-    font-size: 14px;
-    line-height: 20px;
+    padding-block: 4px 12px;
   }
-  .ck-notice {
-    position: sticky;
-    bottom: calc(12px + var(--main-clear, 0px));
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 6px 6px 16px;
-    border-radius: 16px;
-    font-size: 14px;
-    line-height: 20px;
-    background: var(--surface-elevated);
-    box-shadow:
-      0 0 0 1px var(--hairline-control),
-      0 12px 32px -8px rgb(12 34 104 / 0.34);
+  .ck-edit {
+    justify-items: stretch;
   }
-  .ck-notice > p {
-    flex: 1 1 auto;
-    min-width: 0;
+  .ck-detail-title {
+    display: none;
   }
 
   .ck-home {
@@ -329,7 +368,9 @@
     min-width: 0;
     padding: 12px 40px;
     border-bottom: 1px solid var(--hairline);
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
+    word-break: keep-all;
   }
   .ck-home-head {
     display: flex;
@@ -338,9 +379,9 @@
     gap: 12px;
   }
   .ck-home h2 {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 24px;
-    font-weight: 700;
+    font-weight: 600;
     outline: none;
   }
   .ck-home-all {
@@ -354,8 +395,6 @@
     color: var(--ink-2);
   }
   .ck-home .ck-row {
-    grid-template-columns: 44px minmax(0, 1fr);
-    margin-left: -10px;
     padding-block: 0;
   }
   .ck-home .ck-row + .ck-row {
@@ -370,8 +409,8 @@
   .ck-title-link {
     display: block;
     /* 44px to tap on one line, and room for a second one. */
-    padding-block: 10px;
-    margin-bottom: -10px;
+    padding-block: 11px;
+    margin-bottom: -11px;
     border-radius: 12px;
   }
   /* A conversation takes the whole sheet. */
@@ -382,7 +421,7 @@
   .ck-card .ck-home {
     padding: 8px 18px 12px;
     border: 1px solid var(--hairline);
-    border-radius: 16px;
+    border-radius: 20px;
     background: var(--surface-panel);
   }
 
@@ -396,68 +435,64 @@
     .ck-views {
       align-self: stretch;
     }
-    .ck-due {
-      gap: 8px;
-    }
-    .ck-due label {
-      flex: 1 1 146px;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 4px;
-    }
-    .ck-due .ck-field {
-      padding-inline: 10px;
-    }
     .ck-suggestions .ck-row {
       grid-template-columns: minmax(0, 1fr);
     }
-    .ck-suggestions .ck-what {
-      padding-bottom: 8px;
+    .ck-suggestions .ck-side {
+      margin-left: -10px;
     }
   }
   /* The narrowest phones: the words keep the width, the buttons go under them. */
   @media (width < 22.5rem) {
-    .ck-row[data-state] .ck-side {
+    .ck-page .ck-row[data-state] .ck-side {
       grid-column: 2 / -1;
+      margin-left: -10px;
+    }
+  }
+  /* A wide window: the list keeps 720, and an opened item's details stand beside it,
+     level with its row (no `top`: where the row begins). */
+  @media (width >= 75rem) {
+    .ck-page {
+      position: relative;
+      max-width: 1176px;
+      padding-right: 424px;
+    }
+    .ck-row[data-open] {
+      background: color-mix(in srgb, var(--accent-solid) 8%, transparent);
+      border-radius: 0;
+      box-shadow:
+        -8px 0 0 color-mix(in srgb, var(--accent-solid) 8%, transparent),
+        8px 0 0 color-mix(in srgb, var(--accent-solid) 8%, transparent);
+    }
+    .ck-detail {
+      position: absolute;
+      right: 32px;
+      width: 360px;
+      padding: 20px;
+      border: 1px solid var(--hairline);
+      border-radius: 20px;
+      background: var(--surface-panel);
+    }
+    .ck-detail-title {
+      display: block;
+      font-size: 17px;
+      line-height: 24px;
     }
   }
 }
 
-[data-liquid] .ck-btn {
-  border-radius: 22px;
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim);
+/* No fade above the tab bar: the last row is whole or behind the bar. */
+[data-liquid]:has(.ck-page) :is([data-testid="bottom-tabs"], [data-float="bar"])::after {
+  display: none;
 }
-[data-liquid] .ck-btn:hover {
-  background: var(--lg-fill-hover);
-}
-[data-liquid] :is(.ck-primary, .ck-btn[aria-pressed="true"]) {
+
+/* The next step is the app's blue button; all else here stays plain. */
+[data-liquid] .ck-primary {
   color: #fff;
   background: var(--lg-tint) #1d4fd7;
   box-shadow: var(--lg-tint-rim);
 }
-[data-liquid] :is(.ck-primary, .ck-btn[aria-pressed="true"]):hover {
+[data-liquid] .ck-primary:hover {
   background: var(--lg-tint) #1d4fd7;
   filter: brightness(0.94);
-}
-[data-liquid] .ck-add {
-  border-radius: 28px;
-  background: var(--lg-fill);
-  box-shadow: var(--lg-rim);
-}
-/* No glass on glass. */
-[data-liquid] .ck-add .ck-btn:not(.ck-primary, [aria-pressed="true"]) {
-  background: var(--lg-spot);
-  box-shadow: inset 0 0 0 1px var(--lg-field-edge);
-}
-[data-liquid] .ck-field {
-  border-color: var(--lg-field-edge);
-  border-radius: 22px;
-}
-[data-liquid] .ck-notice {
-  border-radius: 28px;
-  background: var(--lg-thick);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  box-shadow: var(--lg-rim), var(--lg-float);
 }

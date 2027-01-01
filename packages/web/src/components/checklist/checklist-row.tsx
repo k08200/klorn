@@ -3,12 +3,14 @@
 import type { ChecklistDue, ChecklistItem } from "@klorn/contract";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { dueFromFields, dueWords, onClock, timeWords } from "../../lib/checklist";
+import { senderName } from "../../lib/chat-citations";
+import { dueFromFields, dueHead, dueWords, onClock, timeWords } from "../../lib/checklist";
 import { useT } from "../../lib/i18n";
 import { Icon, Icons } from "../icons";
 import { Menu } from "../ui/menu";
 import { DueFields } from "./due-fields";
 import type { Checklist } from "./use-checklist";
+import type { Ticked } from "./use-ticked";
 
 export interface RowContext {
   today: string;
@@ -47,15 +49,39 @@ export function Tick({
 export function DueLine({ item, today }: { item: ChecklistItem; today: string }) {
   const { t, locale } = useT();
   if (!item.due) return null;
-  const words = dueWords(item.due, today, locale);
   return item.overdue ? (
-    <span className="ck-late">{t("checklist.overdue", { when: words })}</span>
+    <span className="ck-late">
+      {t("checklist.overdue", { when: dueWords(item.due, today, locale) })}
+    </span>
   ) : (
-    <span>{words}</span>
+    <span>{dueHead(item.due, today, locale)}</span>
   );
 }
 
-/** When it rings, said only when that is not simply its due time. */
+/** Where it came from: the mail's sender, the person it was promised to, or its area. */
+function WhereLine({ item }: { item: ChecklistItem }) {
+  const { t } = useT();
+  if (item.promise?.to) return <span>{t("checklist.promise.to", { name: item.promise.to })}</span>;
+  if (item.mail) return <span>{senderName(item.mail.from)}</span>;
+  return <span>{t(`checklist.area.${item.area}`)}</span>;
+}
+
+/** Beside an item ticked a moment ago. */
+export function Undo({ titleId, onUndo }: { titleId: string; onUndo: () => void }) {
+  const { t } = useT();
+  return (
+    <button
+      type="button"
+      onClick={onUndo}
+      aria-describedby={titleId}
+      className="ck-text focus-ring"
+    >
+      {t("checklist.undo")}
+    </button>
+  );
+}
+
+/** When it rings. */
 function RingLine({ item, today, timeZone }: { item: ChecklistItem } & RowContext) {
   const { t, locale } = useT();
   if (!item.remindAt) return null;
@@ -67,11 +93,7 @@ function RingLine({ item, today, timeZone }: { item: ChecklistItem } & RowContex
   return (
     <span className="ck-rings">
       <Icon icon={Icons.notifications} size={16} />
-      {own ? (
-        <span className="sr-only">{t("checklist.rings.own")}</span>
-      ) : (
-        t("checklist.rings", { when: dueWords(at, today, locale) })
-      )}
+      {own ? t("checklist.rings.own") : t("checklist.rings", { when: dueWords(at, today, locale) })}
     </span>
   );
 }
@@ -135,18 +157,26 @@ function EditForm({
 
 interface ChecklistRowProps extends RowContext {
   item: ChecklistItem;
-  /** Opened from its notification: in view, with the notification's buttons. */
-  opened: boolean;
+  /** Its details are shown: under it, or at the right on a wide window. */
+  open: boolean;
+  onOpen: () => void;
+  /** Opened from its notification: brought into view, with the focus. */
+  called: boolean;
+  /** Klorn's guess that it is done is asked here (one row at a time). */
+  asks: boolean;
   list: Pick<Checklist, "change" | "later">;
-  onState: (item: ChecklistItem, state: ChecklistItem["state"]) => void;
+  ticked: Ticked;
   onDelete: (item: ChecklistItem) => void;
 }
 
 export function ChecklistRow({
   item,
-  opened,
+  open,
+  onOpen,
+  called,
+  asks,
   list,
-  onState,
+  ticked,
   onDelete,
   today,
   timeZone,
@@ -156,30 +186,24 @@ export function ChecklistRow({
   const rowRef = useRef<HTMLLIElement>(null);
   const titleId = `ck-${item.id}`;
   useEffect(() => {
-    if (!opened) return;
+    if (!called) return;
     rowRef.current?.scrollIntoView({ block: "center" });
     rowRef.current?.focus({ preventScroll: true });
-  }, [opened]);
+  }, [called]);
 
-  const open = item.state !== "done";
+  const todo = item.state !== "done";
+  const phase = ticked.phase(item);
   const now = () => onClock(new Date().toISOString(), timeZone);
   const close = () => {
     setEditing(false);
     rowRef.current?.focus({ preventScroll: true });
   };
   const other = item.area === "work" ? "personal" : "work";
-  const laterItems = [
-    {
-      id: "hour",
-      label: t("checklist.later.hour"),
-      onSelect: () => void list.later(item, "hour"),
-    },
-    {
-      id: "tomorrow",
-      label: t("checklist.later.tomorrow"),
-      onSelect: () => void list.later(item, "tomorrow"),
-    },
-  ];
+  const laterItems = (["hour", "tomorrow"] as const).map((id) => ({
+    id,
+    label: t(`checklist.later.${id}`),
+    onSelect: () => void list.later(item, id),
+  }));
 
   return (
     <li
@@ -187,11 +211,16 @@ export function ChecklistRow({
       tabIndex={-1}
       aria-labelledby={titleId}
       data-testid="checklist-item"
+      data-ck-row={item.id}
       data-state={item.state}
-      data-opened={opened || undefined}
+      data-phase={phase}
+      data-open={(open && !editing) || undefined}
       className="ck-row"
     >
-      <Tick item={item} onTick={(one) => onState(one, open ? "done" : "todo")} />
+      <Tick
+        item={item}
+        onTick={(one) => (phase ? ticked.undo(one) : ticked.setState(one, todo ? "done" : "todo"))}
+      />
       {editing ? (
         <EditForm
           item={item}
@@ -204,36 +233,28 @@ export function ChecklistRow({
         />
       ) : (
         <>
-          <div className="ck-what">
-            <p id={titleId} className="ck-title">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={onOpen}
+            className="ck-what ck-what-open focus-ring"
+          >
+            <span id={titleId} className="ck-title">
               {item.title}
-            </p>
-            <p className="ck-meta">
+            </span>
+            <span className="ck-meta">
               <DueLine item={item} today={today} />
-              <RingLine item={item} today={today} timeZone={timeZone} />
-              <span>{t(`checklist.area.${item.area}`)}</span>
-              {item.promise && (
-                <span>
-                  {item.promise.to
-                    ? t("checklist.promise.to", { name: item.promise.to })
-                    : t("checklist.promise")}
-                </span>
-              )}
-            </p>
-            {item.mail && (
-              <Link href={mailHref(item.mail.id)} className="ck-mail focus-ring">
-                <Icon icon={Icons.mail} size={16} />
-                <span>{t("checklist.mail.open", { subject: item.mail.subject })}</span>
-              </Link>
-            )}
-          </div>
+              <WhereLine item={item} />
+            </span>
+          </button>
           <div className="ck-side">
-            {open && (
+            {phase && <Undo titleId={titleId} onUndo={() => ticked.undo(item)} />}
+            {todo && (
               <button
                 type="button"
-                onClick={() => onState(item, item.state === "doing" ? "todo" : "doing")}
+                onClick={() => ticked.setState(item, item.state === "doing" ? "todo" : "doing")}
                 aria-describedby={titleId}
-                className="ck-btn focus-ring"
+                className="ck-text focus-ring"
               >
                 {t(item.state === "doing" ? "checklist.stop" : "checklist.start")}
               </button>
@@ -244,7 +265,7 @@ export function ChecklistRow({
               align="end"
               tall
               sections={[
-                ...(open ? [{ id: "later", items: laterItems }] : []),
+                ...(todo ? [{ id: "later", items: laterItems }] : []),
                 {
                   id: "change",
                   items: [
@@ -267,53 +288,69 @@ export function ChecklistRow({
               <Icon icon={Icons.more} size={20} />
             </Menu>
           </div>
-          {item.askDone && open && (
+          {asks && todo && (
             <div className="ck-ask">
               <p>{t("checklist.ask")}</p>
-              <div className="ck-do">
-                <button
-                  type="button"
-                  onClick={() => onState(item, "done")}
-                  aria-describedby={titleId}
-                  className="ck-btn focus-ring"
-                >
-                  {t("checklist.ask.yes")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void list.change(item, { notYet: true })}
-                  aria-describedby={titleId}
-                  className="ck-btn focus-ring"
-                >
-                  {t("checklist.ask.no")}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => ticked.setState(item, "done")}
+                aria-describedby={titleId}
+                className="ck-text focus-ring"
+              >
+                {t("checklist.ask.yes")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void list.change(item, { notYet: true })}
+                aria-describedby={titleId}
+                className="ck-text focus-ring"
+              >
+                {t("checklist.ask.no")}
+              </button>
             </div>
           )}
-          {opened && open && !item.askDone && (
-            <div className="ck-ask">
-              <div className="ck-do">
-                <button
-                  type="button"
-                  onClick={() => onState(item, "done")}
-                  aria-describedby={titleId}
-                  className="ck-btn ck-primary focus-ring"
-                >
-                  {t("checklist.done")}
-                </button>
-                {laterItems.map((later) => (
+          {open && (
+            <section aria-labelledby={titleId} className="ck-detail">
+              {/* Beside the list it stands alone; under its row the title is just above. */}
+              <p aria-hidden="true" className="ck-title ck-detail-title">
+                {item.title}
+              </p>
+              <p className="ck-meta">
+                {/* Not twice: with nobody behind it, its row says the area. */}
+                {(item.mail || item.promise?.to) && <span>{t(`checklist.area.${item.area}`)}</span>}
+                {item.promise && !item.promise.to && <span>{t("checklist.promise")}</span>}
+                <RingLine item={item} today={today} timeZone={timeZone} />
+              </p>
+              {item.mail && (
+                <Link href={mailHref(item.mail.id)} className="ck-mail focus-ring">
+                  <Icon icon={Icons.mail} size={16} />
+                  <span>{t("checklist.mail.open", { subject: item.mail.subject })}</span>
+                </Link>
+              )}
+              {todo && (
+                <div className="ck-do">
                   <button
-                    key={later.id}
                     type="button"
-                    onClick={later.onSelect}
+                    onClick={() => ticked.setState(item, "done")}
                     aria-describedby={titleId}
-                    className="ck-btn focus-ring"
+                    className="ck-btn ck-primary focus-ring"
                   >
-                    {later.label}
+                    {t("checklist.done")}
                   </button>
-                ))}
-              </div>
-            </div>
+                  {laterItems.map((later) => (
+                    <button
+                      key={later.id}
+                      type="button"
+                      onClick={later.onSelect}
+                      aria-describedby={titleId}
+                      className="ck-btn focus-ring"
+                    >
+                      {later.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
         </>
       )}

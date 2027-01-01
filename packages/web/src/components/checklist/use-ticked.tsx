@@ -5,56 +5,102 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useT } from "../../lib/i18n";
 import type { Checklist } from "./use-checklist";
 
-const SHOWN_MS = 10_000;
+const STAYS_MS = 5_000;
+const AGAIN_MS = 1_000;
+const LEAVES_MS = 200;
+
+const rowOf = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-ck-row="${CSS.escape(id)}"]`);
+
+export interface Ticked {
+  setState: (item: ChecklistItem, state: ChecklistState) => void;
+  /** Takes the tick back: the item is what it was, also when that was Doing. */
+  undo: (item: ChecklistItem) => void;
+  /** The items as they stand on screen: a ticked one keeps its place for a moment. */
+  inPlace: (items: readonly ChecklistItem[]) => ChecklistItem[];
+  /** Ticked a moment ago: "stays" with its Undo, then "leaves". */
+  phase: (item: ChecklistItem) => "stays" | "leaves" | undefined;
+  /** What happened, for a screen reader. Always in the page, so that it is read. */
+  said: ReactNode;
+}
 
 /**
- * Changing an item's state, with a notice that says what happened and takes it back.
- * The item has moved to another group (or off Home), so the focus goes to the notice.
+ * Changing an item's state. A ticked item stays where it is for five seconds, with a
+ * line through it and Undo beside it, then goes to Done. Not while it is pointed at or
+ * holds the keyboard's focus (WCAG 2.2.1).
  */
-export function useTicked(change: Checklist["change"]): {
-  setState: (item: ChecklistItem, state: ChecklistState) => void;
-  notice: ReactNode;
-} {
+export function useTicked(change: Checklist["change"]): Ticked {
   const { t } = useT();
-  const [last, setLast] = useState<{ item: ChecklistItem; state: ChecklistState } | null>(null);
-  const [held, setHeld] = useState(false);
-  const undoRef = useRef<HTMLButtonElement>(null);
+  const [ticked, setTicked] = useState<Record<string, { was: ChecklistItem; leaves?: true }>>({});
+  const [words, setWords] = useState("");
+  const timers = useRef(new Map<string, number>());
+  const moved = useRef<string | null>(null);
+
   useEffect(() => {
-    if (last) undoRef.current?.focus({ preventScroll: true });
-  }, [last]);
-  // Not while it is being read or has the focus (WCAG 2.2.1).
+    const running = timers.current;
+    return () => {
+      for (const timer of running.values()) window.clearTimeout(timer);
+    };
+  }, []);
+  // An item that went to another group took the focus with it: give it back.
   useEffect(() => {
-    if (!last || held) return;
-    const timer = window.setTimeout(() => setLast(null), SHOWN_MS);
-    return () => window.clearTimeout(timer);
-  }, [last, held]);
+    if (!moved.current || document.activeElement !== document.body) return;
+    rowOf(moved.current)?.focus({ preventScroll: true });
+    moved.current = null;
+  });
+
+  const wait = (id: string, ms: number, then: () => void) => {
+    window.clearTimeout(timers.current.get(id));
+    timers.current.set(id, window.setTimeout(then, ms));
+  };
+  const drop = (id: string) => {
+    window.clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    setTicked(({ [id]: _, ...rest }) => rest);
+  };
+  const leave = (id: string) => {
+    const row = rowOf(id);
+    if (row?.matches(":hover, :focus-visible") || row?.querySelector(":focus-visible")) {
+      wait(id, AGAIN_MS, () => leave(id));
+      return;
+    }
+    setTicked((all) => (all[id] ? { ...all, [id]: { ...all[id], leaves: true } } : all));
+    wait(id, LEAVES_MS, () => drop(id));
+  };
 
   const setState = (item: ChecklistItem, state: ChecklistState) => {
-    setLast({ item, state });
+    setWords(t(`checklist.said.${state}`, { title: item.title }));
+    if (state === "done") {
+      setTicked((all) => ({ ...all, [item.id]: { was: item } }));
+      wait(item.id, STAYS_MS, () => leave(item.id));
+    } else {
+      moved.current = item.id;
+      drop(item.id);
+    }
     void change(item, { state }).then((ok) => {
-      if (!ok) setLast(null);
+      if (ok) return;
+      setWords("");
+      drop(item.id);
     });
   };
-  const undo = () => {
-    if (!last) return;
-    const { item, state } = last;
-    setLast(null);
-    void change({ ...item, state }, { state: item.state });
-    document.getElementById("ck-heading")?.focus({ preventScroll: true });
+  const undo = (item: ChecklistItem) => {
+    const was = ticked[item.id]?.was.state ?? "todo";
+    setState(item, was);
+    rowOf(item.id)?.querySelector("input")?.focus({ preventScroll: true });
   };
-  const notice = last && (
-    <div
-      className="ck-notice"
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-    >
-      <p role="status">{t(`checklist.said.${last.state}`, { title: last.item.title })}</p>
-      <button ref={undoRef} type="button" onClick={undo} className="ck-btn focus-ring">
-        {t("checklist.undo")}
-      </button>
-    </div>
-  );
-  return { setState, notice };
+
+  return {
+    setState,
+    undo,
+    inPlace: (items) => items.map((item) => ticked[item.id]?.was ?? item),
+    phase: (item) => {
+      const one = ticked[item.id];
+      return one && (one.leaves ? "leaves" : "stays");
+    },
+    said: (
+      <p role="status" className="sr-only">
+        {words}
+      </p>
+    ),
+  };
 }

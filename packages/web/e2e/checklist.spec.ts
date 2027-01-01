@@ -1,5 +1,5 @@
 import type { ChecklistItem, ChecklistSuggestion } from "@klorn/contract";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   expectTargets,
@@ -54,8 +54,8 @@ const item = (id: string, title: string, over: Partial<ChecklistItem> = {}): Che
 const WORDS = {
   en: {
     quote: "Send the revised quote for the spring order",
-    report: "Write the November sales report",
-    room: "Book the meeting room for Thursday",
+    report: "Write the December sales report",
+    room: "Book a room for the team meeting",
     dentist: "Dentist",
     call: "Call the bank about the card",
     visa: "Renew the visa papers",
@@ -63,12 +63,12 @@ const WORDS = {
     mail: "Quote for the spring order",
     from: "Dana Park",
     found: "Share the contract draft with the legal team",
-    evidence: "I will share the draft with legal by Friday.",
+    evidence: "I will share the draft with legal by {day}.",
   },
   ko: {
     quote: "봄 주문 수정 견적서 보내기",
-    report: "11월 매출 보고서 쓰기",
-    room: "목요일 회의실 예약하기",
+    report: "12월 매출 보고서 쓰기",
+    room: "팀 회의실 예약하기",
     dentist: "치과",
     call: "카드 문제로 은행에 전화하기",
     visa: "비자 서류 갱신하기",
@@ -76,12 +76,12 @@ const WORDS = {
     mail: "봄 주문 견적 요청드립니다",
     from: "박다나",
     found: "계약서 초안을 법무팀에 공유하기",
-    evidence: "금요일까지 초안을 법무팀에 공유하겠습니다.",
+    evidence: "{day}까지 초안을 법무팀에 공유하겠습니다.",
   },
   zh: {
     quote: "发送春季订单的修改报价",
-    report: "写十一月销售报告",
-    room: "预订周四的会议室",
+    report: "写十二月销售报告",
+    room: "预订团队会议室",
     dentist: "看牙医",
     call: "为银行卡的事给银行打电话",
     visa: "更新签证材料",
@@ -89,7 +89,7 @@ const WORDS = {
     mail: "春季订单报价",
     from: "朴丹娜",
     found: "把合同草稿发给法务",
-    evidence: "我会在周五前把草稿发给法务。",
+    evidence: "我会在{day}前把草稿发给法务。",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -127,7 +127,13 @@ function sample(lang: Lang): { items: ChecklistItem[]; suggestions: ChecklistSug
         id: "c1",
         title: w.found,
         due: { date: day(3), time: null },
-        evidence: w.evidence,
+        // The weekday the row's own date falls on.
+        evidence: w.evidence.replace(
+          "{day}",
+          new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(
+            new Date(`${day(3)}T12:00:00Z`),
+          ),
+        ),
         from: w.from,
         mailId: "e1",
       },
@@ -141,6 +147,8 @@ interface State extends ReturnType<typeof sample> {
   waiting: boolean;
   fail: boolean;
   liquid: boolean;
+  /** Which Home: people first, the redesigned Today, or the first one. */
+  home: "people" | "v3" | "v2";
 }
 const server = (lang: Lang = "en", over: Partial<State> = {}): State => ({
   ...sample(lang),
@@ -148,6 +156,7 @@ const server = (lang: Lang = "en", over: Partial<State> = {}): State => ({
   waiting: false,
   fail: false,
   liquid: true,
+  home: "people",
   ...over,
 });
 
@@ -165,8 +174,9 @@ function handler(state: State): Handler {
   return (call) => {
     if (call.path === "/api/auth/me") {
       const flags = {
-        shellV3: true,
-        peopleHome: true,
+        shellV3: state.home !== "v2",
+        peopleHome: state.home === "people",
+        unifiedHome: true,
         entitled: true,
         liquidGlass: state.liquid,
         checklist: state.open,
@@ -238,6 +248,10 @@ function handler(state: State): Handler {
     if (call.path === "/api/email/e1/caution") return { body: { emailId: "e1", caution: null } };
     if (call.path === "/api/email/waiting-on") return { body: { minDays: 2, items: [] } };
     if (call.path === "/api/commitments/due-soon") return { body: { items: [] } };
+    if (call.path === "/api/briefing/status") {
+      const automation = { enabled: false, briefingTime: null };
+      return { body: { today: null, automation, delivery: null } };
+    }
     if (call.path === "/api/calendar") return { body: { events: [] } };
     return box.handler(call);
   };
@@ -269,11 +283,14 @@ const misplaced = (root: Locator) =>
     return out;
   });
 
+/** The dev server's own badge. */
+const hideBadge = (page: Page) => page.addStyleTag({ content: "nextjs-portal { display: none }" });
+
 const NAME: Record<Lang, string> = { en: "Checklist", ko: "체크리스트", zh: "清单" };
 const HEADS: Record<Lang, string[]> = {
-  en: ["Doing", "To do", "Done today", "Found in your mail"],
-  ko: ["하는 중", "해야 할 일", "오늘 끝낸 일", "메일에서 찾은 일"],
-  zh: ["进行中", "待办", "今天完成", "在邮件中找到"],
+  en: ["Doing", "To do", "Found in your mail"],
+  ko: ["하는 중", "해야 할 일", "메일에서 찾은 일"],
+  zh: ["进行中", "待办", "在邮件中找到"],
 };
 const ALL: Record<Lang, RegExp> = { en: /^All,/, ko: /^전체,/, zh: /^全部/ };
 
@@ -303,15 +320,30 @@ for (const [lang, theme, size, liquid] of [
     expect(await misplaced(block)).toEqual([]);
     expect((await lowestContrast(block)).ratio).toBeGreaterThanOrEqual(4.5);
     expect(await horizontalOverflow(page)).toBe(0);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/home-${name}.png` });
+    if (SHOTS) {
+      await hideBadge(page);
+      await block.screenshot({ path: `${SHOTS}/home-card-${name}.png` });
+    }
 
     await block.getByRole("link").first().click();
     const list = page.getByTestId("checklist-page");
     await expect(list.getByRole("heading", { level: 1 })).toHaveText(NAME[lang]);
     await expect(list.getByTestId("checklist-item")).toHaveCount(5);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/page-today-${name}.png` });
+    if (SHOTS) {
+      await hideBadge(page);
+      // Tall enough on a phone for the whole of Today above the tab bar.
+      if (size.width < 600) await page.setViewportSize({ width: size.width, height: 1180 });
+      await page.screenshot({ path: `${SHOTS}/page-today-${name}.png` });
+      await page.setViewportSize(size);
+    }
     await list.getByRole("radio", { name: ALL[lang] }).click();
     await expect(list.getByRole("heading", { level: 2 })).toHaveText(HEADS[lang]);
+    // Everything open at once: the add line in use, an item's details, the folded list.
+    await list.getByRole("textbox").focus();
+    await list.locator("summary").first().click();
+    await list.getByRole("textbox").focus();
+    await list.getByRole("button", { name: WORDS[lang].quote }).first().click();
+    await list.getByRole("textbox").fill(WORDS[lang].room);
     await expectTargets(list);
     expect(await misplaced(list)).toEqual([]);
     expect((await lowestContrast(list)).ratio).toBeGreaterThanOrEqual(4.5);
@@ -332,6 +364,37 @@ for (const [lang, theme, size, liquid] of [
   });
 }
 
+for (const [home, theme, size] of [
+  ["v3", "light", PHONE],
+  ["v3", "dark", DESKTOP],
+  ["v2", "light", DESKTOP],
+  ["v2", "dark", PHONE],
+] as const) {
+  test(`the older Home has it too (${home}, ${theme}, ${size.width})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const state = server("ko", { liquid: false, home });
+    const api = await signIn(page, {
+      flags: FLAGS_ON,
+      handler: handler(state),
+      lang: "ko",
+      theme,
+    });
+    await page.goto("/today");
+    const block = page.getByTestId("checklist-block").filter({ visible: true });
+    await expect(block).toHaveCount(1);
+    await expect(block.getByRole("listitem")).toHaveCount(3);
+    await expectTargets(block);
+    expect(await misplaced(block)).toEqual([]);
+    expect((await lowestContrast(block)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS) {
+      await block.screenshot({ path: `${SHOTS}/home-card-${home}-ko-${theme}-${size.width}.png` });
+    }
+    await block.getByRole("checkbox").first().click({ force: true });
+    await expect.poll(() => api.writes("/api/checklist/report").length).toBe(1);
+  });
+}
+
 test("tick, start and undo, each with one tap", async ({ page }) => {
   const state = server();
   const api = await signIn(page, { flags: FLAGS_ON, handler: handler(state) });
@@ -341,16 +404,26 @@ test("tick, start and undo, each with one tap", async ({ page }) => {
 
   await row("Dentist").getByRole("button", { name: "Start" }).click();
   await expect(row("Dentist")).toHaveAttribute("data-state", "doing");
-  await row("Dentist").getByRole("checkbox").check({ force: true });
+  // It went to another group and kept the focus.
+  await expect(row("Dentist")).toBeFocused();
+  const place = () =>
+    row("Dentist").evaluate((el) => el.closest("section")?.querySelector("h2")?.textContent);
+  await row("Dentist").locator(".ck-tick").click();
   await expect(row("Dentist")).toHaveAttribute("data-state", "done");
   await expect(list.getByRole("status")).toHaveText("Done: Dentist");
-  const undo = list.getByRole("button", { name: "Undo" });
-  await expect(undo).toBeFocused();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/undo-en-light-1280.png` });
+  // It stays where it was, struck through, with Undo beside it.
+  expect(await place()).toBe("Doing");
+  const undo = row("Dentist").getByRole("button", { name: "Undo" });
+  await expectTargets(row("Dentist"));
+  if (SHOTS) {
+    await hideBadge(page);
+    await page.screenshot({ path: `${SHOTS}/undo-en-light-1280.png` });
+  }
+  await undo.focus();
   await page.keyboard.press("Enter");
   // Back to what it was, not to the start.
   await expect(row("Dentist")).toHaveAttribute("data-state", "doing");
-  await expect(list.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(row("Dentist").getByRole("checkbox")).toBeFocused();
   expect(api.writes("/api/checklist/dentist").map((call) => call.body)).toEqual([
     { state: "doing" },
     { state: "done" },
@@ -358,11 +431,36 @@ test("tick, start and undo, each with one tap", async ({ page }) => {
   ]);
 });
 
+test("a ticked item goes to Done after five seconds, not while the keyboard is on it", async ({
+  page,
+}) => {
+  await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
+  await page.goto("/today/checklist");
+  const row = page.getByTestId("checklist-item").filter({ hasText: "Dentist" });
+  const folded = page.locator("details").filter({ hasText: "Dentist" });
+  await page.getByRole("button", { name: "More for Dentist" }).focus();
+  await row.getByRole("checkbox").focus();
+  await page.keyboard.press("Space");
+  await expect(row).toHaveAttribute("data-phase", "stays");
+  await page.waitForTimeout(6500);
+  await expect(row).toHaveAttribute("data-phase", "stays");
+  await page.getByRole("link", { name: "Home" }).first().focus();
+  await expect(folded).toHaveCount(1);
+  await expect(folded.locator("summary")).toHaveText("Done today (2)");
+  await folded.locator("summary").click();
+  await row.getByRole("checkbox").focus();
+  await page.keyboard.press("Space");
+  await expect(row).toHaveAttribute("data-state", "todo");
+  await expect(row).toBeFocused();
+});
+
 test("one line and Enter adds an item for today; a time says what it does", async ({ page }) => {
   const state = server();
   const api = await signIn(page, { flags: FLAGS_ON, handler: handler(state) });
   await page.goto("/today/checklist");
   const line = page.getByRole("textbox", { name: "Add something to do" });
+  // At rest it is one line.
+  await expect(page.getByRole("button", { name: "Tomorrow", exact: true })).toHaveCount(0);
   await line.fill("Water the plants");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("checklist-item").filter({ hasText: "Water" })).toBeVisible();
@@ -373,12 +471,26 @@ test("one line and Enter adds an item for today; a time says what it does", asyn
   await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
   await page.getByLabel("Time", { exact: true }).fill("09:30");
   await expect(page.getByText("Klorn notifies you at this time.")).toBeVisible();
+  await page.getByRole("button", { name: "Date…" }).click();
+  await expect(page.getByLabel("Day", { exact: true })).toBeFocused();
+  // No day, no question about the time.
+  await page.getByLabel("Day", { exact: true }).fill("");
+  await expect(page.getByLabel("Time", { exact: true })).toHaveCount(0);
   await page.getByLabel("Day", { exact: true }).fill(day(-1));
+  await page.getByLabel("Time", { exact: true }).fill("09:30");
   await expect(page.getByText("This time has passed, so no notification.")).toBeVisible();
   await page.getByLabel("Day", { exact: true }).fill(day(1));
   await line.fill("Stand-up");
   await page.keyboard.press("Enter");
   await expect.poll(() => api.writes("/api/checklist").length).toBe(2);
+  // Left empty, it folds again, and the click that left it is not lost.
+  await page
+    .getByTestId("checklist-item")
+    .filter({ hasText: "Dentist" })
+    .getByText("Start")
+    .click();
+  await expect(page.getByRole("button", { name: "Tomorrow", exact: true })).toHaveCount(0);
+  await expect.poll(() => api.writes("/api/checklist/dentist").length).toBe(1);
   expect(api.writes("/api/checklist").map((call) => call.body)).toEqual([
     { title: "Water the plants", due: { date: day(0), time: null } },
     { title: "Stand-up", due: { date: day(1), time: "09:30" } },
@@ -405,15 +517,19 @@ test("edit, later, move and delete, by keyboard", async ({ page }) => {
   const again = page.getByRole("button", { name: "More for Dentist, second visit" });
   await again.click();
   await expectTargets(page.getByRole("menu"));
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/menu-en-light-1280.png` });
+  if (SHOTS) {
+    await hideBadge(page);
+    await page.screenshot({ path: `${SHOTS}/menu-en-light-1280.png` });
+  }
   await page.getByRole("menuitem", { name: "Remind me tomorrow" }).click();
+  await page.getByRole("button", { name: /^Dentist, second visit/ }).press("Enter");
   await expect(page.getByText(/^Notifies tomorrow 9:00/)).toBeVisible();
   await again.click();
   await page.getByRole("menuitem", { name: "Move to Work" }).click();
   await again.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").or(page.getByRole("alertdialog")).getByText("Cancel").click();
-  await expect(page.getByText("Dentist, second visit")).toBeVisible();
+  await expect(again).toBeVisible();
   await again.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page
@@ -433,9 +549,9 @@ test("a question and a suggestion wait for the person's answer", async ({ page }
   const state = server();
   const api = await signIn(page, { flags: FLAGS_ON, handler: handler(state) });
   await page.goto("/today/checklist");
-  await expect(page.getByText("Is this done?")).toBeVisible();
+  await expect(page.getByText(/Is it done\?/)).toBeVisible();
   await page.getByRole("button", { name: "Not yet" }).click();
-  await expect(page.getByText("Is this done?")).toHaveCount(0);
+  await expect(page.getByText(/Is it done\?/)).toHaveCount(0);
   const found = page.getByRole("region", { name: "Found in your mail" });
   await expect(found).toContainText("They aren't on your checklist until you add them.");
   expect(api.writes("/api/commitments/c1")).toEqual([]);
@@ -457,7 +573,10 @@ test("a notification opens its item with Done and Later on it", async ({ page })
     await expect(row.getByRole("button", { name })).toBeVisible();
   }
   await expectTargets(row);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/opened-ko-light-390.png` });
+  if (SHOTS) {
+    await hideBadge(page);
+    await page.screenshot({ path: `${SHOTS}/opened-ko-light-390.png` });
+  }
   await page.goto("/today/checklist?item=deleted");
   await expect(page.getByText("그 알림의 할 일은 이제 체크리스트에 없어요.")).toBeVisible();
 });
@@ -479,7 +598,6 @@ test("a mail is added from Home and from Mail", async ({ page }) => {
   await page.goto("/today");
   // Beside an open mail Home shows the next one only.
   await expect(page.getByTestId("checklist-block").getByRole("listitem")).toHaveCount(1);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/home-mail-en-light-1280.png` });
   await page.getByRole("button", { name: "Add to checklist" }).click();
   await expect(page.getByText("Added to your checklist")).toBeVisible();
   await page.goto("/email/e1");

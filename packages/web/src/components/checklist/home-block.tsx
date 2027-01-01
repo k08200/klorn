@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CHECKLIST_HREF, homeItems } from "../../lib/checklist";
 import { useT } from "../../lib/i18n";
 import { Icon, Icons } from "../icons";
-import { DueLine, Tick } from "./checklist-row";
+import { DueLine, Tick, Undo } from "./checklist-row";
 import { useChecklist } from "./use-checklist";
 import { useTicked } from "./use-ticked";
 
@@ -16,10 +16,10 @@ import { useTicked } from "./use-ticked";
 export function ChecklistBlock({ brief = false }: { brief?: boolean }) {
   const { t } = useT();
   const list = useChecklist();
-  const { setState, notice } = useTicked(list.change);
+  const ticked = useTicked(list.change);
   if (!list.enabled || !list.data) return null;
   const { items, suggestions, today } = list.data;
-  const due = homeItems(items);
+  const due = homeItems(ticked.inPlace(items));
   const shown = due.slice(0, brief ? 1 : 3);
   const rest = due.length - shown.length;
   return (
@@ -37,24 +37,41 @@ export function ChecklistBlock({ brief = false }: { brief?: boolean }) {
       </div>
       {shown.length > 0 ? (
         <ul>
-          {shown.map((item) => (
-            <li key={item.id} className="ck-row" data-state={item.state}>
-              <Tick item={item} onTick={(one) => setState(one, "done")} />
-              <div className="ck-what">
-                <Link
-                  href={`${CHECKLIST_HREF}?item=${encodeURIComponent(item.id)}`}
-                  className="ck-title ck-title-link focus-ring"
-                >
-                  {item.title}
-                </Link>
-                <p className="ck-meta">
-                  {item.state === "doing" && <span>{t("checklist.state.doing")}</span>}
-                  <DueLine item={item} today={today} />
-                  {item.askDone && <span>{t("checklist.home.ask")}</span>}
-                </p>
-              </div>
-            </li>
-          ))}
+          {shown.map((held) => {
+            const item = items.find((one) => one.id === held.id) ?? held;
+            const phase = ticked.phase(item);
+            const titleId = `ck-home-${item.id}`;
+            return (
+              <li
+                key={item.id}
+                tabIndex={-1}
+                data-ck-row={item.id}
+                className="ck-row"
+                data-state={item.state}
+                data-phase={phase}
+              >
+                <Tick
+                  item={item}
+                  onTick={(one) => (phase ? ticked.undo(one) : ticked.setState(one, "done"))}
+                />
+                <div className="ck-what">
+                  <Link
+                    id={titleId}
+                    href={`${CHECKLIST_HREF}?item=${encodeURIComponent(item.id)}`}
+                    className="ck-title ck-title-link focus-ring"
+                  >
+                    {item.title}
+                  </Link>
+                  <p className="ck-meta">
+                    {item.state === "doing" && <span>{t("checklist.state.doing")}</span>}
+                    <DueLine item={item} today={today} />
+                    {item.askDone && <span>{t("checklist.home.ask")}</span>}
+                  </p>
+                </div>
+                {phase && <Undo titleId={titleId} onUndo={() => ticked.undo(item)} />}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="ck-hint">{t("checklist.home.none")}</p>
@@ -66,7 +83,7 @@ export function ChecklistBlock({ brief = false }: { brief?: boolean }) {
           })}
         </p>
       )}
-      {notice}
+      {ticked.said}
     </section>
   );
 }
