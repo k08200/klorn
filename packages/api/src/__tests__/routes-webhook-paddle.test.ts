@@ -615,7 +615,13 @@ describe("POST /api/webhook/paddle — billing notices", () => {
       event_id: id,
       event_type: type,
       occurred_at: "2026-12-05T12:00:00Z",
-      data: { id: "sub_1", customer_id: "ctm_1", custom_data: { userId: USER_ID }, ...data },
+      data: {
+        id: "sub_1",
+        customer_id: "ctm_1",
+        custom_data: { userId: USER_ID },
+        items: PRO_ITEMS,
+        ...data,
+      },
     });
   }
   const welcomes = () => notifications.filter((n) => /welcome|欢迎|환영/i.test(n.title));
