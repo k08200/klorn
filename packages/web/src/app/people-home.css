@@ -31,7 +31,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    overflow: hidden;
+    /* clip, not hidden: a box brought into view (Reply) must not scroll the whole window. */
+    overflow: clip;
     isolation: isolate;
     color: var(--ph-ink);
     font-variant-numeric: tabular-nums;

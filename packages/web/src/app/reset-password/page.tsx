@@ -8,9 +8,9 @@ import Button from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import { MIN_PASSWORD_LENGTH } from "../../lib/password";
 
 // Signup enforces 8; reset must not be weaker — unify to the stronger policy.
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function ResetPasswordPage() {
   return (

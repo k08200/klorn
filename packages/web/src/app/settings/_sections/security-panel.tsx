@@ -6,6 +6,7 @@ import Button from "../../../components/ui/button";
 import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { MIN_PASSWORD_LENGTH } from "../../../lib/password";
 import { captureClientError } from "../../../lib/sentry";
 import { PANEL, SECTION_TITLE } from "./shared";
 
@@ -27,8 +28,8 @@ export function SecurityPanel() {
 
   const changePassword = async () => {
     if (!currentPassword || !newPassword) return;
-    if (newPassword.length < 6) {
-      toast(t("settings.toast.passwordMinLength"), "error");
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      toast(t("settings.toast.passwordMinLength", { min: String(MIN_PASSWORD_LENGTH) }), "error");
       return;
     }
     setPasswordLoading(true);
@@ -59,8 +60,8 @@ export function SecurityPanel() {
 
   const setPasswordForOAuth = async () => {
     if (!newPassword) return;
-    if (newPassword.length < 6) {
-      toast(t("settings.toast.passwordMinLength"), "error");
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      toast(t("settings.toast.passwordMinLength", { min: String(MIN_PASSWORD_LENGTH) }), "error");
       return;
     }
     setPasswordLoading(true);
@@ -117,8 +118,10 @@ export function SecurityPanel() {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={t("settings.newPasswordPlaceholder")}
-                minLength={6}
+                placeholder={t("settings.newPasswordPlaceholder", {
+                  min: String(MIN_PASSWORD_LENGTH),
+                })}
+                minLength={MIN_PASSWORD_LENGTH}
                 className="w-full bg-surface-raised border border-line rounded-control px-4 py-2.5 text-role-body focus:outline-none focus:border-accent-muted transition placeholder-ink-dim"
               />
             </div>
@@ -147,8 +150,10 @@ export function SecurityPanel() {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={t("settings.newPasswordPlaceholder")}
-                minLength={6}
+                placeholder={t("settings.newPasswordPlaceholder", {
+                  min: String(MIN_PASSWORD_LENGTH),
+                })}
+                minLength={MIN_PASSWORD_LENGTH}
                 className="w-full bg-surface-raised border border-line rounded-control px-4 py-2.5 text-role-body focus:outline-none focus:border-accent-muted transition placeholder-ink-dim"
               />
             </div>

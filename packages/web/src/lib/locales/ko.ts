@@ -583,8 +583,8 @@ const ko: Record<string, string> = {
   // Settings
   "settings.title": "설정",
   "settings.subtitle": "프로필, 알림, 실행 범위, 데이터",
-  "settings.profile": "운영자 프로필",
-  "settings.security": "액세스 보안",
+  "settings.profile": "프로필",
+  "settings.security": "비밀번호",
   "settings.integrations": "연결",
   "settings.photo.title": "프로필 사진",
   "settings.photo.loading": "사진을 불러오는 중…",
@@ -686,7 +686,7 @@ const ko: Record<string, string> = {
   "settings.appearance.system": "시스템",
   "settings.appearance.light": "라이트",
   "settings.namePlaceholder": "이름",
-  "settings.newPasswordPlaceholder": "6자 이상",
+  "settings.newPasswordPlaceholder": "{min}자 이상",
   "settings.toast.saveNameFailed": "이름을 저장하지 못했습니다. 다시 시도해 주세요.",
   "settings.toast.profileSaved": "프로필이 저장되었습니다.",
   "settings.oauthNoPassword.line1":
@@ -694,7 +694,7 @@ const ko: Record<string, string> = {
   "settings.oauthNoPassword.line2": "저장하면 이 계정으로 이메일과 비밀번호 로그인이 가능해져요.",
   "settings.setPassword": "비밀번호 설정",
   "settings.saving": "저장 중...",
-  "settings.toast.passwordMinLength": "비밀번호는 6자 이상이어야 합니다.",
+  "settings.toast.passwordMinLength": "비밀번호는 {min}자 이상이어야 합니다.",
   "settings.toast.passwordChanged":
     "비밀번호가 변경되었습니다 — 다른 기기에서는 다시 로그인해 주세요.",
   "settings.toast.passwordSet": "비밀번호가 설정되었습니다.",
@@ -3463,13 +3463,13 @@ const ko: Record<string, string> = {
   "paddle.blocked.body":
     "광고 차단기나 개인정보 보호 확장 프로그램이 결제 대행사 Paddle을 막고 있을 가능성이 큽니다. 이 사이트에서 paddle.com을 허용하거나(또는 시크릿 창에서 다시 시도) 업그레이드 버튼을 다시 누르세요.",
   "authGuard.offline.eyebrow": "연결 문제",
-  "authGuard.offline.titleExhausted": "API에 연결하지 못했습니다.",
-  "authGuard.offline.titleWaking": "API를 깨우는 중…",
+  "authGuard.offline.titleExhausted": "Klorn에 연결하지 못했습니다.",
+  "authGuard.offline.titleWaking": "Klorn에 다시 연결하는 중…",
   "authGuard.offline.bodyExhausted":
     "지금은 Klorn이 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
   "authGuard.offline.bodyWaking":
-    "유휴 후 첫 요청은 서버를 깨웁니다(약 {seconds}초). 세션은 그대로 저장되어 있습니다.",
-  "authGuard.offline.attempt": "시도 {attempt} / {total} · {seconds}초 경과",
+    "최대 {seconds}초쯤 걸릴 수 있습니다. 로그인은 그대로 유지됩니다.",
+  "authGuard.offline.attempt": "{total}번 중 {attempt}번째 시도 · {seconds}초 지남",
   "authGuard.offline.retry": "다시 시도",
   "appShell.checkingSession": "세션 확인 중",
   "appShell.skipToContent": "본문으로 건너뛰기",
@@ -4720,7 +4720,7 @@ const ko: Record<string, string> = {
   "mailV3.action.askSelection": "메일 {count}개",
   "mailV3.drag.moved": "{count}개를 {lane}(으)로 옮겼습니다.",
   "mailV3.drag.nothing": "옮길 메일이 없습니다: 이미 {lane}에 있거나 아직 분류되지 않았습니다.",
-  "mailV3.search.placeholder": "메일 검색 — 예: from:anna has:attachment",
+  "mailV3.search.placeholder": "메일 검색",
   "mailV3.search.suggestions": "검색 제안",
   "mailV3.search.recent": "최근",
   "mailV3.search.ask": "Klorn에게 묻기: {query}",
