@@ -98,7 +98,9 @@ sb -c "insert into \"UserToken\"(id,\"userId\",provider,\"accessToken\",\"refres
 
 send() { a curl -s -m "${2:-20}" -o /tmp/send -w '%{http_code}' -H "authorization: Bearer $TOK" -H 'content-type: application/json' -d "{\"to\":\"friend@example.org\",\"subject\":\"$1\",\"body\":\"x\"}" http://localhost/api/email/send; }
 count() { curl -s http://10.88.0.9:8081/count | grep -cx "$1"; }
-once() { for _ in $(seq 60); do [ "$(count "$1")" != 0 ] && break; sleep 2; done; sleep 12; is "$(count "$1")" 1 "\"$1\" left exactly once"; }
+once() { for _ in $(seq 60); do [ "$(count "$1")" != 0 ] && break; sleep 2; done; sleep 12; is "$(count "$1")" 1 "\"$1\" left exactly once"; [ "$(count "$1")" = 1 ] || why; }
+why() { echo "   Google has: $(curl -s http://10.88.0.9:8081/count | tr '\n' ',')"; echo "   Supabase:"; sb -c 'select status,"errorCode",payload->>$$subject$$,"sendAt","completedAt" from "HeldSend"'; echo "   ours:"; own -c 'select status,"errorCode",payload->>$$subject$$,"sendAt","completedAt" from "HeldSend"' 2>/dev/null
+	a docker logs klorn-api-1 2>&1 | grep -iE "send|gmail|google|certificate|ECONN" | grep -v '"req"' | cut -c1-300 | tail -15; }
 plan() { # subject seconds: a row as the send route writes it
 	sb -c "insert into \"HeldSend\"(id,\"userId\",kind,payload,status,\"sendAt\",\"updatedAt\") values('h-$1','$UID0','send','{\"to\":\"friend@example.org\",\"subject\":\"$1\",\"body\":\"x\",\"originalEmailId\":null}','HELD',(now() at time zone 'UTC')+interval '$2 seconds',now())"
 }
@@ -129,10 +131,12 @@ for C in $CASES; do step "CASE $C"; case $C in
 planned) # a) a held mail is there before
 	is "$(send planned)" 202 "the send is held"; move; finish
 	if [ $R = 1 ]; then state supabase; once planned; else is $R 0 "moved after the mail had left"; state own; once planned; fi ;;
-pressed) # b) "Send" between stop-background and docker stop
-	move; until_line "== 2."; for _ in $(seq 100); do a /opt/klorn/switch.sh status | grep -q '^a .*: stopped' && break; sleep 0.1; done
-	c=$(send pressed); echo "   the send answered $c"; finish
-	if [ "$c" = 202 ]; then is $R 1 "AS BEFORE"; state supabase; once pressed; else echo "   refused, so nothing was promised"; is "$(sb -c "select count(*) from \"HeldSend\" where payload->>'subject'='pressed'")" 0 "no row"; fi ;;
+pressed) # b) "Send" between stop-background and docker stop: the second look waits for it
+	mv /opt/klorn-db/move.sh /opt/klorn-db/move.real; rm -f /tmp/seen /tmp/go
+	printf '#!/bin/bash\n[ "$1" = check ] && { [ -e /tmp/seen1 ] && { touch /tmp/seen; for _ in $(seq 100); do [ -e /tmp/go ] && break; sleep 0.2; done; }; touch /tmp/seen1; }\nexec bash /opt/klorn-db/move.real "$@"\n' >/opt/klorn-db/move.sh; chmod 755 /opt/klorn-db/move.sh
+	move; for _ in $(seq 300); do [ -e /tmp/seen ] && break; sleep 0.2; done; echo "   a says $(a /opt/klorn/switch.sh status | sed -n 's/^a .*: //p')"
+	c=$(send pressed); echo "   the send answered $c"; touch /tmp/go; finish; mv /opt/klorn-db/move.real /opt/klorn-db/move.sh
+	is "$c" 202 "a stopped API still takes it, as held"; is $R 1 "AS BEFORE"; grep -q "something is still open" /tmp/m && ok "it says why"; state supabase; once pressed ;;
 row) # the same, later: after the last look, while a stops
 	move; until_line "== 3."; plan row 5; before; once row ;;
 travel) # a held row that gets past the look goes into the copy: the last check finds it
