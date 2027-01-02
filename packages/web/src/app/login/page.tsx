@@ -23,10 +23,9 @@ import {
   startNativeGoogleLogin,
 } from "../../lib/native/native-auth";
 import { isNativeShell } from "../../lib/native/shell";
+import { MIN_PASSWORD_LENGTH } from "../../lib/password";
 import { providerLane } from "../../lib/provider-lane";
 import { loginNextPath } from "../../lib/safe-path";
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function LoginPage() {
   return (

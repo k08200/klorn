@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useT } from "../lib/i18n";
+import { LanguagePicker } from "./language-picker";
 
 interface AuthScreenProps {
   title: ReactNode;
@@ -18,6 +19,7 @@ export default function AuthScreen({ title, description, children }: AuthScreenP
           <Link className="glass-logo focus-ring" href="/">
             Klorn
           </Link>
+          <LanguagePicker />
         </header>
         <div className="auth-card rise">
           <h1>{title}</h1>

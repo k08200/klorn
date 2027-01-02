@@ -44,6 +44,7 @@ interface ConnectResponse {
 const DEFAULT_HOST = "imap.naver.com:993";
 
 const PASSWORD_HELP_URL = "https://help.naver.com/service/30029/bookmark/21344";
+const NAVER_STEPS = [1, 2, 3].map((step) => `imap.naver.help.step${step}`);
 
 interface NaverImapSectionProps {
   /**
@@ -258,7 +259,12 @@ export function NaverImapSection({ embedded = false, onChanged }: NaverImapSecti
               required
               autoComplete="off"
             />
-            <p className="mt-1 text-role-caption text-ink-mid">
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-role-body text-ink-2">
+              {NAVER_STEPS.map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ol>
+            <p className="mt-3 text-role-caption text-ink-mid">
               {t("imap.naver.help.before")}{" "}
               <a
                 href={PASSWORD_HELP_URL}

@@ -340,6 +340,10 @@ test("a row works as before: open, back, pick, done", async ({ page }) => {
   const tops = await Promise.all(lanes.map(async (lane) => (await lane.boundingBox())?.y));
   expect(new Set(tops).size).toBe(1);
   await shot(page, "people-mail-open");
+  // Reply brings its box into view inside the mail: the window itself stays where it is.
+  await page.getByRole("button", { name: /^답장/ }).first().click();
+  await expect(page.locator("textarea:focus, input:focus")).toBeVisible();
+  expect(await page.locator(".ph-frame").evaluate((frame) => frame.scrollTop)).toBe(0);
   await page.goBack();
   await expect(row(page, 1)).toHaveAttribute("data-row-density", "table");
 

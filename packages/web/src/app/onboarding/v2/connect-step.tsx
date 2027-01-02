@@ -145,6 +145,8 @@ export function ConnectStep(props: ConnectStepProps) {
   };
   const sheetPreset = sheet ? imapPresetFor(sheet) : null;
   const copy = sheetCopy(sheet, t);
+  // "Done" only once there is something done; before that the sheet has its close button.
+  const sheetConnected = accounts.accounts.some((account) => account.provider === sheet);
 
   const closeSheet = () => {
     setSheet(null);
@@ -235,9 +237,11 @@ export function ConnectStep(props: ConnectStepProps) {
         description={copy.body}
         closeLabel={t("onboardingV2.sheet.close")}
         footer={
-          <Button variant="secondary" onClick={closeSheet}>
-            {t("onboardingV2.sheet.done")}
-          </Button>
+          sheetConnected ? (
+            <Button variant="secondary" onClick={closeSheet}>
+              {t("onboardingV2.sheet.done")}
+            </Button>
+          ) : undefined
         }
       >
         {sheet === "NAVER" && <NaverImapSection embedded onChanged={refreshAccounts} />}

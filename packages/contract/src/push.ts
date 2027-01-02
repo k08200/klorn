@@ -175,6 +175,18 @@ export interface DesktopMailToast {
   body: string;
 }
 
+/**
+ * The words of a meeting-starting-soon frame, already in the user's
+ * notification language: the same title and body the device push carries
+ * (notify/kind-push-copy.ts meetPushCopy). Carried as `toast` on a live
+ * `notification` frame tagged "meeting", only while that copy is open to the
+ * user; without it a client shapes the frame's own title and message.
+ */
+export interface DesktopMeetingToast {
+  title: string;
+  body: string;
+}
+
 /** One urgent mail the desktop shell missed while it was closed or asleep. */
 export interface DesktopMissedMail extends DesktopMailToast {
   /** The bell row id: the id the live frame carried (one ledger for both). */
