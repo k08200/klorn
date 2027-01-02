@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
-import { LanguagePicker } from "./language-picker";
+import { LanguagePicker } from "../../components/language-picker";
 
 export const METHODOLOGY_URL = "https://klorn.ai/methodology/";
 const PRICING_URL = "https://klorn.ai/pricing/";

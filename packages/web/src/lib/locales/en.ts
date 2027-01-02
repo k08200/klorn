@@ -586,8 +586,8 @@ const en: Record<string, string> = {
   // Settings
   "settings.title": "Settings",
   "settings.subtitle": "Profile, notifications, execution boundaries, and data",
-  "settings.profile": "Operator profile",
-  "settings.security": "Access security",
+  "settings.profile": "Profile",
+  "settings.security": "Password",
   "settings.integrations": "Connections",
   "settings.photo.title": "Profile photo",
   "settings.photo.loading": "Loading your photo…",
@@ -692,7 +692,7 @@ const en: Record<string, string> = {
   "settings.appearance.light": "Light",
   "settings.appearance.dark": "Dark",
   "settings.namePlaceholder": "Name",
-  "settings.newPasswordPlaceholder": "At least 6 characters",
+  "settings.newPasswordPlaceholder": "At least {min} characters",
   "settings.toast.saveNameFailed": "Could not save your name. Please try again.",
   "settings.toast.profileSaved": "Profile saved.",
   "settings.oauthNoPassword.line1":
@@ -700,7 +700,7 @@ const en: Record<string, string> = {
   "settings.oauthNoPassword.line2": "Once saved, this account can sign in with email and password.",
   "settings.setPassword": "Set password",
   "settings.saving": "Saving...",
-  "settings.toast.passwordMinLength": "Password must be at least 6 characters.",
+  "settings.toast.passwordMinLength": "Password must be at least {min} characters.",
   "settings.toast.passwordChanged": "Password changed — please log in again on your devices.",
   "settings.toast.passwordSet": "Password set.",
   "settings.toast.genericFailed": "Failed.",
@@ -2790,7 +2790,9 @@ const en: Record<string, string> = {
   "onboardingV2.tile.icloud.scope": "iCloud Mail, with an app-specific password.",
   "onboardingV2.tile.preset.scope": "Mail, with an app password.",
   "onboardingV2.tile.readOnly":
-    "Read-only for now. Reply, archive and mark as read in the provider's own app.",
+    "You can read this mail in Klorn, but not answer it from Klorn. Reply, archive and mark as read in the provider's own app.",
+  "onboardingV2.tile.noSend":
+    "You can read this mail in Klorn, but not answer it from Klorn. Reply in the provider's own app.",
   "onboardingV2.health.connected": "Connected",
   "onboardingV2.health.syncing": "Syncing",
   "onboardingV2.health.reconnect": "Needs reconnect",
@@ -3002,8 +3004,10 @@ const en: Record<string, string> = {
   "imap.naver.emailLabel": "Naver email",
   "imap.naver.passwordLabel": "App password (애플리케이션 비밀번호)",
   "imap.naver.passwordPlaceholder": "the one Naver generates for mail apps",
-  "imap.naver.help.before":
-    "1. In Naver Mail settings, turn on IMAP/SMTP. 2. In your Naver account security, turn on two-step verification. 3. There, create an app password and enter it here. Your Naver password will not work.",
+  "imap.naver.help.step1": "In Naver Mail settings, turn on IMAP/SMTP.",
+  "imap.naver.help.step2": "In your Naver account security, turn on two-step verification.",
+  "imap.naver.help.step3": "There, create an app password and enter it above.",
+  "imap.naver.help.before": "Your Naver password will not work.",
   "imap.naver.help.link": "Naver help",
   "imap.naver.help.after": ". Klorn stores it encrypted, never the plaintext.",
   "imap.naver.advancedHost": "Advanced: IMAP host",
@@ -3475,12 +3479,12 @@ const en: Record<string, string> = {
   "paddle.blocked.body":
     "An ad blocker or privacy extension is likely blocking Paddle, our payment provider. Allow paddle.com for this site (or retry in a private window), then click the upgrade button again.",
   "authGuard.offline.eyebrow": "Connection issue",
-  "authGuard.offline.titleExhausted": "Couldn't reach the API.",
-  "authGuard.offline.titleWaking": "Waking the API up…",
+  "authGuard.offline.titleExhausted": "Couldn't reach Klorn.",
+  "authGuard.offline.titleWaking": "Connecting to Klorn again…",
   "authGuard.offline.bodyExhausted":
     "Klorn can't reach its server right now. Try again in a minute.",
   "authGuard.offline.bodyWaking":
-    "First request after idle wakes the server (≈{seconds}s). Your session is still saved.",
+    "This can take up to about {seconds} seconds. You stay signed in.",
   "authGuard.offline.attempt": "Attempt {attempt} / {total} · {seconds}s elapsed",
   "authGuard.offline.retry": "Retry",
   "appShell.checkingSession": "Checking session",
@@ -4733,7 +4737,7 @@ const en: Record<string, string> = {
   "mailV3.action.askSelection": "{count} mails",
   "mailV3.drag.moved": "Moved {count} to {lane}.",
   "mailV3.drag.nothing": "Nothing to move: already in {lane}, or not sorted yet.",
-  "mailV3.search.placeholder": "Search mail — try from:anna has:attachment",
+  "mailV3.search.placeholder": "Search mail",
   "mailV3.search.suggestions": "Search suggestions",
   "mailV3.search.recent": "Recent",
   "mailV3.search.ask": "Ask Klorn: {query}",

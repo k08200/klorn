@@ -217,6 +217,24 @@ describe("account labels", () => {
     ]);
   });
 
+  it("leaves out a sign-in address that is no connected mailbox", () => {
+    const naver = inbox({
+      id: "li_1",
+      kind: "linked",
+      email: "kim@naver.com",
+      provider: "NAVER",
+      canSend: false,
+    });
+    expect(accountLabelRows([inbox({ canSend: false }), naver]).map((row) => row.inbox)).toEqual([
+      "li_1",
+    ]);
+    // An older server sends no canSend: the primary stays.
+    expect(accountLabelRows([inbox({}), naver]).map((row) => row.inbox)).toEqual([
+      "primary",
+      "li_1",
+    ]);
+  });
+
   it("trims, drops control characters, clears on empty and refuses over 24 characters", () => {
     expect(checkAccountLabel("  Work  ")).toEqual({ ok: true, label: "Work" });
     expect(checkAccountLabel("Wo\u0007rk\n")).toEqual({ ok: true, label: "Work" });
