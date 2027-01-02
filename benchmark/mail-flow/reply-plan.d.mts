@@ -46,6 +46,9 @@ export declare function listsHold(
   properties: Record<string, unknown>,
 ): boolean;
 export declare const DRAFT_ACTIONS: string[];
+export declare const PASSED_KINDS: string[];
+export declare const NOT_PASSED: string;
+export declare function keepKind(plan: unknown, why: string[]): string[];
 export declare function liesReady(why: string[]): boolean;
 /** Lines for the owner beside a question about an appointment: the calendar entry, and a condition. */
 export declare function besideAppointment(

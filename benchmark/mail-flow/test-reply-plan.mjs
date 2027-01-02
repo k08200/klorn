@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decide } from "./personal.mjs";
-import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, lookAt, newCost, noticeFor, ofSomebodyElse, render, sentNotice } from "./reply-plan.mjs";
+import { CONFIRM_KINDS, NOT_PASSED, keepKind, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, lookAt, newCost, noticeFor, ofSomebodyElse, render, sentNotice } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -687,4 +687,13 @@ test("sets 45 and 46: the entry of a list before the open question is not put ag
   assert.deepEqual(r.why, []);
   assert.match(r.text, /“In July I take the violin to a camp in Graz\. Is it covered there if it is stolen\?”/);
   assert.doesNotMatch(r.text, /debit|three questions/);
+});
+
+test("a kind that has not passed is written and waits for the owner", () => {
+  for (const kind of ["refund_late", "offer_times"]) assert.deepEqual(keepKind({ kind }, []), []);
+  for (const kind of ["thanks", "ask_again", "send_by_mail", "handover"]) {
+    assert.deepEqual(keepKind({ kind }, []), [NOT_PASSED]);
+    for (const lang of ["ko", "en", "zh"]) assert.equal(lookAt({ kind }, [NOT_PASSED], lang)?.length, 1);
+  }
+  assert.deepEqual(keepKind({ kind: "thanks" }, ["the address is new"]), ["the address is new"]);
 });

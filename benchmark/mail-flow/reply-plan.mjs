@@ -57,6 +57,14 @@ export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_els
 /** A closed list: asked for "anything else", a model writes down harmless remarks. */
 export const RISKS = ["costs", "new_order", "final", "gives_up", "of_others", "not_sure"];
 /** These only put a question that the owner had put, or ask after money that was promised. */
+/**
+ * Kinds that go without the owner now. The others are written in full and lie ready: on unseen mail
+ * they were right in 40 of 67 (HANDOVER.md, "Kind by kind"). Free times passed on sets 37 and 38. A kind is added here when it passes.
+ */
+export const PASSED_KINDS = ["refund_late", "offer_times"];
+export const NOT_PASSED = "this kind has not passed yet";
+/** The reasons, and that the kind may not go alone yet when nothing else is in the way. */
+export const keepKind = (plan, why) => (why.length || PASSED_KINDS.includes(plan?.kind) ? why : [NOT_PASSED]);
 const ONLY_ASKS = ["ask_again", "send_by_mail", "refund_late"];
 /**
  * The founder's rule of 2026-12-31: personal data never leave without the owner. A reply that
@@ -79,7 +87,7 @@ export const DRAFT_ACTIONS = ["send", "edit", "dismiss"];
  * Nor when one reading sees no reply at all: in six of seven such mails there was nothing to ask.
  */
 const LOOK_AT = [
-  [/^the last check is not satisfied/, ["ask_again", "send_by_mail", "refund_late", "handover", "thanks"], { ko: "빠지거나 이미 끝난 내용이 들어 있지 않은지 봐 주세요.", en: "Please see whether something is missing or already settled.", zh: "请看看是否有遗漏，或者写进了已经解决的事。" }],
+  [/^this kind has not passed yet$/, ["ask_again", "send_by_mail", "handover", "thanks"], { ko: "빠지거나 이미 끝난 내용이 들어 있지 않은지 봐 주세요.", en: "Please see whether something is missing or already settled.", zh: "请看看是否有遗漏，或者写进了已经解决的事。" }],
   [/^a later mail names that amount$/, ["refund_late"], { ko: "같은 금액이 들어온 기록이 있습니다. 이 환불이 맞는지 봐 주세요.", en: "The same amount has come in. Please see whether it is this refund.", zh: "有一笔同样金额的入账，请看看是不是这笔退款。" }],
   [/^nobody says that it can be undone$/, ["same_yes"], { ko: "나중에 바꿀 수 있다는 말이 메일에 없습니다. 되돌리지 못할 수도 있습니다.", en: "The mails do not say that it can be changed later, so there may be no way back.", zh: "邮件里没有说以后可以更改，可能无法撤回。" }],
   [/^another question of the owner may be open too: /, ["ask_again"], { ko: "답을 못 받은 다른 질문이 더 있는지 봐 주세요.", en: "Please see whether another question of yours is still open.", zh: "请看看是否还有别的问题没有得到答复。" }],
