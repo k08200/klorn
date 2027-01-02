@@ -467,14 +467,18 @@ async function deviceLimitFor(
 /**
  * Idle-session window (ASVS V3.3): a token unused for this long is rejected even
  * though its 7-day absolute TTL hasn't elapsed. Device.lastActiveAt is already
- * bumped on every authed request, so this is a cheap check (security audit
+ * stamped while a session is used, so this is a cheap check (security audit
  * 2026-07-21, CASA hardening).
  */
 const IDLE_SESSION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const ACTIVE_STAMP_MS = 60_000;
 
 export async function isDeviceSessionValid(token: string): Promise<boolean> {
   const tHash = hashToken(token);
-  const device = await db.device.findUnique({ where: { tokenHash: tHash } });
+  const device = await db.device.findUnique({
+    where: { tokenHash: tHash },
+    select: { id: true, lastActiveAt: true, createdAt: true },
+  });
   if (!device) {
     // No device record → this session was logged out or kicked. Reject it.
     // Every real session has registered a device since the Device table shipped
@@ -489,10 +493,16 @@ export async function isDeviceSessionValid(token: string): Promise<boolean> {
   // (skip the check) rather than throwing if a row somehow lacks the timestamp.
   const lastActive = device.lastActiveAt?.getTime() ?? device.createdAt?.getTime();
   if (lastActive !== undefined && Date.now() - lastActive > IDLE_SESSION_MS) return false;
-  // Update lastActiveAt (non-blocking)
-  db.device
-    .update({ where: { id: device.id }, data: { lastActiveAt: new Date() } })
-    .catch(() => {});
+  // Non-blocking, and once a minute: everything that reads it counts in days.
+  if (lastActive === undefined || Date.now() - lastActive >= ACTIVE_STAMP_MS) {
+    db.device
+      .update({
+        where: { id: device.id },
+        data: { lastActiveAt: new Date() },
+        select: { id: true },
+      })
+      .catch(() => {});
+  }
   return true;
 }
 

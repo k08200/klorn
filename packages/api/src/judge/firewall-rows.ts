@@ -9,7 +9,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { keptAnswer, rowsVersion } from "../kept-answers.js";
-import { readTrustScores, type TrustScoreResult } from "../learning/trust-score.js";
+import { readTrustRows, type TrustScoreRow } from "../learning/trust-score.js";
 import {
   accountFactsSelect,
   attachmentLookupWhere,
@@ -90,7 +90,7 @@ export interface FirewallRows {
   /** null: could not be read, as for the other nullable parts. */
   linkedAccounts: Map<string, LinkedAccountFact> | null;
   withAttachment: Set<string> | null;
-  trust: Map<string, TrustScoreResult>;
+  trust: Map<string, TrustScoreRow>;
   /** Mails sent to an address. */
   replied: Map<string, number> | null;
   companyDomains: string[];
@@ -125,13 +125,15 @@ const versionOf = (userId: string): Prisma.Sql => {
       ORDER BY "surfacedAt" DESC LIMIT ${MAX_ITEMS}
     )
     SELECT concat_ws('|',
-      (SELECT string_agg(concat_ws(' ', i."id", i."updatedAt", e."updatedAt", f."updatedAt"), ',' ORDER BY i."id")
+      (SELECT string_agg(concat_ws(' ', i."id", i."updatedAt", e."updatedAt", f."updatedAt", c."id", c."provider", c."sourceAccountId"), ',' ORDER BY i."id")
         FROM i
         LEFT JOIN "EmailMessage" e
           ON i."source" = 'EMAIL' AND e."id" = i."sourceId" AND e."userId" = ${userId}
         LEFT JOIN "AttentionFacts" f
           ON f."userId" = ${userId} AND f."source" = i."source" AND f."sourceId" = i."sourceId"
-            AND i."source" = 'EMAIL'),
+            AND i."source" = 'EMAIL'
+        LEFT JOIN "CalendarEvent" c
+          ON i."source" = 'CALENDAR_EVENT' AND c."id" = i."sourceId" AND c."userId" = ${userId}),
       (SELECT string_agg(concat_ws(' ', p."id", p."updatedAt", e."id", e."updatedAt"), ',' ORDER BY p."id")
         FROM i
         JOIN "PendingAction" p ON i."source" = 'PENDING_ACTION' AND p."id" = i."sourceId"
@@ -288,7 +290,7 @@ async function load(
         });
         return new Set(groups.map((g) => g.emailId));
       }),
-      orElse("trust", new Map<string, TrustScoreResult>(), () => readTrustScores(userId, senders)),
+      orElse("trust", new Map<string, TrustScoreRow>(), () => readTrustRows(userId, senders)),
       // Reply history of the senders ("replied N times" / "first contact"). null
       // also nulls repliedCount: rowSignalFor treats a missing fact as no claim.
       orElse("rowSignals", null, async () => {

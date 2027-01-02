@@ -34,6 +34,16 @@ export interface TrustScoreResult {
   label: string;
 }
 
+export interface TrustScoreRow {
+  contactEmail: string;
+  displayName: string | null;
+  totalCount: number;
+  onTimeCount: number;
+  lateCount: number;
+  totalDelayDays: number;
+  lastUpdatedAt?: Date | null;
+}
+
 import {
   TRUST_HALF_LIFE_DAYS,
   TRUST_MIN_DATA_POINTS,
@@ -60,17 +70,20 @@ function isStale(lastUpdatedAt: Date | null | undefined): boolean {
 
 // ─── Write ───────────────────────────────────────────────────────────────────
 
-/** The senders' scores, by address. Throws when they cannot be read. */
-export async function readTrustScores(
+/**
+ * The senders' rows, by address, as stored. Throws when they cannot be read.
+ * A badge lapses with age, so whoever keeps these asks trustScoreOf each time.
+ */
+export async function readTrustRows(
   userId: string,
   contactEmails: string[],
-): Promise<Map<string, TrustScoreResult>> {
+): Promise<Map<string, TrustScoreRow>> {
   const emails = contactEmails.map((e) => e.toLowerCase().trim()).filter(Boolean);
   if (emails.length === 0) return new Map();
   const rows = await prisma.contactTrustScore.findMany({
     where: { userId, contactEmail: { in: emails } },
   });
-  return new Map(rows.map((row) => [row.contactEmail, computeResult(row)]));
+  return new Map(rows.map((row) => [row.contactEmail, row]));
 }
 
 /**
@@ -127,7 +140,7 @@ export async function getTrustScore(
       where: { userId_contactEmail: { userId, contactEmail: email } },
     });
     if (!row || row.totalCount === 0) return null;
-    return computeResult(row);
+    return trustScoreOf(row);
   } catch {
     return null;
   }
@@ -138,7 +151,8 @@ export async function getTrustScoresBulk(
   contactEmails: string[],
 ): Promise<Map<string, TrustScoreResult>> {
   try {
-    return await readTrustScores(userId, contactEmails);
+    const rows = await readTrustRows(userId, contactEmails);
+    return new Map([...rows].map(([email, row]) => [email, trustScoreOf(row)]));
   } catch {
     return new Map();
   }
@@ -161,7 +175,7 @@ export async function buildTrustHintForPrompt(userId: string): Promise<string> {
     if (rows.length === 0) return "";
 
     const lines = rows.map((row) => {
-      const r = computeResult(row);
+      const r = trustScoreOf(row);
       const name = r.displayName || r.contactEmail;
       if (r.badge === "reliable")
         return `- ${name}: reliable (${Math.round(r.onTimeRate * 100)}% on-time)`;
@@ -180,15 +194,8 @@ export async function buildTrustHintForPrompt(userId: string): Promise<string> {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function computeResult(row: {
-  contactEmail: string;
-  displayName: string | null;
-  totalCount: number;
-  onTimeCount: number;
-  lateCount: number;
-  totalDelayDays: number;
-  lastUpdatedAt?: Date | null;
-}): TrustScoreResult {
+/** What a row says now. */
+export function trustScoreOf(row: TrustScoreRow): TrustScoreResult {
   const onTimeRate = row.totalCount > 0 ? row.onTimeCount / row.totalCount : 0;
   const avgDelayDays = row.lateCount > 0 ? row.totalDelayDays / row.lateCount : 0;
   const stale = isStale(row.lastUpdatedAt ?? null);

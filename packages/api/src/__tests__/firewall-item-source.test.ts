@@ -132,7 +132,7 @@ vi.mock("../auth.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ ensureFreshGmailWatch: vi.fn(async () => {}) }));
 vi.mock("../learning/trust-score.js", () => ({
-  readTrustScores: vi.fn(async () => new Map()),
+  readTrustRows: vi.fn(async () => new Map()),
 }));
 vi.mock("../mail/sender-labels.js", () => ({ senderLabelsFor: vi.fn(async () => new Map()) }));
 vi.mock("../notify/notification-strings.js", () => ({

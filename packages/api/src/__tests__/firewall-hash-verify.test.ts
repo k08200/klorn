@@ -112,7 +112,7 @@ vi.mock("../auth.js", () => ({
 }));
 
 vi.mock("../learning/trust-score.js", () => ({
-  readTrustScores: vi.fn(async () => new Map()),
+  readTrustRows: vi.fn(async () => new Map()),
 }));
 
 // poc-judge is stubbed so the classifier read-path invariant

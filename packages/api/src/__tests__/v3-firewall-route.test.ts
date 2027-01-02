@@ -95,7 +95,7 @@ vi.mock("../auth.js", () => ({
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ ensureFreshGmailWatch: vi.fn(async () => {}) }));
-vi.mock("../learning/trust-score.js", () => ({ readTrustScores: vi.fn(async () => new Map()) }));
+vi.mock("../learning/trust-score.js", () => ({ readTrustRows: vi.fn(async () => new Map()) }));
 
 const { firewallRoutes } = await import("../routes/firewall.js");
 

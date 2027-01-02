@@ -27,6 +27,7 @@ vi.mock("../db.js", async () => {
   return { prisma: client, db: client };
 });
 
+import { TRUST_HALF_LIFE_DAYS } from "../config.js";
 import { prisma } from "../db.js";
 import { clearKeptRows } from "../kept-rows-memory.js";
 import { firewallList } from "../routes/firewall.js";
@@ -274,6 +275,60 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
       clearKeptRows();
       expect(kept, what).toEqual(await list());
     }
+  });
+
+  it("lets a sender's badge lapse with time, though no row changed", async () => {
+    await mail("Offer");
+    const lapses = Math.max(30, TRUST_HALF_LIFE_DAYS * 2) * 86_400_000;
+    await prisma.contactTrustScore.create({
+      data: {
+        userId,
+        contactEmail: "ann@northwind.example",
+        totalCount: 10,
+        onTimeCount: 10,
+        lastUpdatedAt: new Date(Date.now() - lapses + 30_000),
+      },
+    });
+    const badges = async () => JSON.stringify(await list()).match(/"badge":"[^"]*"/g);
+    expect(await badges()).toEqual(['"badge":"reliable"']);
+    await settled();
+    asked.length = 0;
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    try {
+      expect(await badges()).toEqual(['"badge":"unknown"']);
+    } finally {
+      vi.useRealTimers();
+    }
+    await settled();
+    expect(rowReads().filter((sql) => /"(AttentionItem|ContactTrustScore)"/.test(sql))).toEqual([]);
+  });
+
+  it("drops the item of a calendar event that was deleted", async () => {
+    const event = await prisma.calendarEvent.create({
+      data: {
+        userId,
+        title: "Planning",
+        provider: "GOOGLE",
+        externalId: randomUUID(),
+        sourceKey: "primary",
+        startTime: new Date(),
+        endTime: new Date(Date.now() + 3_600_000),
+      },
+    });
+    await prisma.attentionItem.create({
+      data: {
+        userId,
+        source: "CALENDAR_EVENT",
+        sourceId: event.id,
+        type: "MEETING_PREP",
+        title: "Planning",
+        tier: "PUSH",
+      },
+    });
+    const shown = async () => JSON.stringify(await list()).includes("Planning");
+    expect(await shown()).toBe(true);
+    await prisma.calendarEvent.delete({ where: { id: event.id } });
+    expect(await shown()).toBe(false);
   });
 
   it("keeps users and inboxes apart", async () => {
